@@ -12,64 +12,128 @@ final class CallSite {
     /// does not make itself is evaluated with.
     let callee: Expr
     let labels: [String?]
-    /// The function this site called last, and whether its labels and arity fit this site: a site
-    /// calls the same function nearly every time.
-    @exclusivity(unchecked) var lastFunction: Function?
-    @exclusivity(unchecked) var lastFits = false
-    /// For each parameter of `lastFunction`, the argument it takes, or -1 where its default is used; nil
-    /// where the arguments do not fit it. It has a -1 only when `lastDefaults`.
-    @exclusivity(unchecked) var lastMapping: [Int]?
-    @exclusivity(unchecked) var lastDefaults = false
-    /// What it called, and from which function when the scopes had this version: while neither has
-    /// changed, the name need not be looked up again.
-    @exclusivity(unchecked) var cached: Cached?
-
-    /// The same, in what the loop reads without counting a reference: `cached` keeps them alive.
-    @exclusivity(unchecked) var cachedCaller: ObjectIdentifier?
-    @exclusivity(unchecked) var cachedVersion = -1
-    @exclusivity(unchecked) var cachedCallee: Unmanaged<Function>?
-    @exclusivity(unchecked) var cachedCode: Unmanaged<Code>?
-    @exclusivity(unchecked) var cachedSharesScopes = false
-
-    /// The struct type the name was found to be, when the names had this version and it was called from
-    /// this function: what a call that makes a value need not look up again.
-    @exclusivity(unchecked) var constructedType: StructType?
-    @exclusivity(unchecked) var constructedVersion = -1
-    @exclusivity(unchecked) var constructedCaller: ObjectIdentifier?
-    /// The same for a class, with the one initializer it was found to run, and its code.
-    @exclusivity(unchecked) var constructedClass: ClassType?
-    @exclusivity(unchecked) var constructedInitializer: Function?
-    /// The initializer of a struct found to take this call's labels, so that they are not compared
-    /// again.
-    @exclusivity(unchecked) var fittedInitializer: Function?
-    /// The memberwise initializer of `constructedType` when it takes the labels of this site, and no
-    /// extension adds initializers to the type.
-    @exclusivity(unchecked) var memberwisePlan: MemberwisePlan?
-    /// The function and initializer whose scopes the site compared, and whether they are the same.
-    @exclusivity(unchecked) var sharesCaller: ObjectIdentifier?
-    @exclusivity(unchecked) var sharesInitializer: ObjectIdentifier?
-    @exclusivity(unchecked) var sharesScopes = false
-    @exclusivity(unchecked) var constructedCode: Code?
-    /// The plan of the native function the name was found to be, when the names had this version and
-    /// it was called from this function; nil where it is not one a plan calls.
-    @exclusivity(unchecked) var nativePlan: NativeFunctionPlan?
-    @exclusivity(unchecked) var nativeVersion = -1
-    @exclusivity(unchecked) var nativeCaller: ObjectIdentifier?
-
-    struct Cached {
-        let caller: Function
-        let callee: Function
-        let code: Code
-    }
-
     /// Which of the overloads of the name the checker chose, when it did.
     let overload: Int?
+    /// What the name was found to be, from one caller while the scopes had one version: worked out
+    /// again when either changes (`Interpreter.resolution(of:from:)`).
+    @exclusivity(unchecked) private(set) var resolution: Resolution?
+    /// A `resolution` that is a function taking the arguments as written, in what the loop reads
+    /// without counting a reference: set with `resolution`, which keeps the function and code alive,
+    /// and nil whenever it is anything else.
+    @exclusivity(unchecked) private(set) var loopCall: LoopCall?
 
     init(name: String?, callee: Expr, labels: [String?], overload: Int? = nil) {
         self.name = name
         self.callee = callee
         self.labels = labels
         self.overload = overload
+    }
+
+    /// Keeps what the name was found to be, and the loop's copy of it.
+    func resolve(_ resolution: Resolution) {
+        self.resolution = resolution
+        if case .function(let called) = resolution.target, case .asWritten = called.arguments {
+            loopCall = LoopCall(
+                version: resolution.version,
+                caller: resolution.caller,
+                callee: .passUnretained(called.function),
+                code: .passUnretained(called.code),
+                sharesScopes: called.sharesScopes
+            )
+        } else {
+            loopCall = nil
+        }
+    }
+
+    struct Resolution {
+        let version: Int
+        let caller: ObjectIdentifier
+        let target: Target
+    }
+
+    /// What a name a call names is, as the loop calls it.
+    enum Target {
+        /// A function the name is declared as: compiled, and run in the loop.
+        case function(CalledFunction)
+        /// A variable that holds a function, which is looked up on every call: assigning another
+        /// changes no scope.
+        case variable
+        case structure(ConstructedStruct)
+        case instance(ConstructedClass)
+        /// A function written in Swift, called by a plan (`callNativeFunction`).
+        case native(NativeFunctionPlan)
+        /// Nothing the loop calls itself: the tree evaluator's call.
+        case elsewhere
+    }
+
+    /// `Target.function`, in plain words.
+    struct LoopCall {
+        let version: Int
+        let caller: ObjectIdentifier
+        let callee: Unmanaged<Function>
+        let code: Unmanaged<Code>
+        let sharesScopes: Bool
+    }
+
+    /// How a call's arguments go to the parameters of the function it calls.
+    enum Arguments {
+        /// In order, one each.
+        case asWritten
+        /// For each parameter, the argument it takes, or -1 where its default is used.
+        case placed([Int])
+    }
+
+    /// A function a name is declared as, which the loop enters.
+    final class CalledFunction {
+        let function: Function
+        let code: Code
+        /// It runs in the scopes the caller does, which are then left as they are.
+        let sharesScopes: Bool
+        let arguments: Arguments
+
+        init(_ function: Function, _ code: Code, sharesScopes: Bool, arguments: Arguments) {
+            self.function = function
+            self.code = code
+            self.sharesScopes = sharesScopes
+            self.arguments = arguments
+        }
+    }
+
+    /// A struct type a call makes a value of.
+    final class ConstructedStruct {
+        let type: StructType
+        let making: Making
+
+        /// How the loop makes it.
+        enum Making {
+            /// By the memberwise initializer, which takes the call's labels.
+            case memberwise(MemberwisePlan)
+            /// By its one initializer, or the one the checker chose, entered as a frame.
+            case initializer(Function, Code, sharesScopes: Bool)
+        }
+
+        init(_ type: StructType, _ making: Making) {
+            self.type = type
+            self.making = making
+        }
+    }
+
+    /// A class a call makes an instance of.
+    final class ConstructedClass {
+        let type: ClassType
+        let initializer: Initializer
+
+        enum Initializer {
+            /// It has none, and the call gives no arguments.
+            case none
+            /// Its one initializer, designated, not failable, taking the arguments as written.
+            case one(Function, Code, sharesScopes: Bool)
+        }
+
+        init(_ type: ClassType, _ initializer: Initializer) {
+            self.type = type
+            self.initializer = initializer
+        }
     }
 }
 

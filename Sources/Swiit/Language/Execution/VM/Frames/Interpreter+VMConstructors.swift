@@ -23,6 +23,8 @@ enum Construction {
 struct ConstructorFrame {
     let initializer: Function
     let code: Code
+    /// It captured the scopes the caller did.
+    let sharesScopes: Bool
     let receiver: Value
     let completion: MethodExit.Completion
 }
@@ -54,71 +56,102 @@ final class MemberwisePlan {
 }
 
 extension Interpreter {
-    /// `Point(x: 1, y: 2)` of a struct or `Dog(name: "Rex")` of a class, made from the registers from `arguments` on, when the type is
-    /// plain: the memberwise initializer taking every field, or one initializer of its own that takes
-    /// its arguments as written and does not fail. The value is what `construct` makes of the same
-    /// arguments; nil, with nothing done, where the site is not that, which `construct` then makes.
+    /// `Point(x: 1, y: 2)`: a value of a struct, made from the registers from `arguments` on as its
+    /// site resolved to make it, by the memberwise initializer or by the one initializer the loop
+    /// enters. `.none`, with nothing done, where the arguments are not what that takes, which the tree
+    /// evaluator's call then makes.
     func construct(
+        _ made: CallSite.ConstructedStruct,
         _ call: ConstructCall,
         _ cursor: inout VMCursor,
         _ stack: VMStack
     ) throws -> Construction {
-        let site = call.site
-        guard let name = site.name else { return .none }
-        let function = cursor.function
-        if site.constructedVersion != scopeVersion
-            || site.constructedCaller != ObjectIdentifier(function)
-        {
-            site.constructedVersion = scopeVersion
-            site.constructedCaller = ObjectIdentifier(function)
-            site.constructedType = nil
-            site.constructedClass = nil
-            site.constructedInitializer = nil
-            site.constructedCode = nil
-            site.memberwisePlan = nil
-            switch lookup(name)?.value.storage {
-            case .object(let type as StructType)?:
-                site.constructedType = type
-                if type.members.initializers == nil, typeExtensions[type.name]?.initializers == nil,
-                    let plan = memberwisePlan(of: type), plan.labels == site.labels
-                {
-                    site.memberwisePlan = plan
-                }
-            case .object(let type as ClassType)?: findClassInitializer(of: type, site)
-            default: break
+        switch made.making {
+        case .memberwise(let plan):
+            if let value = constructMemberwise(made.type, plan, call.argumentBase) {
+                return .made(value)
             }
-        }
-        if let type = site.constructedClass {
-            return try constructClass(type, call, &cursor, stack)
-        }
-        if let plan = site.memberwisePlan, let type = site.constructedType,
-            let value = constructMemberwise(type, plan, call.argumentBase)
-        {
+            guard typeExtensions[made.type.name]?.initializers == nil,
+                let value = constructMemberwise(made.type, checking: plan, call.argumentBase)
+            else { return .none }
+            clearArguments(call)
             return .made(value)
+        case .initializer(let initializer, let code, let sharesScopes):
+            guard typeExtensions[made.type.name]?.initializers == nil else { return .none }
+            return try constructWithInitializer(
+                made.type,
+                ConstructorStart(initializer, code, sharesScopes: sharesScopes),
+                call,
+                &cursor,
+                stack
+            )
         }
-        guard let type = site.constructedType, typeExtensions[type.name]?.initializers == nil
-        else { return .none }
-        if let initializers = type.members.initializers {
-            return try constructWithInitializer(type, initializers, call, &cursor, stack)
+    }
+
+    /// The struct or class a call makes a value of, as the loop makes it: by the memberwise
+    /// initializer that takes the call's labels, or one initializer the loop enters; `.elsewhere`
+    /// where it is neither.
+    func constructed(
+        _ type: StructType,
+        by site: CallSite,
+        from caller: Function
+    ) -> CallSite.Target {
+        guard let initializers = type.members.initializers else {
+            guard typeExtensions[type.name]?.initializers == nil,
+                let plan = memberwisePlan(of: type), plan.labels == site.labels
+            else { return .elsewhere }
+            return .structure(CallSite.ConstructedStruct(type, .memberwise(plan)))
         }
-        guard let value = constructMemberwise(type, site, call.argumentBase) else { return .none }
-        clearArguments(call)
-        return .made(value)
+        // The one it has, or the one the checker chose among several, as `narrowed` takes it.
+        guard let initializer = chosen(initializers, by: site),
+            let code = enterable(initializer, by: site)
+        else { return .elsewhere }
+        let making = CallSite.ConstructedStruct.Making.initializer(
+            initializer,
+            code,
+            sharesScopes: shares(initializer, with: caller)
+        )
+        return .structure(CallSite.ConstructedStruct(type, making))
+    }
+
+    /// What a site that makes an instance of `type` runs: its one initializer, when it has just one
+    /// that is designated, not failable and takes the call's arguments as written, or none when the
+    /// call has no arguments.
+    func constructed(
+        _ type: ClassType,
+        by site: CallSite,
+        from caller: Function
+    ) -> CallSite.Target {
+        let candidates = initializers(of: type)
+        if candidates.isEmpty {
+            return site.labels.isEmpty
+                ? .instance(CallSite.ConstructedClass(type, .none)) : .elsewhere
+        }
+        guard candidates.count == 1, let code = enterable(candidates[0], by: site) else {
+            return .elsewhere
+        }
+        let initializer = CallSite.ConstructedClass.Initializer.one(
+            candidates[0],
+            code,
+            sharesScopes: shares(candidates[0], with: caller)
+        )
+        return .instance(CallSite.ConstructedClass(type, initializer))
+    }
+
+    /// The code of an initializer the loop enters for a site: designated, not failable, taking the
+    /// call's labels and its arguments as written.
+    private func enterable(_ initializer: Function, by site: CallSite) -> Code? {
+        guard !initializer.isFailable, !initializer.isConvenience,
+            initializer.parameters.count == site.labels.count,
+            zip(initializer.parameters, site.labels).allSatisfy({ $0.label == $1 }),
+            let code = compiled(initializer), code.takesArgumentsAsWritten
+        else { return nil }
+        return code
     }
 
     private func clearArguments(_ call: ConstructCall) {
         let stack = task.vm
         for index in 0..<call.site.labels.count { stack.base[call.argumentBase + index] = .nothing }
-    }
-
-    /// Whether `initializer` takes the labels the call gives, remembered at the site.
-    private func takesLabels(of site: CallSite, _ initializer: Function) -> Bool {
-        if site.fittedInitializer === initializer { return true }
-        guard initializer.parameters.count == site.labels.count,
-            zip(initializer.parameters, site.labels).allSatisfy({ $0.label == $1 })
-        else { return false }
-        site.fittedInitializer = initializer
-        return true
     }
 
     /// The memberwise initializer, when the call gives every field, each as its type has it.
@@ -145,12 +178,13 @@ extension Interpreter {
         )
     }
 
+    /// The same, converting an argument a field's type takes that is not of its kind; nil where one
+    /// cannot be.
     private func constructMemberwise(
         _ type: StructType,
-        _ site: CallSite,
+        checking plan: MemberwisePlan,
         _ arguments: Int
     ) -> Value? {
-        guard let plan = memberwisePlan(of: type), plan.labels == site.labels else { return nil }
         let stack = task.vm
         var record = Value.Record(typeRef: type.typeRef, capacity: plan.keys.count)
         for index in plan.keys.indices {
@@ -227,21 +261,12 @@ extension Interpreter {
     /// returns (`finishMethod`).
     private func constructWithInitializer(
         _ type: StructType,
-        _ initializers: OverloadSet,
+        _ start: ConstructorStart,
         _ call: ConstructCall,
         _ cursor: inout VMCursor,
         _ stack: VMStack
     ) throws -> Construction {
-        let site = call.site
-        // The one it has, or the one the checker chose among several, as `narrowed` takes it.
-        let candidates = initializers.candidates
-        let chosen = candidates.count == 1 ? 0 : site.overload
-        guard let chosen, candidates.indices.contains(chosen),
-            case let initializer = candidates[chosen],
-            !initializer.isFailable, !initializer.isConvenience,
-            takesLabels(of: site, initializer),
-            let code = compiled(initializer), code.takesArgumentsAsWritten
-        else { return .none }
+        let (initializer, code) = (start.initializer, start.code)
         for index in 0..<code.parameterCount
         where !code.parameterKinds[index].accepts(at: stack.base + call.argumentBase + index) {
             return .none
@@ -250,14 +275,15 @@ extension Interpreter {
         guard task.callDepth < maxCallDepth else {
             throw RuntimeError("maximum call depth (\(maxCallDepth)) exceeded")
         }
-        let start = try startingRecord(of: type)
+        let fields = try startingRecord(of: type)
         task.failedInit = false
         try checkInterrupt()
         pushConstructor(
             ConstructorFrame(
                 initializer: initializer,
                 code: code,
-                receiver: Value(record: start),
+                sharesScopes: start.sharesScopes,
+                receiver: Value(record: fields),
                 completion: .structValue(type)
             ),
             call,
@@ -269,37 +295,17 @@ extension Interpreter {
 }
 
 extension Interpreter {
-    /// What a site that makes an instance of `type` runs: its one initializer, when it has just one that
-    /// is designated, not failable and takes the call's arguments as written, or none when the call has
-    /// no arguments. The site keeps the class only when that is so.
-    private func findClassInitializer(of type: ClassType, _ site: CallSite) {
-        let candidates = initializers(of: type)
-        if candidates.isEmpty {
-            if site.labels.isEmpty { site.constructedClass = type }
-            return
-        }
-        guard candidates.count == 1, case let initializer = candidates[0],
-            !initializer.isFailable, !initializer.isConvenience,
-            initializer.parameters.count == site.labels.count,
-            zip(initializer.parameters, site.labels).allSatisfy({ $0.label == $1 }),
-            let code = compiled(initializer), code.takesArgumentsAsWritten
-        else { return }
-        site.constructedClass = type
-        site.constructedInitializer = initializer
-        site.constructedCode = code
-    }
-
     /// An instance of `type`, made as `construct` makes one: its properties start as they are declared,
     /// the initializer is entered as a frame of the loop on it, and each property must be set when it
     /// returns (`finishMethod`).
     private func constructClass(
-        _ type: ClassType,
+        _ made: CallSite.ConstructedClass,
         _ call: ConstructCall,
         _ cursor: inout VMCursor,
         _ stack: VMStack
     ) throws -> Construction {
-        let site = call.site
-        if let code = site.constructedCode {
+        let type = made.type
+        if case .one(_, let code, _) = made.initializer {
             for index in 0..<code.parameterCount
             where !code.parameterKinds[index].accepts(at: stack.base + call.argumentBase + index) {
                 return .none
@@ -324,7 +330,7 @@ extension Interpreter {
         if plan.hasDeinit {
             instance.onRelease = { [weak self] released in self?.release(released) }
         }
-        guard let initializer = site.constructedInitializer, let code = site.constructedCode else {
+        guard case .one(let initializer, let code, let sharesScopes) = made.initializer else {
             try checkAllSet(instance)
             clearArguments(call)
             return .made(.object(instance))
@@ -337,6 +343,7 @@ extension Interpreter {
             ConstructorFrame(
                 initializer: initializer,
                 code: code,
+                sharesScopes: sharesScopes,
                 receiver: .object(instance),
                 completion: .classInstance(instance, initializer, savedSuperInit: saved)
             ),
@@ -368,17 +375,6 @@ extension Interpreter {
         // its own that it always had; any other runs in the scopes it captured, and the scope that
         // binds `self` by name is made when something looks for it (`ensureSelfScope`).
         let ownScope = code.selfRegister == nil && code.looksUpNames
-        // Whether it captured the scopes the caller did, which is worked out once for the site.
-        let site = call.site
-        if site.sharesCaller != ObjectIdentifier(cursor.function)
-            || site.sharesInitializer != ObjectIdentifier(initializer)
-        {
-            site.sharesCaller = ObjectIdentifier(cursor.function)
-            site.sharesInitializer = ObjectIdentifier(initializer)
-            site.sharesScopes =
-                initializer.captured.count == cursor.code.capturedCount
-                && task.scopes(are: initializer.captured)
-        }
         let extended = task.scopes.count != cursor.code.capturedCount
         let saved: [Scope]? = ownScope || extended ? task.scopes : nil
         let held: HeldSelf
@@ -386,7 +382,7 @@ extension Interpreter {
             held = bindSelfInScope(receiver, of: initializer, mutable: true, special: .initializing)
         } else {
             held = .made(receiver, as: code.selfStorage)
-            if !site.sharesScopes || extended {
+            if !frame.sharesScopes || extended {
                 setScopes(of: initializer, from: cursor.function, task)
             }
         }
@@ -437,14 +433,28 @@ extension Interpreter {
         _ cursor: inout VMCursor,
         _ stack: VMStack
     ) throws -> Value? {
-        switch try construct(call, &cursor, stack) {
+        let construction: Construction
+        switch resolution(of: call.site, from: cursor.function) {
+        case .structure(let made): construction = try construct(made, call, &cursor, stack)
+        case .instance(let made): construction = try constructClass(made, call, &cursor, stack)
+        case .native(let plan): return try callNative(plan, call, on: stack)
+        case .function, .variable, .elsewhere: construction = .none
+        }
+        switch construction {
         case .made(let value): return value
         case .entered: return nil
-        case .none:
-            if let value = try callNativeFunction(call, from: cursor.function, on: stack) {
-                return value
-            }
-            return try evaluateCall(call.site, call.site.callee, call.argumentBase)
+        case .none: return try evaluateCall(call.site, call.site.callee, call.argumentBase)
         }
+    }
+}
+
+/// An initializer a site enters, its code, and whether it captured the scopes the caller did.
+private struct ConstructorStart {
+    let initializer: Function
+    let code: Code
+    let sharesScopes: Bool
+
+    init(_ initializer: Function, _ code: Code, sharesScopes: Bool) {
+        (self.initializer, self.code, self.sharesScopes) = (initializer, code, sharesScopes)
     }
 }

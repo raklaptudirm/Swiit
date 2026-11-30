@@ -220,27 +220,27 @@ extension Interpreter {
                         var calleeCodeRef = codeRef
                         var sharesScopes = false
                         var found = false
-                        if site.cachedVersion == scopeVersion,
-                            site.cachedCaller
+                        if let known = site.loopCall, known.version == scopeVersion,
+                            known.caller
                                 == functionRef._withUnsafeGuaranteedRef { ObjectIdentifier($0) }
                         {
-                            calleeRef = site.cachedCallee.unsafelyUnwrapped
-                            calleeCodeRef = site.cachedCode.unsafelyUnwrapped
+                            calleeRef = known.callee
+                            calleeCodeRef = known.code
                             callee = calleeRef.takeUnretainedValue()
                             calleeCode = calleeCodeRef.takeUnretainedValue()
-                            sharesScopes = site.cachedSharesScopes
+                            sharesScopes = known.sharesScopes
                             found = true
-                        } else if let target = vmTarget(of: site, from: function) {
+                        } else if let target = try vmTarget(
+                            of: site,
+                            from: function,
+                            arguments: argumentBase
+                        ) {
                             (callee, calleeCode, sharesScopes) =
                                 (target.function, target.code, target.sharesScopes)
                             calleeRef = .passUnretained(callee)
                             calleeCodeRef = .passUnretained(calleeCode)
                             found = true
-                            // Not cached: a call that leaves out parameters places its arguments.
-                            if site.lastDefaults, let mapping = site.lastMapping {
-                                try placeArguments(mapping, of: callee, at: argumentBase)
-                                regs = stack.base + base
-                            }
+                            regs = stack.base + base
                         }
                         if found {
                             // The scopes are the caller's own and stay so: nothing to save or set.

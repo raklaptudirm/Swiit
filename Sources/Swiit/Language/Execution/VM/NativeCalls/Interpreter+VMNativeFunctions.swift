@@ -5,22 +5,12 @@ import Foundation
 // tree evaluator's call, which looks the name up and binds the arguments by name each time.
 
 extension Interpreter {
-    /// The call of a native function by a plan, as `invoke` makes it: nil, with nothing done, where
-    /// the name is not one a plan calls (a Swiit function, a type, several overloads the checker did
-    /// not choose between, a call whose labels do not fit).
-    func callNativeFunction(
+    /// The call of a native function by the plan its site resolved to, as `invoke` makes it.
+    func callNative(
+        _ plan: NativeFunctionPlan,
         _ call: ConstructCall,
-        from caller: Function,
         on stack: VMStack
-    ) throws -> Value? {
-        let site = call.site
-        if site.nativeVersion != scopeVersion || site.nativeCaller != ObjectIdentifier(caller) {
-            site.nativeVersion = scopeVersion
-            site.nativeCaller = ObjectIdentifier(caller)
-            site.nativePlan = nativeFunctionPlan(for: site)
-        }
-        guard let plan = site.nativePlan else { return nil }
-
+    ) throws -> Value {
         // The arguments are moved out of their registers into an array of the parameters, in order.
         let function = plan.function
         let arity = plan.fills.count
@@ -92,27 +82,6 @@ extension Interpreter {
             for: function.parameters[index],
             of: function.name ?? "function"
         )
-    }
-
-    /// The plan for the function a site's name is, if it is a native function, the only one of its
-    /// name or the overload the checker chose, whose parameters the call's labels fill.
-    private func nativeFunctionPlan(for site: CallSite) -> NativeFunctionPlan? {
-        guard let name = site.name, case .function(let callable)? = lookup(name)?.value.storage
-        else { return nil }
-        let function: Function
-        if let single = callable as? Function {
-            function = single
-        } else if let set = callable as? OverloadSet {
-            let chosen = set.candidates.count == 1 ? 0 : site.overload
-            guard let chosen, set.candidates.indices.contains(chosen) else { return nil }
-            function = set.candidates[chosen]
-        } else {
-            return nil
-        }
-        guard case .native(let body) = function.body, function.inoutNames.isEmpty,
-            let fills = Interpreter.nativeFills(of: function.parameters, labels: site.labels)
-        else { return nil }
-        return NativeFunctionPlan(function: function, body: body, fills: fills)
     }
 
     /// What each parameter is given by a call with these labels, as `bind` matches them: in order, a

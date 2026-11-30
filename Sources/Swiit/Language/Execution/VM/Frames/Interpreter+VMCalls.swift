@@ -23,64 +23,129 @@ extension Interpreter {
     }
 
     /// The function a call site calls, when the VM can call it without leaving its loop: the one
-    /// function the name is bound to, compiled, taking these arguments as written.
+    /// function the name is bound to, compiled, taking these arguments. A call that leaves out
+    /// parameters has its arguments (in the registers from `arguments` on) placed for it.
     @inline(never)
-    func vmTarget(of site: CallSite, from caller: Function) -> VMTarget? {
-        // A name found to be a struct's, or a native function's, is not looked up again for a
-        // function the loop enters.
-        if site.constructedType != nil || site.constructedClass != nil,
-            site.constructedVersion == scopeVersion,
-            site.constructedCaller == ObjectIdentifier(caller)
+    func vmTarget(
+        of site: CallSite,
+        from caller: Function,
+        arguments: Int
+    ) throws -> VMTarget? {
+        if site.resolution?.version != scopeVersion
+            || site.resolution?.caller != ObjectIdentifier(caller)
         {
+            _ = resolveAgain(site, from: caller)
+        }
+        // Switched on where it is kept: what is not a function is not retained only to be passed by.
+        switch site.resolution?.target {
+        case .function(let called)?:
+            if case .placed(let mapping) = called.arguments {
+                try placeArguments(mapping, of: called.function, at: arguments)
+            }
+            return VMTarget(
+                function: called.function,
+                code: called.code,
+                sharesScopes: called.sharesScopes
+            )
+        case .variable?:
+            return variableTarget(site, from: caller)
+        default:
             return nil
         }
-        if site.nativePlan != nil, site.nativeVersion == scopeVersion,
-            site.nativeCaller == ObjectIdentifier(caller)
-        {
-            return nil
-        }
-        guard let name = site.name, let binding = lookup(name),
-            case .function(let callable) = binding.value.storage
+    }
+
+    /// A function a variable holds, when the loop enters it.
+    private func variableTarget(_ site: CallSite, from caller: Function) -> VMTarget? {
+        // A value of function type is called with its arguments in order, whatever they are
+        // labeled, and has no defaults.
+        guard let name = site.name, case .function(let callable)? = lookup(name)?.value.storage,
+            let function = chosen(callable, by: site),
+            function.parameters.count == site.labels.count,
+            let code = compiled(function), code.isPlain, code.selfRegister == nil
         else { return nil }
-        let only: Function
-        if let function = callable as? Function {
-            only = function
-        } else if let set = callable as? OverloadSet, set.candidates.count == 1 {
-            only = set.candidates[0]
-        } else if let set = callable as? OverloadSet, let chosen = site.overload,
-            set.candidates.indices.contains(chosen)
+        return VMTarget(
+            function: function,
+            code: code,
+            sharesScopes: shares(function, with: caller)
+        )
+    }
+
+    /// What a call site's name is, from `caller` with the scopes as they are: worked out once for each
+    /// caller and version of the scopes.
+    @inline(__always)
+    func resolution(of site: CallSite, from caller: Function) -> CallSite.Target {
+        if let known = site.resolution, known.version == scopeVersion,
+            known.caller == ObjectIdentifier(caller)
         {
-            // The one the checker chose, as `narrowed` takes it.
-            only = set.candidates[chosen]
-        } else {
-            return nil
+            return known.target
         }
-        guard let code = compiled(only), code.isPlain, code.selfRegister == nil else { return nil }
-        if site.lastFunction !== only {
-            site.lastFunction = only
-            site.lastMapping = argumentMapping(of: only, labels: site.labels)
-            site.lastDefaults = site.lastMapping?.contains(-1) ?? false
-            site.lastFits = site.lastMapping != nil
+        return resolveAgain(site, from: caller)
+    }
+
+    @inline(never)
+    func resolveAgain(_ site: CallSite, from caller: Function) -> CallSite.Target {
+        let target = resolve(site, from: caller)
+        site.resolve(
+            CallSite.Resolution(
+                version: scopeVersion,
+                caller: ObjectIdentifier(caller),
+                target: target
+            )
+        )
+        return target
+    }
+
+    private func resolve(_ site: CallSite, from caller: Function) -> CallSite.Target {
+        guard let name = site.name, let binding = lookup(name) else { return .elsewhere }
+        switch binding.value.storage {
+        case .function(let callable):
+            // A variable can be assigned another function without the names changing.
+            guard binding.isFunction else { return .variable }
+            guard let function = chosen(callable, by: site) else { return .elsewhere }
+            if case .native(let body) = function.body {
+                guard function.inoutNames.isEmpty,
+                    let fills = Interpreter.nativeFills(
+                        of: function.parameters,
+                        labels: site.labels
+                    )
+                else { return .elsewhere }
+                return .native(NativeFunctionPlan(function: function, body: body, fills: fills))
+            }
+            guard let code = compiled(function), code.isPlain, code.selfRegister == nil,
+                let mapping = argumentMapping(of: function, labels: site.labels)
+            else { return .elsewhere }
+            return .function(
+                CallSite.CalledFunction(
+                    function,
+                    code,
+                    sharesScopes: shares(function, with: caller),
+                    arguments: mapping.contains(-1) ? .placed(mapping) : .asWritten
+                )
+            )
+        case .object(let type as StructType):
+            return constructed(type, by: site, from: caller)
+        case .object(let type as ClassType):
+            return constructed(type, by: site, from: caller)
+        default:
+            return .elsewhere
         }
-        // A value of function type is called with its arguments in order, whatever they are labeled.
-        let fits =
-            binding.isFunction
-            ? site.lastFits : only.parameters.count == site.labels.count
-        // A variable that holds a function does not have the defaults its parameters had.
-        guard fits, binding.isFunction || !site.lastDefaults else { return nil }
-        let shares =
-            only.captured.count == caller.captured.count
-            && zip(only.captured, caller.captured).allSatisfy { $0 === $1 }
-        // A variable that holds a function can be assigned another without the names changing.
-        if binding.isFunction, !site.lastDefaults {
-            site.cached = CallSite.Cached(caller: caller, callee: only, code: code)
-            site.cachedCaller = ObjectIdentifier(caller)
-            site.cachedVersion = scopeVersion
-            site.cachedCallee = Unmanaged.passUnretained(only)
-            site.cachedCode = Unmanaged.passUnretained(code)
-            site.cachedSharesScopes = shares
-        }
-        return VMTarget(function: only, code: code, sharesScopes: shares)
+    }
+
+    /// The function a callable is for a site: the one it is, or the overload the checker chose, as
+    /// `narrowed` takes it.
+    func chosen(_ callable: any Callable, by site: CallSite) -> Function? {
+        if let function = callable as? Function { return function }
+        guard let set = callable as? OverloadSet else { return nil }
+        let index = set.candidates.count == 1 ? 0 : site.overload
+        guard let index, set.candidates.indices.contains(index) else { return nil }
+        return set.candidates[index]
+    }
+
+    /// Whether `function` captured the scopes `caller` did: then a call runs in the caller's, and
+    /// leaves them as they are.
+    func shares(_ function: Function, with caller: Function) -> Bool {
+        function.captured.count == caller.captured.count
+            && zip(function.captured, caller.captured).allSatisfy { $0 === $1 }
     }
 }
 
