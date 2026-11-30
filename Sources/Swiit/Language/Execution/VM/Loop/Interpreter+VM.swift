@@ -3,37 +3,6 @@ import Foundation
 // Running compiled code: the loop that executes a function's instructions (`Docs/vm.md`).
 
 extension Interpreter {
-    /// The code the VM runs for `function`, compiled the first time it is asked for; nil when the
-    /// function stays on the tree evaluator.
-    @inline(__always)
-    func compiled(_ function: Function) -> Code? {
-        switch function.vmCode {
-        case .code(let code): return code
-        case .unsupported: return nil
-        case .untried: return compileFirst(function)
-        }
-    }
-
-    /// `compiled` the first time: the function is compiled, or marked as one the tree evaluator runs.
-    @inline(never)
-    private func compileFirst(_ function: Function) -> Code? {
-        switch function.vmCode {
-        case .code(let code): return code
-        case .unsupported: return nil
-        case .untried:
-            switch CodeCompiler.compile(function, bridged: bridged) {
-            case .success(let code):
-                function.vmCode = .code(code)
-                return code
-            case .failure(let unsupported):
-                function.vmCode = .unsupported(unsupported.reason)
-                guard case .swiit = function.body else { return nil }
-                vmFallbacks.append("\(function.name ?? "a closure"): \(unsupported.reason)")
-                return nil
-            }
-        }
-    }
-
     // swiftlint:disable cyclomatic_complexity function_body_length - one case for each instruction
     /// The instructions of one run: the entry frame, and the frames it calls, which are pushed on
     /// `stack` and run by this loop and not by Swift's stack.
@@ -156,6 +125,84 @@ extension Interpreter {
                             regs[Int(local)] = slot
                         }
                         try applyInPlace(op, &slot, operand)
+                    case .loadCell(let dst, let box):
+                        guard let cell = VMStack.cell(at: regs + Int(box)) else {
+                            throw Interpreter.lostCell()
+                        }
+                        VMStack.put(cell.stored, at: regs + Int(dst))
+                    case .assignCell(let box, let op, let value):
+                        guard let cell = VMStack.cell(at: regs + Int(box)) else {
+                            throw Interpreter.lostCell()
+                        }
+                        guard let op else {
+                            cell.stored = regs[Int(value)]
+                            continue
+                        }
+                        let operand = regs[Int(value)]
+                        if let result = try VMStack.integerResult(op, cell.stored, operand) {
+                            cell.stored = result
+                            continue
+                        }
+                        // Moved out while it changes, so that a collection is not copied.
+                        var slot = cell.stored
+                        cell.stored = .nothing
+                        defer {
+                            cell.stored = slot
+                            regs = stack.base + base
+                        }
+                        try applyInPlace(op, &slot, operand)
+                    case .loadGlobal(let dst, let siteIndex):
+                        unowned(unsafe) let site =
+                            codeRef._withUnsafeGuaranteedRef { $0.globalTable[Int(siteIndex)] }
+                            .takeUnretainedValue()
+                        if let found = site.found, found.version == scopeVersion,
+                            found.function
+                                == functionRef._withUnsafeGuaranteedRef { ObjectIdentifier($0) },
+                            case .cell(let cell, _) = found.variable,
+                            case let value = cell.stored, !VMStack.holdsWeakReference(value)
+                        {
+                            VMStack.put(value, at: regs + Int(dst))
+                            continue
+                        }
+                        let value = try globalValue(site, function, code)
+                        regs = stack.base + base
+                        regs[Int(dst)] = value
+                    case .assignGlobal(let global, let assignmentIndex, let op, let value):
+                        unowned(unsafe) let site =
+                            codeRef._withUnsafeGuaranteedRef { $0.globalTable[Int(global)] }
+                            .takeUnretainedValue()
+                        let operand = regs[Int(value)]
+                        if let found = site.found, found.version == scopeVersion,
+                            found.function
+                                == functionRef._withUnsafeGuaranteedRef { ObjectIdentifier($0) },
+                            case .cell(let cell, isMutable: true) = found.variable
+                        {
+                            if let op {
+                                if let result = try VMStack.integerResult(op, cell.stored, operand)
+                                {
+                                    cell.stored = result
+                                    continue
+                                }
+                            } else if case .int = cell.stored.storage, case .int = operand.storage {
+                                cell.stored = operand
+                                continue
+                            }
+                            if setNumberApart(in: cell, op, to: operand) { continue }
+                        }
+                        try assignGlobal(
+                            site,
+                            op,
+                            operand,
+                            assignment: Int(assignmentIndex),
+                            in: VMCursor(
+                                function: function,
+                                code: code,
+                                base: base,
+                                pc: ip - instructions,
+                                statement: statement
+                            )
+                        )
+                        regs = stack.base + base
                     case .jump(let offset):
                         ip += Int(offset)
                     case .jumpIfFalse(let condition, let offset):
@@ -607,7 +654,7 @@ extension Interpreter {
                         (functionRef, codeRef) = cursor.refs
                         regs = stack.base + base
                     case .members, .collections, .conversions, .patterns, .iteration, .errors,
-                        .fallback, .captures, .calls, .globals, .declarations:
+                        .fallback, .captures, .calls, .declarations:
                         var cursor = VMCursor(
                             function: function,
                             code: code,

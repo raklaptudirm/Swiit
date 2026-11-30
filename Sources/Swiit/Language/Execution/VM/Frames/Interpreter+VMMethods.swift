@@ -286,14 +286,15 @@ extension Interpreter {
         var storeIn: Binding.Cell?
         // A method of a global that changes it puts the struct back in the global's cell, if it is a `var`.
         if let global = site.global {
-            if !(global.version == scopeVersion
-                && global.function == ObjectIdentifier(cursor.function))
-            {
-                findGlobal(global, cursor.function, cursor.code)
-            }
-            guard let cell = global.cell else { return false }
+            guard
+                case .cell(let cell, let isMutable) = variable(
+                    of: global,
+                    cursor.function,
+                    cursor.code
+                )
+            else { return false }
             if target.function.isMutating && !target.isClass {
-                guard global.isMutable else { return false }
+                guard isMutable else { return false }
                 storeIn = cell
             }
         }

@@ -3,16 +3,40 @@ import Foundation
 // Reading and changing global variables through the cells the loop keeps for them.
 
 extension Interpreter {
+    /// The variable `site` names from the scopes `function` runs in: found once while the names stay
+    /// as they were.
+    @inline(__always)
+    func variable(of site: GlobalSite, _ function: Function, _ code: Code) -> GlobalSite.Variable {
+        if let found = site.found, found.version == scopeVersion,
+            found.function == ObjectIdentifier(function)
+        {
+            return found.variable
+        }
+        return findGlobal(site, function, code)
+    }
+
     /// Finds the cell of the variable `site` names, from the scopes `function` runs in, and keeps it
-    /// until a name changes. Nothing is kept for a variable that is worked out when read, or for a
-    /// body that has a scope of its own.
-    func findGlobal(_ site: GlobalSite, _ function: Function, _ code: Code) {
-        site.version = scopeVersion
-        site.function = ObjectIdentifier(function)
-        site.cell = nil
-        guard code.isPlain, let binding = lookup(site.name), !binding.isComputed else { return }
-        site.cell = binding.cell
-        site.isMutable = binding.mutable && binding.special == nil
+    /// until a name changes. A variable that is worked out when read, or one a body that has a scope
+    /// of its own names, is read and set by name.
+    @inline(never)
+    func findGlobal(_ site: GlobalSite, _ function: Function, _ code: Code) -> GlobalSite.Variable {
+        var variable = GlobalSite.Variable.byName
+        if code.isPlain, let binding = lookup(site.name), !binding.isComputed {
+            variable = .cell(binding.cell, isMutable: binding.mutable && binding.special == nil)
+        }
+        site.found = GlobalSite.Found(
+            version: scopeVersion,
+            function: ObjectIdentifier(function),
+            variable: variable
+        )
+        return variable
+    }
+
+    /// `setNumber`, as a function of its own: what the loop's `assignGlobal` calls for what is not an
+    /// integer, so that it is not part of the loop.
+    @inline(never)
+    func setNumberApart(in cell: Binding.Cell, _ op: BinaryOperator?, to value: Value) -> Bool {
+        setNumber(in: cell, op, to: value)
     }
 
     /// `cell = value` or `cell op= value` when both are plainly numbers of one kind: false when the
@@ -68,38 +92,33 @@ extension Interpreter {
 extension Interpreter {
     /// The value of the global `site` names, read from its cell when it has one, and by the tree
     /// evaluator's lookup where it has not (a variable that is not there, or is worked out, or weak).
-    @inline(__always)
+    @inline(never)
     func globalValue(_ site: GlobalSite, _ function: Function, _ code: Code) throws -> Value {
-        if !(site.version == scopeVersion && site.function == ObjectIdentifier(function)) {
-            findGlobal(site, function, code)
+        if case .cell(let cell, _) = variable(of: site, function, code) {
+            let value = cell.stored
+            if !VMStack.holdsWeakReference(value) { return value }
         }
-        if let cell = site.cell {
-            let value = cell.value
-            if case .object(is WeakReference) = value.storage {
-                return try evaluate(.variable(site.name))
-            }
-            return value
-        }
+        // A weak variable is read as what it refers to, which the tree evaluator does.
         return try evaluate(.variable(site.name))
     }
 
     /// `name = value` or `name op= value` of a global: set in its cell when both are numbers of one
     /// kind, and by the tree evaluator's assignment where not.
-    @inline(__always)
+    @inline(never)
     func assignGlobal(
         _ site: GlobalSite,
-        _ assignment: Assignment,
+        _ op: BinaryOperator?,
         _ value: Value,
-        _ function: Function,
-        _ code: Code
+        assignment index: Int,
+        in cursor: VMCursor
     ) throws {
-        if !(site.version == scopeVersion && site.function == ObjectIdentifier(function)) {
-            findGlobal(site, function, code)
-        }
-        if site.isMutable, let cell = site.cell, setNumber(in: cell, assignment.op, to: value) {
+        let code = cursor.code
+        if case .cell(let cell, isMutable: true) = variable(of: site, cursor.function, code),
+            setNumber(in: cell, op, to: value)
+        {
             return
         }
-        var long = assignment
+        var long = code.assignments[index]
         long.value = .literal(value)
         try assign(long)
     }
@@ -116,13 +135,12 @@ extension Interpreter {
         _ code: Code,
         _ argument: Value
     ) throws -> Value? {
-        if !(site.version == scopeVersion && site.function == ObjectIdentifier(function)) {
-            findGlobal(site, function, code)
+        guard case .cell(let cell, let isMutable) = variable(of: site, function, code) else {
+            return nil
         }
-        guard let cell = site.cell else { return nil }
         switch kind {
         case .append:
-            guard site.isMutable, cell.value.isList(likeElement: argument) else { return nil }
+            guard isMutable, cell.value.isList(likeElement: argument) else { return nil }
             try checkInterrupt()
             // Taken out of the cell, so that it is changed where it is and not copied.
             var held = cell.value
@@ -146,10 +164,9 @@ extension Interpreter {
         _ code: Code,
         _ assignment: (op: BinaryOperator?, value: Value)
     ) throws -> Bool {
-        if !(site.version == scopeVersion && site.function == ObjectIdentifier(function)) {
-            findGlobal(site, function, code)
+        guard case .cell(let cell, isMutable: true) = variable(of: site, function, code) else {
+            return false
         }
-        guard site.isMutable, let cell = site.cell else { return false }
         return setMember(member, in: cell, assignment.op, assignment.value)
     }
 }

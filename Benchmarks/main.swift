@@ -39,6 +39,52 @@ func register(on swiit: Interpreter) {
 
 let cases = [
     Case(
+        name: "captured: sum, 300k",
+        source: """
+            func run() -> Int {
+                var t = 0
+                let read = { t }
+                for i in 0..<300_000 { t += i }
+                return read()
+            }
+            run()
+            """
+    ),
+    Case(
+        name: "captured: while, 300k",
+        source: """
+            func run() -> Int {
+                var i = 0
+                var t = 0
+                let read = { t + i }
+                while i < 300_000 { t += i & 7; i += 1 }
+                return read() - i
+            }
+            run()
+            """
+    ),
+    Case(
+        name: "captured: closure counter, 300k",
+        source: """
+            func run() -> Int {
+                var n = 0
+                let bump = { n += 1 }
+                for _ in 0..<300_000 { bump() }
+                return n
+            }
+            run()
+            """
+    ),
+    Case(name: "top: sum, 300k", source: "var t = 0\nfor i in 0..<300_000 { t += i }\nt"),
+    Case(
+        name: "top: while, 300k",
+        source: "var i = 0\nvar t = 0\nwhile i < 300_000 { t += i & 7; i += 1 }\nt"
+    ),
+    Case(
+        name: "top: append, 200k",
+        source: "var xs: [Int] = []\nfor i in 0..<200_000 { xs.append(i) }\nxs.count"
+    ),
+    Case(
         name: "nested: function, 200k",
         source: """
             func run() -> Int {

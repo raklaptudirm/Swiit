@@ -257,7 +257,7 @@ struct CodeCompiler {
             for slot in inoutParameters {
                 let held = try allocate()
                 if capturedSlots.contains(Int(slot)) {
-                    emit(.captures(.loadCell(dst: held, box: slot)))
+                    emit(.loadCell(dst: held, box: slot))
                 } else {
                     emit(.move(dst: held, src: slot))
                 }

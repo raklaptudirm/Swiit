@@ -73,6 +73,20 @@ enum Instruction {
     /// `x = v`, `x += v`: the local takes the value, or the operator applied to its own.
     case assign(local: Register, op: BinaryOperator?, value: Register)
 
+    /// A local a closure shares, whose register holds its cell, read into `dst`.
+    case loadCell(dst: Register, box: Register)
+
+    /// `x = v`, `x += v` of a local a closure shares, whose register holds its cell.
+    case assignCell(box: Register, op: BinaryOperator?, value: Register)
+
+    /// A global, or a variable a closure captured, read by name through the cell the site finds once
+    /// and keeps while the names stay as they were (`GlobalSite`).
+    case loadGlobal(dst: Register, site: UInt32)
+
+    /// `x = v`, `x += v` of a global or a captured variable, through its cell when it holds an
+    /// integer and the value is one, and by the assignment `Code.assignments[site]` otherwise.
+    case assignGlobal(global: UInt32, site: UInt32, op: BinaryOperator?, value: Register)
+
     // MARK: Control
 
     case jump(offset: Int32)
@@ -140,8 +154,6 @@ enum Instruction {
 
     case calls(Calls)
 
-    case globals(Globals)
-
     case declarations(Declarations)
 }
 
@@ -170,17 +182,6 @@ extension Instruction {
 }
 
 extension Instruction {
-    /// Global variables, read and set through the cells the loop keeps for them.
-    enum Globals {
-        /// `loadVariable` of a global, which finds the variable's cell once and keeps it while the names
-        /// stay as they were.
-        case loadGlobal(dst: Register, site: UInt32)
-
-        /// `assignByName` of a whole variable, which sets a number held in a number's cell directly and
-        /// leaves the rest to the assignment.
-        case assignGlobal(global: UInt32, site: UInt32, value: Register)
-    }
-
     /// The fields of structs and instances, read and set where they are.
     enum Members {
         /// `fastMember` of a global list or string, read or changed in its cell.
@@ -417,12 +418,6 @@ extension Instruction {
         /// The local in this register is captured by a closure: from here on it is a cell the closure
         /// shares, and the register holds the cell.
         case box(register: Register)
-
-        case loadCell(dst: Register, box: Register)
-
-        case storeCell(box: Register, src: Register)
-
-        case assignCell(box: Register, op: BinaryOperator, value: Register)
 
         /// A `weak` or `unowned` variable is read as what it refers to, or nil once that is gone.
         case derefWeak(register: Register)

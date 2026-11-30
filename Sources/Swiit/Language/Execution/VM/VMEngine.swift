@@ -36,3 +36,36 @@ extension Function {
         return program.frameSize != nil
     }
 }
+
+extension Interpreter {
+    /// The code the VM runs for `function`, compiled the first time it is asked for; nil when the
+    /// function stays on the tree evaluator.
+    @inline(__always)
+    func compiled(_ function: Function) -> Code? {
+        switch function.vmCode {
+        case .code(let code): return code
+        case .unsupported: return nil
+        case .untried: return compileFirst(function)
+        }
+    }
+
+    /// `compiled` the first time: the function is compiled, or marked as one the tree evaluator runs.
+    @inline(never)
+    private func compileFirst(_ function: Function) -> Code? {
+        switch function.vmCode {
+        case .code(let code): return code
+        case .unsupported: return nil
+        case .untried:
+            switch CodeCompiler.compile(function, bridged: bridged) {
+            case .success(let code):
+                function.vmCode = .code(code)
+                return code
+            case .failure(let unsupported):
+                function.vmCode = .unsupported(unsupported.reason)
+                guard case .swiit = function.body else { return nil }
+                vmFallbacks.append("\(function.name ?? "a closure"): \(unsupported.reason)")
+                return nil
+            }
+        }
+    }
+}

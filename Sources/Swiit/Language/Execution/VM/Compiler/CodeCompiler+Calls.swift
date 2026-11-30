@@ -102,7 +102,7 @@ extension CodeCompiler {
             if place.boxed {
                 let outcome = try allocate()
                 emit(.calls(.takeInout(dst: outcome, index: UInt16(place.index))))
-                emit(.captures(.storeCell(box: place.slot, src: outcome)))
+                emit(.assignCell(box: place.slot, op: nil, value: outcome))
             } else {
                 emit(.calls(.takeInout(dst: place.slot, index: UInt16(place.index))))
             }
@@ -146,7 +146,7 @@ extension CodeCompiler {
                 receiver = cell
             } else {
                 receiver = try allocate()
-                emit(.captures(.loadCell(dst: receiver, box: cell)))
+                emit(.loadCell(dst: receiver, box: cell))
             }
         }
         var global: GlobalSite?
@@ -154,7 +154,7 @@ extension CodeCompiler {
             global = GlobalSite(name: globalName)
             code.globals.append(global!)
             receiver = try allocate()
-            emit(.globals(.loadGlobal(dst: receiver, site: UInt32(code.globals.count - 1))))
+            emit(.loadGlobal(dst: receiver, site: UInt32(code.globals.count - 1)))
         }
         let first = Register(nextTemporary)
         for argument in arguments {
@@ -197,7 +197,7 @@ extension CodeCompiler {
         else { return false }
         let mark = nextTemporary
         let held = try allocate()
-        emit(.captures(.loadCell(dst: held, box: selfRegister)))
+        emit(.loadCell(dst: held, box: selfRegister))
         let first = Register(nextTemporary)
         for argument in arguments {
             try self.expression(argument.value, into: try allocate())

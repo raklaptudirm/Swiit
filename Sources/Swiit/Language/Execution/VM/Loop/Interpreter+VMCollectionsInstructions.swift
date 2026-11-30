@@ -69,11 +69,11 @@ extension Interpreter {
             let offset
         ):
             let site = cursor.code.globalTable[Int(global)].takeUnretainedValue()
-            if !(site.version == scopeVersion && site.function == ObjectIdentifier(cursor.function))
-            {
-                findGlobal(site, cursor.function, cursor.code)
-            }
-            if site.isMutable, let cell = site.cell {
+            if case .cell(let cell, isMutable: true) = variable(
+                of: site,
+                cursor.function,
+                cursor.code
+            ) {
                 // Taken out of the cell, so that it is changed where it is and not copied.
                 var held = cell.value
                 cell.value = .nothing

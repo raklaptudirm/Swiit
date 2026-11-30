@@ -47,7 +47,9 @@ struct Binding {
     /// A variable's storage, so a closure can share it without keeping the
     /// whole scope it's in.
     final class Cell {
-        private var stored: Value
+        /// The value of a cell that is not computed, read and changed where it is. Every cell the VM's
+        /// loop reaches is one: a captured local's, and a global's it found (`GlobalSite`).
+        @exclusivity(unchecked) var stored: Value
         private let compute: (() -> Value)?
 
         var value: Value {

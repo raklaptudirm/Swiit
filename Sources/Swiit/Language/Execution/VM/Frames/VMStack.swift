@@ -242,6 +242,38 @@ final class VMStack {
         }
     }
 
+    /// The cell a register holds: a local a closure shares, or `self` held in one. Found by its class
+    /// alone, not by a cast.
+    @inline(__always)
+    static func cell(at register: UnsafeMutablePointer<Value>) -> Binding.Cell? {
+        guard case .object(let object) = register.pointee.storage,
+            ObjectIdentifier(type(of: object)) == ObjectIdentifier(Binding.Cell.self)
+        else { return nil }
+        return unsafeDowncast(object, to: Binding.Cell.self)
+    }
+
+    /// Whether a value is a weak variable's reference, which is read as what it refers to. Found by its
+    /// class alone, not by a cast.
+    @inline(__always)
+    static func holdsWeakReference(_ value: Value) -> Bool {
+        guard case .object(let object) = value.storage else { return false }
+        return ObjectIdentifier(type(of: object)) == ObjectIdentifier(WeakReference.self)
+    }
+
+    /// `current op operand` of two integers, as a place's `op=` makes it: nil where either is not one.
+    @inline(__always)
+    static func integerResult(
+        _ op: BinaryOperator,
+        _ current: Value,
+        _ operand: Value
+    ) throws -> Value? {
+        guard case .int(let x) = current.storage, case .int(let y) = operand.storage else {
+            return nil
+        }
+        if let result = try Value.commonIntegerOperation(op, x, y) { return result }
+        return try Value.integerArithmetic(op, x, y)
+    }
+
     /// The integer in a register, which is not copied to be looked at.
     @inline(__always)
     static func integer(at register: UnsafeMutablePointer<Value>) -> Int? {

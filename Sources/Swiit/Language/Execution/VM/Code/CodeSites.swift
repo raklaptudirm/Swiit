@@ -323,8 +323,11 @@ final class MethodSite {
     @inline(__always)
     func globalFits(_ fast: FastMethod, version: Int) -> Bool {
         guard let global else { return true }
-        return global.version == version && global.function == fast.caller
-            && (!fast.changesReceiver || (global.isMutable && global.cell != nil))
+        guard let found = global.found, found.version == version, found.function == fast.caller
+        else { return false }
+        if !fast.changesReceiver { return true }
+        if case .cell(_, isMutable: true) = found.variable { return true }
+        return false
     }
 
     init(
@@ -375,14 +378,30 @@ final class MemberSite {
 /// A global variable a body names, and the cell it was found to be in last time.
 final class GlobalSite {
     let name: String
-    /// The cell, when the names had this version and the variable can be read and set through it.
-    @exclusivity(unchecked) var cell: Binding.Cell?
-    @exclusivity(unchecked) var version = -1
-    @exclusivity(unchecked) var isMutable = false
-    /// Which function's scopes it was found in: a body shared by closures is looked up for each.
-    @exclusivity(unchecked) var function: ObjectIdentifier?
+    /// What the name was found to be, in the scopes of one function (a body shared by closures is
+    /// looked up for each) while the names had one version (`Interpreter.variable(of:_:_:)`).
+    @exclusivity(unchecked) var found: Found?
+
+    struct Found {
+        let version: Int
+        let function: ObjectIdentifier
+        let variable: Variable
+    }
+
+    enum Variable {
+        /// A stored variable, read and set through its cell.
+        case cell(Binding.Cell, isMutable: Bool)
+        /// One the loop does not reach, read and set by name: worked out when it is read, or named
+        /// in a body with a scope of its own.
+        case byName
+    }
 
     init(name: String) { self.name = name }
+
+    /// The cell it found, when the variable is a stored one: for a caller that checked `found` holds.
+    var cell: Binding.Cell? {
+        if case .cell(let cell, _)? = found?.variable { cell } else { nil }
+    }
 }
 
 /// A pattern and where each name it binds goes.

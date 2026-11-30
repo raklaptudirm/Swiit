@@ -331,9 +331,9 @@ extension CodeCompiler {
         if let local = known {
             if local.boxed {
                 if let op = assignment.op {
-                    emit(.captures(.assignCell(box: local.slot, op: op, value: value)))
+                    emit(.assignCell(box: local.slot, op: op, value: value))
                 } else {
-                    emit(.captures(.storeCell(box: local.slot, src: value)))
+                    emit(.assignCell(box: local.slot, op: nil, value: value))
                 }
             } else {
                 emit(.assign(local: local.slot, op: assignment.op, value: value))
@@ -344,12 +344,11 @@ extension CodeCompiler {
             if assignment.path.isEmpty {
                 code.globals.append(GlobalSite(name: assignment.root))
                 emit(
-                    .globals(
-                        .assignGlobal(
-                            global: UInt32(code.globals.count - 1),
-                            site: site,
-                            value: value
-                        )
+                    .assignGlobal(
+                        global: UInt32(code.globals.count - 1),
+                        site: site,
+                        op: assignment.op,
+                        value: value
                     )
                 )
             } else {

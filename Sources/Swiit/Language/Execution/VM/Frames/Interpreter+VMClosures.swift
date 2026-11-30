@@ -22,10 +22,14 @@ extension Interpreter {
     /// The cell a captured local is kept in.
     func cell(_ value: Value) throws -> Binding.Cell {
         guard case .object(let object) = value.storage, let cell = object as? Binding.Cell else {
-            throw RuntimeError("a captured variable lost its cell")
+            throw Interpreter.lostCell()
         }
         return cell
     }
+
+    /// What finding no cell where a captured local's should be throws.
+    @inline(never)
+    static func lostCell() -> RuntimeError { RuntimeError("a captured variable lost its cell") }
 
     /// A closure, as the tree evaluator makes one: it keeps the global scopes, the cells of the
     /// locals it names, and the values its capture list takes, each weakly if it says so. A nested
