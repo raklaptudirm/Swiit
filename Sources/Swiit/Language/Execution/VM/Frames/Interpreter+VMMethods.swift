@@ -64,11 +64,11 @@ struct CallOperands {
 
 /// A method the loop is to call: what the site found, and whether its receiver is a class's instance.
 struct MethodTarget {
-    let function: Function
-    let code: Code
+    let method: MethodSite.Method
     let isClass: Bool
-    /// The arguments to place, when the call leaves out parameters that have defaults.
-    let mapping: [Int]?
+
+    var function: Function { method.function }
+    var code: Code { method.code }
 }
 
 extension Interpreter {
@@ -80,46 +80,42 @@ extension Interpreter {
         _ site: MethodSite,
         receiver: Value,
         arguments: Int,
-        owner: ClassType?
+        caller: Function
     ) throws -> MethodTarget? {
+        let method: MethodSite.Method?
+        let isClass: Bool
         if site.isSuper {
-            guard let parent = owner?.superclass, case .object = receiver.storage else {
+            guard let parent = caller.owner?.superclass, case .object = receiver.storage else {
                 return nil
             }
-            if site.version != scopeVersion || site.classType != ObjectIdentifier(parent) {
-                site.version = scopeVersion
-                site.type = nil
-                site.classType = ObjectIdentifier(parent)
-                (site.function, site.code) = plainMethod(site, of: parent)
+            isClass = true
+            method = found(site, .instance(ObjectIdentifier(parent)), from: caller) {
+                plainMethod(site, of: parent, from: caller)
             }
         } else {
             switch receiver.storage {
             case .structure(let structure):
                 guard let typeRef = structure.typeRefIfAny else { return nil }
-                if site.version != scopeVersion || site.type != typeRef {
-                    site.version = scopeVersion
-                    site.type = typeRef
-                    site.classType = nil
-                    (site.function, site.code) = plainMethod(site, of: structure.record)
+                isClass = false
+                method = found(site, .structure(typeRef), from: caller) {
+                    plainMethod(site, of: structure.record, from: caller)
                 }
             case .object(let object):
                 guard let instance = object as? ClassInstance else { return nil }
-                if site.version != scopeVersion || site.classType != ObjectIdentifier(instance.type)
-                {
-                    site.version = scopeVersion
-                    site.type = nil
-                    site.classType = ObjectIdentifier(instance.type)
-                    (site.function, site.code) = plainMethod(site, of: instance.type)
+                isClass = true
+                method = found(site, .instance(ObjectIdentifier(instance.type)), from: caller) {
+                    plainMethod(site, of: instance.type, from: caller)
                 }
             default:
                 return nil
             }
         }
-        guard let function = site.function, let code = site.code else { return nil }
+        guard let method else { return nil }
         let stack = task.vm
         // With defaults the arguments are not in the places of the parameters yet: they are checked as
         // they are placed.
-        if site.mapping == nil {
+        if case .asWritten = method.arguments {
+            let code = method.code
             for index in 0..<code.parameterCount
             where !code.parameterKinds[index].accepts(at: stack.base + arguments + index) {
                 return nil
@@ -129,46 +125,70 @@ extension Interpreter {
         guard task.callDepth < maxCallDepth else {
             throw RuntimeError("maximum call depth (\(maxCallDepth)) exceeded")
         }
-        return MethodTarget(
-            function: function,
-            code: code,
-            isClass: site.classType != nil,
-            mapping: site.mapping
+        return MethodTarget(method: method, isClass: isClass)
+    }
+
+    /// The method a site found for receivers of this type from this caller, while the scopes are as
+    /// they were; else what `find` finds, which the site keeps.
+    @inline(__always)
+    private func found(
+        _ site: MethodSite,
+        _ receiver: MethodSite.ReceiverType,
+        from caller: Function,
+        _ find: () -> MethodSite.Method?
+    ) -> MethodSite.Method? {
+        if let known = site.found, known.version == scopeVersion,
+            known.caller == ObjectIdentifier(caller), known.receiver == receiver
+        {
+            return known.method
+        }
+        let method = find()
+        site.found = MethodSite.Found(
+            version: scopeVersion,
+            caller: ObjectIdentifier(caller),
+            receiver: receiver,
+            method: method
         )
+        return method
     }
 
     /// The method `site` calls on an instance of `type`: the one method of that name it has or
     /// inherits, which takes these arguments as written and is one the loop can run.
-    private func plainMethod(_ site: MethodSite, of type: ClassType) -> (Function?, Code?) {
+    private func plainMethod(
+        _ site: MethodSite,
+        of type: ClassType,
+        from caller: Function
+    ) -> MethodSite.Method? {
         if site.isGetter {
             guard !Interpreter.namesSpecialMember(site.name),
                 !type.allStored.contains(where: { $0.name == site.name }),
                 let getter = type.computedProperty(site.name), !getter.isThrowing,
                 getter.parameters.isEmpty, let code = compiled(getter), code.takesArgumentsAsWritten
-            else { return (nil, nil) }
-            site.mapping = nil
-            return (getter, code)
+            else { return nil }
+            return method(getter, code, .asWritten, from: caller)
         }
         let methods = type.allMethods(site.name)
         guard methods.count == 1, case let method = methods[0], !method.isThrowing,
             let mapping = argumentMapping(of: method, labels: site.labels),
             let code = compiled(method), code.takesArgumentsAsWritten
-        else { return (nil, nil) }
-        site.mapping = mapping.contains(-1) ? mapping : nil
-        return (method, code)
+        else { return nil }
+        return self.method(method, code, mapping, from: caller)
     }
 
     /// The method `site` calls on a struct of the type of `record`, if it is the only one of that
     /// name, takes these arguments as written, and is one the loop can run (`Code.takesArgumentsAsWritten`).
-    private func plainMethod(_ site: MethodSite, of record: Value.Record) -> (Function?, Code?) {
+    private func plainMethod(
+        _ site: MethodSite,
+        of record: Value.Record,
+        from caller: Function
+    ) -> MethodSite.Method? {
         if site.isGetter {
             guard !Interpreter.namesSpecialMember(site.name), record[site.name] == nil,
                 let type = structType(of: record), let getter = type.members.computed[site.name],
                 !getter.isThrowing, getter.parameters.isEmpty, let code = compiled(getter),
                 code.takesArgumentsAsWritten
-            else { return (nil, nil) }
-            site.mapping = nil
-            return (getter, code)
+            else { return nil }
+            return method(getter, code, .asWritten, from: caller)
         }
         guard record[site.name] == nil, let type = structType(of: record),
             let methods = type.members.methods[site.name], methods.candidates.count == 1,
@@ -176,9 +196,31 @@ extension Interpreter {
             !method.isThrowing,
             let mapping = argumentMapping(of: method, labels: site.labels),
             let code = compiled(method), code.takesArgumentsAsWritten
-        else { return (nil, nil) }
-        site.mapping = mapping.contains(-1) ? mapping : nil
-        return (method, code)
+        else { return nil }
+        return self.method(method, code, mapping, from: caller)
+    }
+
+    private func method(
+        _ function: Function,
+        _ code: Code,
+        _ mapping: [Int],
+        from caller: Function
+    ) -> MethodSite.Method {
+        method(function, code, mapping.contains(-1) ? .placed(mapping) : .asWritten, from: caller)
+    }
+
+    private func method(
+        _ function: Function,
+        _ code: Code,
+        _ arguments: CallSite.Arguments,
+        from caller: Function
+    ) -> MethodSite.Method {
+        MethodSite.Method(
+            function,
+            code,
+            arguments: arguments,
+            sharesScopes: shares(function, with: caller)
+        )
     }
 }
 
@@ -193,7 +235,7 @@ extension Interpreter {
         ownScope: Bool,
         extended: Bool
     ) {
-        site.fastVersion = -1
+        site.fast = nil
         // A method that changes a struct is one the loop calls where the receiver is a local or a global
         // that it can move into the cell of `self`, and not `self`.
         let changes = target.function.isMutating && !target.isClass
@@ -203,21 +245,22 @@ extension Interpreter {
             case .cell, .inPlace(_, initializes: false): true
             default: false
             }
-        guard !site.isSuper, !site.isGetter, target.mapping == nil,
-            !ownScope, site.sharesScopes, !extended,
+        guard !site.isSuper, !site.isGetter, case .asWritten = target.method.arguments,
+            !ownScope, target.method.sharesScopes, !extended,
             !target.code.usesSuper,
             changes
                 ? !site.receiverIsSelf && holdsReceiver
                 : !target.function.isMutating && !target.code.selfStorage.holdsCell,
-            target.isClass ? site.classType != nil : site.type != nil
+            let found = site.found, let receiver = MethodSite.FastMethod.Receiver(found.receiver)
         else { return }
-        site.fastChangesReceiver = changes
-        site.fastFunction = .passUnretained(target.function)
-        site.fastCode = .passUnretained(target.code)
-        site.fastType = target.isClass ? nil : site.type
-        site.fastClass = target.isClass ? site.classType : nil
-        site.fastCaller = ObjectIdentifier(caller)
-        site.fastVersion = scopeVersion
+        site.fast = MethodSite.FastMethod(
+            version: found.version,
+            caller: found.caller,
+            receiver: receiver,
+            function: .passUnretained(target.function),
+            code: .passUnretained(target.code),
+            changesReceiver: changes
+        )
     }
 
     /// A call of a method the loop makes: when the site is one it can, the frame of the method is
@@ -237,7 +280,7 @@ extension Interpreter {
                 site,
                 receiver: regs[Int(operands.receiver)],
                 arguments: argumentBase,
-                owner: cursor.function.owner
+                caller: cursor.function
             )
         else { return false }
         var storeIn: Binding.Cell?
@@ -255,19 +298,12 @@ extension Interpreter {
             }
         }
         try checkInterrupt()
-        if let mapping = target.mapping {
+        if case .placed(let mapping) = target.method.arguments {
             try placeAndCheckArguments(mapping, of: target.function, at: argumentBase)
         }
         // A method whose body looks names up but has no register for `self` keeps the scope of its
         // own that it always had; any other runs in the scopes it captured.
         let ownScope = target.code.selfRegister == nil && target.code.looksUpNames
-        // Whether it captured the scopes the caller did, which is worked out once for the site.
-        if site.sharesCaller != ObjectIdentifier(cursor.function) {
-            site.sharesCaller = ObjectIdentifier(cursor.function)
-            site.sharesScopes =
-                target.function.captured.count == cursor.code.capturedCount
-                && task.scopes(are: target.function.captured)
-        }
         let extended = task.scopes.count != cursor.code.capturedCount
         noteFastMethod(site, target, from: cursor.function, ownScope: ownScope, extended: extended)
         let saved: [Scope]? = ownScope || extended ? task.scopes : nil
@@ -293,7 +329,7 @@ extension Interpreter {
             )
         } else {
             held = .receiver(receiverValue, as: target.code.selfStorage)
-            if !site.sharesScopes || extended {
+            if !target.method.sharesScopes || extended {
                 setScopes(of: target.function, from: cursor.function, task)
             }
         }

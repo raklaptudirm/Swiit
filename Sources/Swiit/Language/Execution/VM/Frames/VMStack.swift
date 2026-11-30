@@ -222,20 +222,19 @@ final class VMStack {
         base.deallocate()
     }
 
-    /// Whether a register holds a struct of the type `type`, or an instance of the class `klass`: the
-    /// receiver a method site found its method for. The value is not copied to be looked at.
+    /// Whether a register holds a receiver of the type a method site found its method for: a struct of
+    /// that type, or an instance of that class. The value is not copied to be looked at.
     @inline(__always)
     static func receiverFits(
         at register: UnsafeMutablePointer<Value>,
-        struct type: TypeRef?,
-        instance klass: ObjectIdentifier?
+        _ receiver: MethodSite.FastMethod.Receiver
     ) -> Bool {
-        switch register.pointee.storage {
-        case .structure(let structure):
-            return type != nil && structure.typeRefIfAny == type
-        case .object(let object):
-            guard let klass,
-                ObjectIdentifier(Swift.type(of: object)) == ObjectIdentifier(ClassInstance.self)
+        switch (register.pointee.storage, receiver) {
+        case (.structure(let structure), .structure(let token)):
+            guard case .declared(let found)? = structure.typeRefIfAny?.kind else { return false }
+            return found == token
+        case (.object(let object), .instance(let klass)):
+            guard ObjectIdentifier(Swift.type(of: object)) == ObjectIdentifier(ClassInstance.self)
             else { return false }
             return ObjectIdentifier(unsafeDowncast(object, to: ClassInstance.self).type) == klass
         default:

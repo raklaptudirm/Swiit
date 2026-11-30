@@ -228,15 +228,10 @@ final class BridgedSite {
     }
 }
 
-/// A method a body calls on a local, and the one it was found to call when the names had this version.
+/// A method a body calls on a local, and the one it was found to call.
 final class MethodSite {
     let name: String
     let labels: [String?]
-    @exclusivity(unchecked) var type: TypeRef?
-    @exclusivity(unchecked) var classType: ObjectIdentifier?
-    @exclusivity(unchecked) var version = -1
-    @exclusivity(unchecked) var function: Function?
-    @exclusivity(unchecked) var code: Code?
     /// The receiver is a variable that may be changed, so a method that changes it may be called.
     let mayMutate: Bool
     /// `super.name(…)`: the method is the one the class above the running method's has.
@@ -247,39 +242,90 @@ final class MethodSite {
     let receiverIsSelf: Bool
     /// The receiver is a global, whose cell a struct that is changed goes back to.
     let global: GlobalSite?
-    /// For the method found, which argument each parameter takes (-1: its default), when some are left out.
-    @exclusivity(unchecked) var mapping: [Int]?
-    /// The function whose scopes the site compared with those of its method, and whether they are the
-    /// same, so that a call leaves them as they are.
-    @exclusivity(unchecked) var sharesCaller: ObjectIdentifier?
-    @exclusivity(unchecked) var sharesScopes = false
-    /// What the loop calls without leaving it, when the method found is one that undoes nothing as it
-    /// returns (a struct's, that does not change `self`) and the site has the same caller, receiver type
-    /// and names: not counted, as `function` and `code` are held while these are.
-    @exclusivity(unchecked) var fastVersion = -1
-    @exclusivity(unchecked) var fastCaller: ObjectIdentifier?
-    @exclusivity(unchecked) var fastType: TypeRef?
-    @exclusivity(unchecked) var fastClass: ObjectIdentifier?
-    /// The method found changes its struct receiver, a local, which is moved into the cell of `self`
-    /// while it runs and put back as it returns.
-    @exclusivity(unchecked) var fastChangesReceiver = false
+    /// The method found for receivers of one type, from one caller while the scopes had one version:
+    /// looked for again when any of them changes (`Interpreter.methodTarget`).
+    @exclusivity(unchecked) var found: Found?
+    /// A found method the loop calls without leaving it (`callMethod`), in what it reads without
+    /// counting a reference: one that undoes nothing as it returns, set by a call that was one.
+    /// `found` keeps its function and code alive.
+    @exclusivity(unchecked) var fast: FastMethod?
+
+    /// What a receiver is an instance of.
+    enum ReceiverType: Equatable {
+        case structure(TypeRef)
+        case instance(ObjectIdentifier)
+    }
+
+    struct Found {
+        let version: Int
+        let caller: ObjectIdentifier
+        let receiver: ReceiverType
+        /// Nil where the type has no method of the name the loop calls.
+        let method: Method?
+    }
+
+    /// The one method of the name a type has, or the getter a property read runs, which the loop
+    /// enters.
+    final class Method {
+        let function: Function
+        let code: Code
+        let arguments: CallSite.Arguments
+        /// It captured the scopes the caller did.
+        let sharesScopes: Bool
+
+        init(_ function: Function, _ code: Code, arguments: CallSite.Arguments, sharesScopes: Bool)
+        {
+            self.function = function
+            self.code = code
+            self.arguments = arguments
+            self.sharesScopes = sharesScopes
+        }
+    }
+
+    /// `found`, in plain words, for the loop.
+    struct FastMethod {
+        let version: Int
+        let caller: ObjectIdentifier
+        let receiver: Receiver
+        let function: Unmanaged<Function>
+        let code: Unmanaged<Code>
+        /// It changes its struct receiver, a local, which is moved into the cell of `self` while it
+        /// runs and put back as it returns.
+        let changesReceiver: Bool
+
+        /// `ReceiverType`, in plain words: a struct type by its declaration's token.
+        enum Receiver {
+            case structure(UInt64)
+            case instance(ObjectIdentifier)
+
+            /// The receiver type a found method has, when it can be said in plain words: a native
+            /// struct type has no token.
+            init?(_ type: ReceiverType) {
+                switch type {
+                case .structure(let typeRef):
+                    guard case .declared(let token) = typeRef.kind else { return nil }
+                    self = .structure(token)
+                case .instance(let klass):
+                    self = .instance(klass)
+                }
+            }
+        }
+
+        /// Whether the register holds a receiver of the type the method was found for.
+        @inline(__always)
+        func receiverFits(at register: UnsafeMutablePointer<Value>) -> Bool {
+            VMStack.receiverFits(at: register, receiver)
+        }
+    }
 
     /// Whether the global the receiver was loaded from, if it was, is still found in the cell the call
     /// puts a changed struct back in.
     @inline(__always)
-    func globalFits(version: Int) -> Bool {
+    func globalFits(_ fast: FastMethod, version: Int) -> Bool {
         guard let global else { return true }
-        return global.version == version && global.function == fastCaller
-            && (!fastChangesReceiver || (global.isMutable && global.cell != nil))
+        return global.version == version && global.function == fast.caller
+            && (!fast.changesReceiver || (global.isMutable && global.cell != nil))
     }
-
-    /// Whether the register holds a receiver of the kind the fast path found its method for.
-    @inline(__always)
-    func receiverFits(at register: UnsafeMutablePointer<Value>) -> Bool {
-        VMStack.receiverFits(at: register, struct: fastType, instance: fastClass)
-    }
-    @exclusivity(unchecked) var fastFunction: Unmanaged<Function>?
-    @exclusivity(unchecked) var fastCode: Unmanaged<Code>?
 
     init(
         name: String,

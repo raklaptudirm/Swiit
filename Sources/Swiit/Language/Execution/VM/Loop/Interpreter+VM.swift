@@ -439,18 +439,18 @@ extension Interpreter {
                         let own = codeRef._withUnsafeGuaranteedRef { $0.facts }
                         unowned(unsafe) let methodSite = own.methods[Int(siteIndex)]
                             .takeUnretainedValue()
-                        if methodSite.fastVersion == scopeVersion,
-                            methodSite.fastCaller
+                        if let fast = methodSite.fast, fast.version == scopeVersion,
+                            fast.caller
                                 == functionRef._withUnsafeGuaranteedRef({
                                     ObjectIdentifier($0)
                                 }),
-                            methodSite.receiverFits(at: regs + Int(receiver)),
-                            methodSite.globalFits(version: scopeVersion),
+                            fast.receiverFits(at: regs + Int(receiver)),
+                            methodSite.globalFits(fast, version: scopeVersion),
                             task.scopes.count == own.capturedCount,
                             task.callDepth < maxCallDepth
                         {
-                            let calleeRef = methodSite.fastFunction.unsafelyUnwrapped
-                            let calleeCodeRef = methodSite.fastCode.unsafelyUnwrapped
+                            let calleeRef = fast.function
+                            let calleeCodeRef = fast.code
                             let facts = calleeCodeRef._withUnsafeGuaranteedRef { $0.facts }
                             let argumentBase = base + Int(arguments)
                             var fits = true
@@ -474,7 +474,7 @@ extension Interpreter {
                                     sameScopes: true
                                 )
                                 var selfValue = receiverValue
-                                if methodSite.fastChangesReceiver {
+                                if fast.changesReceiver {
                                     selfValue = stack.moveReceiver(
                                         at: base + Int(receiver),
                                         of: methodSite.global?.cell,
