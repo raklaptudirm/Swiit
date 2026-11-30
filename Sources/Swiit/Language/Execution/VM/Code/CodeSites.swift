@@ -132,12 +132,30 @@ final class BridgedSite {
     let type: String
     let member: Int
     let labels: [String?]
-    /// The member and the function made of it, found when the site first runs.
-    @exclusivity(unchecked) var found: (member: BridgedMember, function: Function)?
-    /// How the loop calls the member without binding a call's arguments, when it can: made when the site
-    /// first runs.
-    @exclusivity(unchecked) var plan: BridgedPlan?
-    @exclusivity(unchecked) var isPlanned = false
+    /// What the site calls, found when it first runs.
+    @exclusivity(unchecked) var lookup = Lookup.untried
+
+    enum Lookup {
+        case untried
+        /// The type has no such member here: the tree evaluator's call says what is wrong.
+        case missing
+        /// A member called without binding a call's arguments: it takes each parameter an argument
+        /// of the labels the site gives, none variadic or left to a default.
+        case planned(BridgedPlan)
+        /// A member called as the tree evaluator calls it, binding the arguments.
+        case bound(Bound)
+    }
+
+    /// A member the loop calls by binding its arguments, and the function made of it: a class, so
+    /// that reading it counts one reference and copies no member.
+    final class Bound {
+        let member: BridgedMember
+        let function: Function
+
+        init(_ member: BridgedMember, _ function: Function) {
+            (self.member, self.function) = (member, function)
+        }
+    }
 
     init(type: String, member: Int, labels: [String?]) {
         self.type = type

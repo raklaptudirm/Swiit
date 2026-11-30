@@ -4,27 +4,26 @@ import Foundation
 // plan where the member takes each parameter an argument.
 
 extension Interpreter {
-    /// Finds the member a site calls, and a plan to call it by when it takes each parameter an argument
-    /// of the labels the site gives, none variadic or left to a default.
-    private func plan(_ site: BridgedSite) {
-        site.isPlanned = true
-        guard let member = bridged[site.type]?.lowered[site.member] else { return }
+    /// The member a site calls, and a plan to call it by when it takes each parameter an argument of
+    /// the labels the site gives, none variadic or left to a default.
+    private func lookup(_ site: BridgedSite) -> BridgedSite.Lookup {
+        guard let member = bridged[site.type]?.lowered[site.member] else { return .missing }
         let function = Function(
             name: member.name,
             parameters: member.parameters,
             returnType: nil,
             body: member.body
         )
-        site.found = (member, function)
         guard !member.isMutating,
             let fills = Interpreter.fills(of: member.parameters, labels: site.labels)
-        else { return }
-        site.plan = BridgedPlan(
+        else { return .bound(BridgedSite.Bound(member, function)) }
+        let plan = BridgedPlan(
             positional: member.call,
             function: function,
             typeName: site.type,
             fills: fills
         )
+        return .planned(plan)
     }
 
     /// What each parameter is given by a call with these labels, as Swift matches them: in order, a
@@ -120,8 +119,8 @@ extension Interpreter {
         arguments: Int,
         on stack: VMStack
     ) throws -> Value {
-        if !site.isPlanned { plan(site) }
-        if let plan = site.plan {
+        if case .untried = site.lookup { site.lookup = lookup(site) }
+        if case .planned(let plan) = site.lookup {
             return try callPlanned(plan, receiver: receiver, arguments: arguments, on: stack)
         }
         var given: [Argument] = []
@@ -132,18 +131,7 @@ extension Interpreter {
             )
             stack.base[arguments + index] = .nothing
         }
-        if site.found == nil, let member = bridged[site.type]?.lowered[site.member] {
-            site.found = (
-                member,
-                Function(
-                    name: member.name,
-                    parameters: member.parameters,
-                    returnType: nil,
-                    body: member.body
-                )
-            )
-        }
-        guard let (member, function) = site.found else {
+        guard case .bound(let found) = site.lookup else {
             return try runBridged(
                 site.type,
                 site.member,
@@ -153,8 +141,8 @@ extension Interpreter {
         }
         return try runBridged(
             site.type,
-            member,
-            function,
+            found.member,
+            found.function,
             receiver: receiver.map { .literal($0) },
             given
         )
