@@ -228,6 +228,19 @@ final class BridgedSite {
     }
 }
 
+/// What a receiver a site found its member for is an instance of, in plain words, which a copy of
+/// counts no reference: a struct type by its declaration's token, or a class.
+enum ReceiverType: Equatable {
+    case structure(UInt64)
+    case instance(ObjectIdentifier)
+
+    /// A struct type's, which only a declared type has: a native type's reference has no token.
+    init?(_ typeRef: TypeRef) {
+        guard case .declared(let token) = typeRef.kind else { return nil }
+        self = .structure(token)
+    }
+}
+
 /// A method a body calls on a local, and the one it was found to call.
 final class MethodSite {
     let name: String
@@ -249,12 +262,6 @@ final class MethodSite {
     /// counting a reference: one that undoes nothing as it returns, set by a call that was one.
     /// `found` keeps its function and code alive.
     @exclusivity(unchecked) var fast: FastMethod?
-
-    /// What a receiver is an instance of.
-    enum ReceiverType: Equatable {
-        case structure(TypeRef)
-        case instance(ObjectIdentifier)
-    }
 
     struct Found {
         let version: Int
@@ -286,30 +293,12 @@ final class MethodSite {
     struct FastMethod {
         let version: Int
         let caller: ObjectIdentifier
-        let receiver: Receiver
+        let receiver: ReceiverType
         let function: Unmanaged<Function>
         let code: Unmanaged<Code>
         /// It changes its struct receiver, a local, which is moved into the cell of `self` while it
         /// runs and put back as it returns.
         let changesReceiver: Bool
-
-        /// `ReceiverType`, in plain words: a struct type by its declaration's token.
-        enum Receiver {
-            case structure(UInt64)
-            case instance(ObjectIdentifier)
-
-            /// The receiver type a found method has, when it can be said in plain words: a native
-            /// struct type has no token.
-            init?(_ type: ReceiverType) {
-                switch type {
-                case .structure(let typeRef):
-                    guard case .declared(let token) = typeRef.kind else { return nil }
-                    self = .structure(token)
-                case .instance(let klass):
-                    self = .instance(klass)
-                }
-            }
-        }
 
         /// Whether the register holds a receiver of the type the method was found for.
         @inline(__always)
@@ -357,16 +346,37 @@ final class MemberSite {
     let mutatesStruct: Bool
     /// It is set in an initializer: a field is made, and a `let` one may be, and no observer runs.
     let initializing: Bool
-    /// The type its field is declared to have, when it was found to be set directly as it is made.
-    @exclusivity(unchecked) var propertyType: TypeExpression? {
-        didSet { propertyKind = propertyType.map(ParameterKind.init) ?? .any }
+    /// How the field is set in values of one type, found while the names had one version.
+    @exclusivity(unchecked) var found: Found?
+
+    struct Found {
+        let version: Int
+        let receiver: ReceiverType
+        let field: Field
     }
-    /// Which values `propertyType` plainly takes, without being conformed.
-    @exclusivity(unchecked) var propertyKind = ParameterKind.any
-    @exclusivity(unchecked) var type: TypeRef?
-    @exclusivity(unchecked) var classType: ObjectIdentifier?
-    @exclusivity(unchecked) var version = -1
-    @exclusivity(unchecked) var isDirect = false
+
+    /// How the field of a type is set.
+    enum Field {
+        /// Where it is, to a value of the kind it holds: it has no setter or observer, and is a `var`
+        /// (or, in an initializer, any stored property but a weak or lazy one).
+        case direct
+        /// Where it is, as an initializer sets it: conformed to the type it is declared with.
+        case declared(Declared)
+        /// By the general assignment.
+        case general
+    }
+
+    /// The type a field is declared with, and the values it takes as they are: a class, so that
+    /// reading what a site found counts one reference at most.
+    final class Declared {
+        let type: TypeExpression
+        let kind: ParameterKind
+
+        init(_ type: TypeExpression) {
+            self.type = type
+            kind = ParameterKind(type)
+        }
+    }
 
     init(name: String, mutatesStruct: Bool, initializing: Bool = false) {
         self.name = name

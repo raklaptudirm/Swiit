@@ -95,9 +95,11 @@ extension Interpreter {
         } else {
             switch receiver.storage {
             case .structure(let structure):
-                guard let typeRef = structure.typeRefIfAny else { return nil }
+                guard let receiver = structure.typeRefIfAny.flatMap(ReceiverType.init) else {
+                    return nil
+                }
                 isClass = false
-                method = found(site, .structure(typeRef), from: caller) {
+                method = found(site, receiver, from: caller) {
                     plainMethod(site, of: structure.record, from: caller)
                 }
             case .object(let object):
@@ -133,7 +135,7 @@ extension Interpreter {
     @inline(__always)
     private func found(
         _ site: MethodSite,
-        _ receiver: MethodSite.ReceiverType,
+        _ receiver: ReceiverType,
         from caller: Function,
         _ find: () -> MethodSite.Method?
     ) -> MethodSite.Method? {
@@ -251,12 +253,12 @@ extension Interpreter {
             changes
                 ? !site.receiverIsSelf && holdsReceiver
                 : !target.function.isMutating && !target.code.selfStorage.holdsCell,
-            let found = site.found, let receiver = MethodSite.FastMethod.Receiver(found.receiver)
+            let found = site.found
         else { return }
         site.fast = MethodSite.FastMethod(
             version: found.version,
             caller: found.caller,
-            receiver: receiver,
+            receiver: found.receiver,
             function: .passUnretained(target.function),
             code: .passUnretained(target.code),
             changesReceiver: changes

@@ -6,6 +6,7 @@ import Foundation
 extension Interpreter {
     /// Sets the field a site names of the struct `local` holds, in place, when its type allows that
     /// and `value` is of the kind the field holds. False, with nothing changed, otherwise.
+    @inline(__always)
     func setMember(
         _ site: MemberSite,
         _ local: inout Value,
@@ -15,14 +16,13 @@ extension Interpreter {
         if site.initializing { return setInitialMember(site, &local, op, value) }
         // Nothing here holds the struct while it is set, so that it is set where it is.
         if let typeRef = local.structTypeRef {
-            guard site.mutatesStruct else { return false }
-            if site.version != scopeVersion || site.type != typeRef {
-                site.version = scopeVersion
-                site.type = typeRef
-                site.classType = nil
-                site.isDirect = local.record.map { isDirectlySettable($0, site.name) } ?? false
+            guard site.mutatesStruct, let receiver = ReceiverType(typeRef) else { return false }
+            // Found from the value where it is: a copy would make the set copy the struct.
+            let field = field(of: site, receiver) {
+                local.record.map { isDirectlySettable($0, site.name) } == true ? .direct : .general
             }
-            return site.isDirect && local.setField(site.name, op, value)
+            guard case .direct = field else { return false }
+            return local.setField(site.name, op, value)
         }
         if case .object(let object) = local.storage, let instance = object as? ClassInstance {
             return setField(site, of: instance, op, value)
@@ -54,15 +54,11 @@ extension Interpreter {
         _ value: Value
     ) -> Bool {
         let type = instance.type
-        if site.version != scopeVersion || site.classType != ObjectIdentifier(type) {
-            site.version = scopeVersion
-            site.type = nil
-            site.classType = ObjectIdentifier(type)
-            site.isDirect =
-                type.setter(site.name) == nil && type.observer(site.name) == nil
-                && type.property(site.name)?.mutable == true
+        let field = field(of: site, .instance(ObjectIdentifier(type))) {
+            type.setter(site.name) == nil && type.observer(site.name) == nil
+                && type.property(site.name)?.mutable == true ? .direct : .general
         }
-        guard site.isDirect, let old = instance.storage[site.name],
+        guard case .direct = field, let old = instance.storage[site.name],
             let new = Value.combined(old, op, value)
         else { return false }
         instance.storage[site.name] = new
@@ -110,35 +106,29 @@ extension Interpreter {
     ) -> Bool {
         // The struct is not held here while it is set, so that it is set where it is.
         if let typeRef = local.structTypeRef {
-            if site.version != scopeVersion || site.type != typeRef {
-                site.version = scopeVersion
-                site.type = typeRef
-                site.classType = nil
-                let record = local.record
-                let type = record.flatMap { structType(of: $0) }
-                site.isDirect =
-                    type?.members.setters[site.name] == nil && type?.property(site.name) != nil
-                    && extensionChain(of: local).allSatisfy { $0.setters[site.name] == nil }
-                site.propertyType = type?.property(site.name)?.type
+            guard let receiver = ReceiverType(typeRef) else { return false }
+            let field = field(of: site, receiver) {
+                let type = local.record.flatMap { structType(of: $0) }
+                guard let type, type.members.setters[site.name] == nil,
+                    let property = type.property(site.name),
+                    extensionChain(of: local).allSatisfy({ $0.setters[site.name] == nil })
+                else { return .general }
+                return MemberSite.Field(declaring: property.type)
             }
-            guard site.isDirect, let stored = initialValue(site, op, value) else { return false }
+            guard let stored = initialValue(field, op, value) else { return false }
             return local.setStoredField(site.name, stored)
         }
         switch local.storage {
         case .object(let object):
             guard let instance = object as? ClassInstance else { return false }
             let type = instance.type
-            if site.version != scopeVersion || site.classType != ObjectIdentifier(type) {
-                site.version = scopeVersion
-                site.type = nil
-                site.classType = ObjectIdentifier(type)
-                let property = type.property(site.name)
-                site.isDirect =
-                    type.setter(site.name) == nil && property != nil && property?.isWeak == false
-                    && property?.isLazy == false
-                site.propertyType = property?.type
+            let field = field(of: site, .instance(ObjectIdentifier(type))) {
+                guard type.setter(site.name) == nil, let property = type.property(site.name),
+                    !property.isWeak, !property.isLazy
+                else { return .general }
+                return MemberSite.Field(declaring: property.type)
             }
-            guard site.isDirect, let stored = initialValue(site, op, value) else { return false }
+            guard let stored = initialValue(field, op, value) else { return false }
             if op != nil, instance.storage[site.name] == nil { return false }
             instance.storage[site.name] = stored
             return true
@@ -147,15 +137,39 @@ extension Interpreter {
         }
     }
 
-    /// What the field a site sets holds after `op` and `value`, conformed to its declared type.
+    /// What a field an initializer sets holds after `op` and `value`, conformed to its declared type;
+    /// nil where the general assignment sets it.
     private func initialValue(
-        _ site: MemberSite,
+        _ field: MemberSite.Field,
         _ op: BinaryOperator?,
         _ value: Value
     ) -> Value? {
         guard op == nil else { return nil }
-        guard let type = site.propertyType else { return value }
-        return site.propertyKind.accepts(value) ? value : conform(value, to: type)
+        switch field {
+        case .direct: return value
+        case .declared(let declared):
+            return declared.kind.accepts(value) ? value : conform(value, to: declared.type)
+        case .general: return nil
+        }
+    }
+
+    /// How a site sets the field in values of this type, found while the names stay as they were;
+    /// else what `find` finds, which the site keeps.
+    @inline(__always)
+    private func field(
+        of site: MemberSite,
+        _ receiver: ReceiverType,
+        _ find: () -> MemberSite.Field
+    ) -> MemberSite.Field {
+        // Each part read where it is: a copy of the whole would count its field's reference.
+        if site.found?.version == scopeVersion, site.found?.receiver == receiver,
+            let field = site.found?.field
+        {
+            return field
+        }
+        let field = find()
+        site.found = MemberSite.Found(version: scopeVersion, receiver: receiver, field: field)
+        return field
     }
 }
 
@@ -221,5 +235,12 @@ extension Value {
         case (.int, .int), (.double, .double), (.bool, .bool), (.string, .string): true
         default: false
         }
+    }
+}
+
+extension MemberSite.Field {
+    /// A field an initializer sets where it is: conformed to the type it is declared with, if any.
+    init(declaring type: TypeExpression?) {
+        self = type.map { .declared(MemberSite.Declared($0)) } ?? .direct
     }
 }

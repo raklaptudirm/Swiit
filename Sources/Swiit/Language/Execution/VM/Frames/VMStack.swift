@@ -227,7 +227,7 @@ final class VMStack {
     @inline(__always)
     static func receiverFits(
         at register: UnsafeMutablePointer<Value>,
-        _ receiver: MethodSite.FastMethod.Receiver
+        _ receiver: ReceiverType
     ) -> Bool {
         switch (register.pointee.storage, receiver) {
         case (.structure(let structure), .structure(let token)):
