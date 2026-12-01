@@ -9,6 +9,7 @@ extension CodeCompiler {
     /// throws it again.
     mutating func contents(of program: Program) throws {
         if program.declaresByName { try openDeclarations(of: program) }
+        try hoistLocalFunctions(of: program)
         let defers = program.statements.compactMap { statement -> Program? in
             if case .deferBlock(let body) = statement { body } else { nil }
         }
@@ -34,27 +35,6 @@ extension CodeCompiler {
         try emitCleanup(of: scopes.count - 1)
         emit(.errors(.rethrow))
         patch(over, to: here)
-    }
-
-    /// A block that declares begins: its scope is opened, and what it declares is bound there before
-    /// its first statement, as the tree evaluator hoists it. A function is declared again where it
-    /// is written, with the locals declared before it.
-    private mutating func openDeclarations(of program: Program) throws {
-        emit(.declarations(.openScope))
-        scopes[scopes.count - 1].declaresByName = true
-        for statement in program.statements {
-            switch statement {
-            case .function(let decl): try declare(decl)
-            case .structDecl, .classDecl, .enumDecl: treeStatement(statement, roots: [])
-            default: break
-            }
-        }
-    }
-
-    /// A function declared in a block: a closure with its name, bound in the block's scope.
-    private mutating func declare(_ decl: FunctionDecl) throws {
-        let site = try closureSite(.declaration(decl), names: decl.names.names, captures: [])
-        emit(.declarations(.declareFunction(site: site)))
     }
 
     mutating func statements(of program: Program) throws {
@@ -145,6 +125,9 @@ extension CodeCompiler {
 
     private mutating func compileCounted(_ statement: Statement, range: Int32) throws {
         switch statement {
+        case .declareLocalFunction(let local, let decl):
+            try declareLocal(decl, in: local)
+            finished(statement)
         case .declareLocal(let local, let mutable, let value):
             let slot = Register(local.slot)
             if case .call(.variable(InternalName.weak), _) = value { weakSlots.insert(local.slot) }

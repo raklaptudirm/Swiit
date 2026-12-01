@@ -77,6 +77,8 @@ struct CodeCompiler {
     /// For a nested function, its own name, which is the function running (`loadCallee`), as the
     /// tree evaluator binds it for each call.
     var ownName: String?
+    /// The slots of the functions a block made as it began (`hoistLocalFunctions`).
+    var hoisted: Set<Int> = []
     var breakables: [Breakable] = []
     var nextTemporary = 0
     var highest = 0
@@ -130,8 +132,10 @@ struct CodeCompiler {
             // is held as a value unless `super` needs the cell. A struct's must not be assigned through.
             code.usesSuper = mentionsSuper(body)
             selfIsReference = function.owner != nil
+            // A closure or a nested function holds the cell of `self` it captured, as the call
+            // gives it; a method is given `self` itself.
             let readsSelfOnly =
-                function.name != nil && !function.isMutating
+                function.name != nil && !function.isNested && !function.isMutating
                 && (selfIsReference ? !code.usesSuper : !assignsToSelf(body))
             // A struct's method that changes it, or its initializer, changes the struct where it is in
             // the register, unless a closure could keep the scope that binds `self` by name.
@@ -166,7 +170,7 @@ struct CodeCompiler {
         }
         scopes = [parameters]
         for slot in function.parameters.indices { bindBox(Register(slot)) }
-        if function.name != nil, function.captured.count > 2 { ownName = function.name }
+        if function.isNested { ownName = function.name }
         if body.hasDeclaringBlocks {
             let mark = try allocate()
             code.scopeMark = mark

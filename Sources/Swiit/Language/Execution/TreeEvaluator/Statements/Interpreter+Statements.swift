@@ -125,11 +125,10 @@ extension Interpreter {
     /// declared by then, as it always has.
     func hoistDeclarations(_ program: Program) throws {
         for statement in program.statements {
-            if case .function = statement {
-                try run(statement)
-            } else if statement.declaresType, case .typeExtension = statement {
-            } else if statement.declaresType {
-                try run(statement)
+            switch statement {
+            case .function, .declareLocalFunction: try run(statement)
+            case .typeExtension: continue
+            default: if statement.declaresType { try run(statement) }
             }
         }
         // What extensions add comes once the types are there to be made.
@@ -215,6 +214,8 @@ extension Interpreter {
             try declare(decl)
         case .function(let decl):
             declareFunction(decl)
+        case .declareLocalFunction(let local, let decl):
+            declareLocalFunction(local, decl)
         case .enumDecl(let decl):
             try declare(decl)
         case .expression(let expr):
@@ -282,7 +283,30 @@ extension Interpreter {
     /// A function declared at the top level or in a block: it captures the scope it is bound in, so
     /// it can call itself.
     private func declareFunction(_ decl: FunctionDecl) {
-        bindDeclared(Function(declared: decl, captured: captureScopes(decl.names)))
+        // In a body or a block, and not at the program's top level.
+        let isNested = scopes.count > 2 || task.frame != nil
+        bindDeclared(
+            Function(declared: decl, captured: captureScopes(decl.names), isNested: isNested)
+        )
+    }
+
+    /// A function declared in a block, bound in its slot. Declared again (where it is written, once
+    /// its block hoisted it), it is set in the binding the slot has, which closures that named it
+    /// share.
+    private func declareLocalFunction(_ local: Program.Local, _ decl: FunctionDecl) {
+        let value = Value.function(
+            Function(declared: decl, captured: captureScopes(decl.names), isNested: true)
+        )
+        guard let frame = task.frame else { preconditionFailure("a local function has a frame") }
+        if let binding = frame.binding(at: local.slot) {
+            binding.value = value
+        } else {
+            frame.bind(
+                local.name,
+                Binding(value: value, mutable: false, isFunction: true),
+                at: local.slot
+            )
+        }
     }
 
     /// A function declared at the top level or in a block, bound by name in the innermost scope. One

@@ -17,6 +17,8 @@ struct FrameResolver {
     private var size = 0
     private var placeable = true
     private var declares = false
+    /// The functions of the block being resolved that are bound in slots (`localFunctions`).
+    private var blockFunctions: [String: Program.Local] = [:]
     /// The locals that can be named where the resolver is, innermost last: a variable that names
     /// one is read from its slot.
     private var visible: [Program.Local] = []
@@ -98,6 +100,18 @@ struct FrameResolver {
         let seen = visible.count
         var locals = names.filter { $0 != "_" }.map { Program.Local(name: $0, slot: slot()) }
         visible += locals
+        // Its functions bound in slots are named from its start, as Swift lets a block's functions be.
+        let outerFunctions = blockFunctions
+        defer { blockFunctions = outerFunctions }
+        blockFunctions = [:]
+        if !isProgram {
+            for name in FrameResolver.localFunctions(of: program) {
+                let local = Program.Local(name: name, slot: slot())
+                locals.append(local)
+                visible.append(local)
+                blockFunctions[name] = local
+            }
+        }
         var resolved = program
         var declaring = false
         resolved.statements = program.statements.map {
@@ -118,7 +132,10 @@ struct FrameResolver {
         declaring: inout Bool
     ) -> Statement {
         switch statement {
-        case .function, .structDecl, .classDecl,
+        case .function(let decl) where !isProgram:
+            if let local = blockFunctions[decl.name] { return localFunction(decl, in: local) }
+            return nested(statement, declaring: &declaring)
+        case .structDecl where !isProgram, .classDecl where !isProgram,
             .enumDecl where !isProgram:
             return nested(statement, declaring: &declaring)
         case .declare(let name, let mutable, let value):
@@ -203,7 +220,8 @@ struct FrameResolver {
                 }
             }
             return .assign(assignment)
-        case .declareLocal, .fallthroughStatement, .breakStatement, .continueStatement:
+        case .declareLocal, .declareLocalFunction, .fallthroughStatement, .breakStatement,
+            .continueStatement:
             return statement
         }
     }
@@ -444,5 +462,80 @@ extension FrameResolver {
             )
             return function
         }
+    }
+}
+
+// The functions a block binds in slots, as a `let` is, and not by name.
+extension FrameResolver {
+    /// A function bound in its slot: its body is a frame of its own, and a local it names is shared
+    /// with it, as with a closure. Its own name is the function running, which it does not capture.
+    private mutating func localFunction(
+        _ decl: FunctionDecl,
+        in local: Program.Local
+    ) -> Statement {
+        var decl = decl
+        for name in decl.names.names where name != decl.name {
+            if let named = visible.last(where: { $0.name == name }) {
+                captures.slots.insert(named.slot)
+            }
+        }
+        decl.body = FrameResolver.resolve(
+            body: decl.body,
+            isProgram: false,
+            parameters: decl.parameters
+        )
+        return .declareLocalFunction(local, decl)
+    }
+
+    /// The names of the functions a block declares that are bound in slots, as a `let` is: those
+    /// declared once, which a call through their value calls as a call by name would (no parameter
+    /// has a default or is variadic or `inout`), which the block's code names, and which no other
+    /// function of the block names. One no code names is only found by name, by a host that looks it
+    /// up as the program runs (a shell's command); one another function names would hold its slot,
+    /// and two that name each other would hold each other. Those stay bound by name in the block's
+    /// scope, which holds them weakly.
+    static func localFunctions(of block: Program) -> [String] {
+        let functions = block.statements.compactMap { statement -> FunctionDecl? in
+            if case .function(let decl) = statement { decl } else { nil }
+        }
+        var counts: [String: Int] = [:]
+        for function in functions { counts[function.name, default: 0] += 1 }
+        let candidates = functions.compactMap { function -> String? in
+            let plain =
+                counts[function.name] == 1 && function.resultBuilder == nil
+                && function.parameters.allSatisfy {
+                    $0.defaultValue == nil && !$0.variadic && !$0.isInout
+                }
+            let namedByAnother = functions.contains {
+                $0.name != function.name && $0.names.names.contains(function.name)
+            }
+            return plain && !namedByAnother ? function.name : nil
+        }
+        guard !candidates.isEmpty else { return [] }
+        let named = namedInCode(of: block)
+        return candidates.filter(named.contains)
+    }
+
+    /// The names the code of a block uses, its functions' bodies left out: a variable, or a name a
+    /// closure uses. Worked out only for a block that has functions to give slots to.
+    private static func namedInCode(of block: Program) -> Set<String> {
+        var names: Set<String> = []
+        func collect(_ subject: Any) {
+            if subject is Value || subject is String || subject is FunctionDecl { return }
+            if let literal = subject as? ClosureLiteral {
+                names.formUnion(literal.names.names)
+                return
+            }
+            let mirror = Mirror(reflecting: subject)
+            if mirror.displayStyle == .enum, let child = mirror.children.first,
+                child.label == "variable", let name = child.value as? String
+            {
+                names.insert(name)
+                return
+            }
+            for child in mirror.children { collect(child.value) }
+        }
+        for statement in block.statements { collect(statement) }
+        return names
     }
 }

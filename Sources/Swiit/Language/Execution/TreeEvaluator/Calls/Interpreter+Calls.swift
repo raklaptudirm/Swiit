@@ -66,7 +66,7 @@ extension Interpreter {
             return try runCompiled(function, code, with: arguments, receiver: receiver)
         }
         let hasFrame = body.frameSize != nil
-        let isNested = function.name != nil && function.captured.count > 2
+        let isNested = function.name != nil && function.isNested
         let argumentScope =
             !hasFrame || receiver != nil || !function.typeParameters.isEmpty || isNested
             ? Scope(table: arguments) : nil

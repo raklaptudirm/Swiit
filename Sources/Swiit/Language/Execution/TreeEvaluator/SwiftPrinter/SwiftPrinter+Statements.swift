@@ -13,7 +13,7 @@ extension SwiftPrinter {
             return declarationText(local.name, mutable: mutable, value, indent: indent)
         case .assign(let assignment):
             return assignmentText(assignment, indent: indent)
-        case .function(let decl):
+        case .function(let decl), .declareLocalFunction(_, let decl):
             return documentation(decl.documentation).map { "\(p)/// \($0)" } + [
                 p + function(decl, keyword: "func", indent: indent)
             ]

@@ -84,7 +84,7 @@ extension Interpreter {
                 captured: captured
             )
         case .declaration(let decl):
-            made = Function(declared: decl, captured: captured)
+            made = Function(declared: decl, captured: captured, isNested: true)
         }
         // Each is a new function; the code of the first serves the others the same scopes hold.
         switch site.code {

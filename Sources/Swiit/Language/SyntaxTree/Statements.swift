@@ -58,6 +58,9 @@ enum Statement: Equatable, Sendable {
     /// `x = v`, `p.x += 1`, `xs[0] = v`.
     case assign(Assignment)
     case function(FunctionDecl)
+    /// A function declared in a block of a body given a frame, bound in its slot as a `let` is
+    /// (`FrameResolver`): one a call through its value calls as a call by its name would.
+    case declareLocalFunction(Program.Local, FunctionDecl)
     /// `do { … } catch Oops.bad { … } catch let e as Oops { … } catch { … }`:
     /// an error from the body runs the first clause whose pattern (and
     /// `where`) matches it, as a switch's cases do; a clause without a

@@ -57,6 +57,10 @@ final class Function: Callable, @unchecked Sendable {
     private var ownerLink: ClassType.Link?
     /// What the VM made of the body, the first time it was wanted.
     @exclusivity(unchecked) var vmCode = VMCode.untried
+    /// Declared in a block, not at the top level: its own name is the function running, bound for
+    /// each call, so that it reaches itself without keeping the binding it is stored in, which would
+    /// be a cycle.
+    let isNested: Bool
 
     init(
         name: String?,
@@ -74,8 +78,10 @@ final class Function: Callable, @unchecked Sendable {
         isFailable: Bool = false,
         isConvenience: Bool = false,
         typeParameters: Set<String> = [],
-        flattensResult: Bool = false
+        flattensResult: Bool = false,
+        isNested: Bool = false
     ) {
+        self.isNested = isNested
         self.flattensResult = flattensResult
         self.typeParameters = typeParameters
         inoutNames = Set(parameters.filter(\.isInout).map(\.name))
@@ -114,7 +120,8 @@ final class Function: Callable, @unchecked Sendable {
             isFailable: isFailable,
             isConvenience: isConvenience,
             typeParameters: typeParameters,
-            flattensResult: flattensResult
+            flattensResult: flattensResult,
+            isNested: isNested
         )
         copy.owner = owner
         return copy
@@ -217,7 +224,7 @@ extension Arguments {
 
 extension Function {
     /// The function a declaration makes, in the scopes it captured.
-    convenience init(declared decl: FunctionDecl, captured: [Scope]) {
+    convenience init(declared decl: FunctionDecl, captured: [Scope], isNested: Bool) {
         self.init(
             name: decl.name,
             parameters: decl.parameters,
@@ -228,7 +235,8 @@ extension Function {
             attributes: decl.attributes,
             isThrowing: decl.isThrowing,
             effect: decl.effect,
-            typeParameters: decl.runtimeTypeParameters
+            typeParameters: decl.runtimeTypeParameters,
+            isNested: isNested
         )
     }
 }

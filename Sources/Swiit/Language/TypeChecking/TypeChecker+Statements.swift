@@ -98,6 +98,13 @@ extension TypeChecker {
             if case .declare(_, _, let checked) = written {
                 statement = .declareLocal(local, mutable: mutable, value: checked)
             }
+        case .declareLocalFunction(let local, let decl):
+            // The same, for a function given a slot.
+            var written = Statement.function(decl)
+            try checkDeclaration(&written)
+            if case .function(let checked) = written {
+                statement = .declareLocalFunction(local, checked)
+            }
         case .declare, .assign, .function, .enumDecl, .structDecl, .typeExtension, .classDecl,
             .operatorDeclaration,
             .protocolDecl:

@@ -38,6 +38,13 @@ private struct Mentions {
 }
 
 extension CodeCompiler {
+    /// Whether statements name a local: by its slot, or by its name in a closure.
+    func mentions(_ local: Program.Local, in statements: ArraySlice<Statement>) -> Bool {
+        var mentions = Mentions()
+        mentions.collect(Array(statements))
+        return mentions.slots[local.slot] == local.name || mentions.names.contains(local.name)
+    }
+
     /// Whether a body names `self`, in its own code or in a closure's.
     func mentionsSelf(_ body: Program) -> Bool {
         var mentions = Mentions()

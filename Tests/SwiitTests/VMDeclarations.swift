@@ -219,6 +219,57 @@ let vmDeclarations: [VMSample] = [
         entirely: true
     ),
     VMSample(
+        name: "a function in a slot called before it is declared, and after",
+        source: """
+            func run() -> Int {
+                let early = twice(2)
+                let base = 10
+                func twice(_ x: Int) -> Int { x * 2 }
+                return early + twice(base)
+            }
+            run()
+            """,
+        compiles: ["run"],
+        entirely: true
+    ),
+    VMSample(
+        name: "a closure made before a function in a slot calls the one declared",
+        source: """
+            func run() -> Int {
+                let call = { triple(3) }
+                let k = 3
+                func triple(_ x: Int) -> Int { x * k }
+                return call() + triple(1)
+            }
+            run()
+            """,
+        compiles: ["run"]
+    ),
+    VMSample(
+        name: "a nested function with a default stays by name, and its defaults hold",
+        source: """
+            func run() -> Int {
+                func scale(_ x: Int, by k: Int = 2) -> Int { x * k }
+                return scale(3) + scale(3, by: 4)
+            }
+            run()
+            """,
+        compiles: ["run"],
+        entirely: true
+    ),
+    VMSample(
+        name: "a function in a slot passed as a value, and with labels",
+        source: """
+            func run() -> [Int] {
+                func double(_ x: Int) -> Int { x * 2 }
+                func add(_ a: Int, to b: Int) -> Int { a + b }
+                return [1, 2, 3].map(double) + [add(1, to: 2)]
+            }
+            run()
+            """,
+        compiles: ["run"]
+    ),
+    VMSample(
         name: "a top-level loop whose body declares a function",
         source: """
             var t = 0
