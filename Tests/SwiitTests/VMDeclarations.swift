@@ -205,6 +205,20 @@ let vmDeclarations: [VMSample] = [
         entirely: true
     ),
     VMSample(
+        name: "a global function called from a block that declares a name it uses",
+        source: """
+            func helper() -> Int { 1 }
+            func uses() -> Int { helper() }
+            func run() -> Int {
+                func helper() -> Int { 100 }
+                return uses() + helper()
+            }
+            run()
+            """,
+        compiles: ["uses", "run"],
+        entirely: true
+    ),
+    VMSample(
         name: "a top-level loop whose body declares a function",
         source: """
             var t = 0

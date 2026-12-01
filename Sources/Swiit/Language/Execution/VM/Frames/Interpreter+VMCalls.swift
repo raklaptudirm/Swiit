@@ -3,14 +3,18 @@ import Foundation
 // Finding what a call enters and putting its arguments where the callee's parameters are.
 
 extension Interpreter {
-    /// The function a value is, when the VM can call it without leaving its loop: a compiled
-    /// function that takes this many arguments, called through a value, so labels are not asked.
+    /// The function the value in a register is, when the VM can call it without leaving its loop: a
+    /// compiled function that takes this many arguments, called through a value, so labels are not
+    /// asked. A function is found by its class, not by a cast.
     @inline(never)
-    func vmTarget(ofValue value: Value, arguments: Int) -> (Function, Code)? {
-        guard case .function(let callable) = value.storage else { return nil }
+    func vmTarget(
+        at register: UnsafeMutablePointer<Value>,
+        arguments: Int
+    ) -> (Function, Code)? {
+        guard case .function(let callable) = register.pointee.storage else { return nil }
         let only: Function
-        if let function = callable as? Function {
-            only = function
+        if ObjectIdentifier(type(of: callable)) == ObjectIdentifier(Function.self) {
+            only = unsafeDowncast(callable, to: Function.self)
         } else if let set = callable as? OverloadSet, set.candidates.count == 1 {
             only = set.candidates[0]
         } else {

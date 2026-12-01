@@ -253,7 +253,7 @@ extension Interpreter {
                         VMStack.put(.int(next + 1), at: regs + Int(counter))
                     case .jumpIfNil(let register, let offset):
                         if regs[Int(register)] == .nothing { ip += Int(offset) }
-                    case .call(let dst, let siteIndex, let arguments):
+                    case .call(let dst, let from, let siteIndex, let arguments):
                         unowned(unsafe) let site =
                             codeRef._withUnsafeGuaranteedRef {
                                 $0.callSiteTable[Int(siteIndex)]
@@ -267,7 +267,28 @@ extension Interpreter {
                         var calleeCodeRef = codeRef
                         var sharesScopes = false
                         var found = false
-                        if let known = site.loopCall, known.version == scopeVersion,
+                        if case .value(let held) = from {
+                            if let (heldRef, heldCodeRef) = VMStack.compiledFunction(
+                                at: regs + Int(held),
+                                arguments: site.labels.count
+                            ) {
+                                calleeRef = heldRef
+                                calleeCodeRef = heldCodeRef
+                                callee = heldRef.takeUnretainedValue()
+                                calleeCode = heldCodeRef.takeUnretainedValue()
+                                sharesScopes = callee.capturedAddress == function.capturedAddress
+                                found = true
+                            } else if let target = vmTarget(
+                                at: regs + Int(held),
+                                arguments: site.labels.count
+                            ) {
+                                (callee, calleeCode) = target
+                                calleeRef = .passUnretained(callee)
+                                calleeCodeRef = .passUnretained(calleeCode)
+                                sharesScopes = callee.capturedAddress == function.capturedAddress
+                                found = true
+                            }
+                        } else if let known = site.loopCall, known.version == scopeVersion,
                             known.caller
                                 == functionRef._withUnsafeGuaranteedRef { ObjectIdentifier($0) }
                         {
@@ -290,9 +311,13 @@ extension Interpreter {
                             regs = stack.base + base
                         }
                         if found {
-                            // The scopes are the caller's own and stay so: nothing to save or set.
+                            // The scopes are the caller's own and stay so: nothing to save or set. Not
+                            // where a block has scopes of its own open (`Code.scopeMark`).
                             let sameScopes =
-                                sharesScopes && codeRef._withUnsafeGuaranteedRef { $0.isPlain }
+                                sharesScopes
+                                && codeRef._withUnsafeGuaranteedRef {
+                                    $0.isPlain && $0.facts.capturedCount == task.scopes.count
+                                }
                             guard task.callDepth < maxCallDepth else {
                                 throw RuntimeError("maximum call depth (\(maxCallDepth)) exceeded")
                             }
@@ -337,6 +362,19 @@ extension Interpreter {
                             ip = instructions
                             statement = -1
                             regs = stack.base + base
+                            // A closure that names `self` has the cell of it, which it captured, in a
+                            // register.
+                            if facts.selfRegister >= 0, let binding = capturedSelf() {
+                                regs[facts.selfRegister] = .object(binding.cell)
+                            }
+                        } else if case .value(let held) = from {
+                            let value = try evaluateCall(
+                                site,
+                                .literal(regs[Int(held)]),
+                                argumentBase
+                            )
+                            regs = stack.base + base
+                            regs[Int(dst)] = value
                         } else {
                             var cursor = VMCursor(
                                 function: function,
@@ -386,54 +424,6 @@ extension Interpreter {
                             continue
                         }
                         regs[Int(variable)] = element
-                    case .callValue(let dst, let calleeRegister, let siteIndex, let arguments):
-                        let site = code.callSites[Int(siteIndex)]
-                        let argumentBase = base + Int(arguments)
-                        if let (callee, calleeCode) = vmTarget(
-                            ofValue: regs[Int(calleeRegister)],
-                            arguments: site.labels.count
-                        ) {
-                            guard task.callDepth < maxCallDepth else {
-                                throw RuntimeError("maximum call depth (\(maxCallDepth)) exceeded")
-                            }
-                            try tick(stop, run)
-                            try checkKinds(callee, calleeCode, at: argumentBase, on: stack)
-                            stack.push(
-                                VMCaller(
-                                    code: code,
-                                    function: function,
-                                    callee: callee,
-                                    pc: ip - instructions,
-                                    base: base,
-                                    statement: statement,
-                                    destination: base + Int(dst)
-                                ),
-                                scopes: task.scopes.count == function.captured.count
-                                    ? nil : task.scopes
-                            )
-                            stack.ensure(argumentBase + calleeCode.frameSize)
-                            stack.top = argumentBase + calleeCode.frameSize
-                            setScopes(of: callee, from: function, task)
-                            task.callDepth += 1
-                            function = callee
-                            code = calleeCode
-                            functionRef = .passUnretained(callee)
-                            codeRef = .passUnretained(calleeCode)
-                            instructions = calleeCode.program
-                            base = argumentBase
-                            ip = instructions
-                            statement = -1
-                            regs = stack.base + base
-                            // A closure that names `self` has the cell of it, which it captured, in a register.
-                            if let register = code.selfRegister, let binding = capturedSelf() {
-                                regs[Int(register)] = .object(binding.cell)
-                            }
-                        } else {
-                            let callee = regs[Int(calleeRegister)]
-                            let value = try evaluateCall(site, .literal(callee), argumentBase)
-                            regs = stack.base + base
-                            regs[Int(dst)] = value
-                        }
                     case .loadMember(let dst, let baseRegister, let name, let siteIndex):
                         if let field = storedField(
                             code.names[Int(name)],

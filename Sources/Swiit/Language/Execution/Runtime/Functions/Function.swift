@@ -19,6 +19,10 @@ final class Function: Callable, @unchecked Sendable {
     let returnType: TypeExpression?
     let body: FunctionBody
     let captured: [Scope]
+    /// Where the elements of `captured` are: two functions given the same array (a closure made from
+    /// its maker's scopes, and the maker) have the same, and a call compares it, not the scopes one by
+    /// one, to know the callee runs in its caller's. The array is a `let`, so it does not move.
+    let capturedAddress: UnsafeRawPointer?
     let documentation: Documentation?
     /// The attributes it was declared with.
     let attributes: [Symbol.Attribute]
@@ -87,6 +91,7 @@ final class Function: Callable, @unchecked Sendable {
         self.returnType = returnType
         self.body = body
         self.captured = captured
+        capturedAddress = captured.withUnsafeBufferPointer { UnsafeRawPointer($0.baseAddress) }
         self.documentation = documentation
         self.attributes = attributes
     }

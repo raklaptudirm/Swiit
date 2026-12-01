@@ -252,6 +252,24 @@ final class VMStack {
         return unsafeDowncast(object, to: Binding.Cell.self)
     }
 
+    /// The function in a register, and its code, when it is a function the loop has compiled, plain,
+    /// taking this many arguments: found by its class and not counted. Nil for anything else, which
+    /// `vmTarget(at:arguments:)` looks at.
+    @inline(__always)
+    static func compiledFunction(
+        at register: UnsafeMutablePointer<Value>,
+        arguments: Int
+    ) -> (Unmanaged<Function>, Unmanaged<Code>)? {
+        guard case .function(let callable) = register.pointee.storage,
+            ObjectIdentifier(type(of: callable)) == ObjectIdentifier(Function.self)
+        else { return nil }
+        let function = unsafeDowncast(callable, to: Function.self)
+        guard case .code(let code) = function.vmCode, code.isPlain,
+            code.parameterCount == arguments
+        else { return nil }
+        return (.passUnretained(function), .passUnretained(code))
+    }
+
     /// Whether a value is a weak variable's reference, which is read as what it refers to. Found by its
     /// class alone, not by a cast.
     @inline(__always)

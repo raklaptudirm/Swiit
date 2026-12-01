@@ -196,18 +196,16 @@ extension Interpreter {
         }
     }
 
-    /// Makes the scopes of `callee` the task's, which are those of `caller` already when both are
-    /// functions of the global scopes: the task's scopes are always its running function's.
+    /// Makes the scopes of `callee` the task's, which are those of `caller` already when both were given
+    /// the same scopes and the caller's frame opened none of its own: the task's scopes are always its
+    /// running function's.
     @inline(__always)
     func setScopes(of callee: Function, from caller: Function, _ task: TaskContext) {
-        let wanted = callee.captured
-        let current = caller.captured
-        if task.scopes.count == current.count, wanted.count == current.count, wanted.count <= 2,
-            wanted.isEmpty
-                || (wanted[0] === current[0] && (wanted.count < 2 || wanted[1] === current[1]))
+        if callee.capturedAddress == caller.capturedAddress,
+            task.scopes.count == caller.captured.count
         {
             return
         }
-        task.scopes = wanted
+        task.scopes = callee.captured
     }
 }

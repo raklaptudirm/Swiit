@@ -93,9 +93,9 @@ extension CodeCompiler {
         )
         let site = UInt32(code.callSites.count - 1)
         if case .value(let held) = target {
-            emit(.callValue(dst: destination, callee: held, site: site, arguments: first))
+            emit(.call(dst: destination, callee: .value(held), site: site, arguments: first))
         } else {
-            emit(.call(dst: destination, site: site, arguments: first))
+            emit(.call(dst: destination, callee: .name, site: site, arguments: first))
         }
         guard !places.isEmpty else { return true }
         for place in places {

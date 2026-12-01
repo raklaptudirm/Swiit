@@ -122,12 +122,10 @@ enum Instruction {
 
     // MARK: Calls
 
-    /// Calls what `Code.callSites[site]` names with the arguments in the registers from `arguments`.
-    /// A script function that compiled takes them where they are: they are its first registers.
-    case call(dst: Register, site: UInt32, arguments: Register)
-
-    /// Calls the function in a register (a closure, or a parameter of function type).
-    case callValue(dst: Register, callee: Register, site: UInt32, arguments: Register)
+    /// Calls what `callee` is with the arguments in the registers from `arguments`: what
+    /// `Code.callSites[site]` names, or the function in a register. A script function that compiled
+    /// takes them where they are: they are its first registers.
+    case call(dst: Register, callee: Callee, site: UInt32, arguments: Register)
 
     case returnValue(Register)
 
@@ -445,5 +443,15 @@ extension Instruction {
         /// A failable initializer returns: when what it returns is nil (`return nil`, or a bare `return`),
         /// the construction failed. `Register.max` for a bare `return`.
         case failInit(Register)
+    }
+}
+
+extension Instruction {
+    /// Where a call finds what it calls.
+    enum Callee {
+        /// By the name its site has: a function, a type, a function written in Swift.
+        case name
+        /// In a register: a closure, or a parameter of function type.
+        case value(Register)
     }
 }
