@@ -88,9 +88,10 @@ extension TypeChecker {
     }
 
     func signature(_ function: Function) -> Signature {
-        // A builtin that hasn't declared its result isn't known; a Swiit
-        // function without `->` returns nothing.
-        let returns = function.returnType ?? (function.isBuiltin ? .unknown : .void)
+        // A builtin made in code that hasn't declared its result isn't known; a function written
+        // as Swift without `->` returns nothing, a declaration a host gives a body to included.
+        let returns =
+            function.returnType ?? (function.isBuiltin && !function.isPrelude ? .unknown : .void)
         var made = Signature(
             name: function.name ?? "closure",
             parameters: function.parameters,

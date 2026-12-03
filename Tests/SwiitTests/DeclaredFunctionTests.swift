@@ -138,3 +138,12 @@ extension Value {
         ) == [7]
     )
 }
+
+@Test func aDeclarationWithoutAResultReturnsNothing() throws {
+    let swiit = interpreter()
+    try swiit.declare("func ping()", bodies: ["ping": { _ in .nothing }])
+    // As in Swift: the checker knows the call gives Void, so it can't be an Int.
+    let diagnostic = #expect(throws: Diagnostic.self) { try swiit.evaluate("let n: Int = ping()") }
+    #expect(diagnostic?.kind == .type)
+    #expect(try swiit.evaluate("let v: Void = ping()") == .nothing)
+}
