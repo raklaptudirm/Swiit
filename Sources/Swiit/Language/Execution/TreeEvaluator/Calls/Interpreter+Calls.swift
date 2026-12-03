@@ -223,7 +223,17 @@ extension Interpreter {
     /// `where` call the closures they're given. From outside a run it is a run of its own: its
     /// steps, output and time are counted from the call, and a stop asked for before it does not
     /// end it.
-    public func call(_ value: Value, with arguments: [Value]) throws -> Value {
+    public func call(_ value: Value, with arguments: [Value]) throws(Diagnostic) -> Value {
+        do {
+            return try callValue(value, with: arguments)
+        } catch {
+            throw Diagnostic.of(error)
+        }
+    }
+
+    /// `call(_:with:)`, failing as the language does inside a run: what the interpreter's own
+    /// functions call, to catch and pass on its errors as they are.
+    func callValue(_ value: Value, with arguments: [Value]) throws -> Value {
         // Outside a run, the call is one: it holds the interpreter, and starts with the steps,
         // output and time of a run of its own and no stop asked for before.
         try inRun { try callFunctionValue(value, with: arguments) }
@@ -508,7 +518,7 @@ extension Interpreter {
         guard case .function(let function as Function) = value.storage,
             positions.allSatisfy({ function.parameters.indices.contains($0) })
         else {
-            let result = try call(value, with: arguments)
+            let result = try callValue(value, with: arguments)
             return (result, positions.map { arguments[$0] })
         }
         var parameters = function.parameters

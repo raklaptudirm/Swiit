@@ -37,7 +37,7 @@ final class TaskGroupBox: @unchecked Sendable {  // safe: every access holds its
                 structured: false
             ) {
                 [self] in
-                let result = Result { try interpreter.call(operation, with: []) }
+                let result = Result { try interpreter.callValue(operation, with: []) }
                 condition.lock()
                 finished.append(result)
                 condition.broadcast()
@@ -197,7 +197,7 @@ extension Bridge {
                 let box = TaskGroupBox(interpreter, isThrowing: isThrowing)
                 let value = SwiftValue.make(box, as: typeName)
                 do {
-                    let result = try interpreter.call(arguments[1], with: [value])
+                    let result = try interpreter.callValue(arguments[1], with: [value])
                     try box.waitForAll()
                     return result
                 } catch {

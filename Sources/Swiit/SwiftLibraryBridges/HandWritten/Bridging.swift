@@ -207,7 +207,7 @@ extension Value.Bridging {
         for function: Value,
         in interpreter: Interpreter
     ) -> ([Value]) throws -> Value {
-        { arguments in try interpreter.call(function, with: arguments) }
+        { arguments in try interpreter.callValue(function, with: arguments) }
     }
 
     /// A script closure prepared to be called from Swift many times, as a bridged member calls the closure
@@ -250,7 +250,7 @@ extension Value.Bridging {
                     }
                 }
             }
-            return try interpreter.call(value, with: [first])
+            return try interpreter.callValue(value, with: [first])
         }
 
         public func callAsFunction(_ first: Value, _ second: Value) throws -> Value {
@@ -261,11 +261,11 @@ extension Value.Bridging {
                     }
                 }
             }
-            return try interpreter.call(value, with: [first, second])
+            return try interpreter.callValue(value, with: [first, second])
         }
 
         public func callAsFunction(_ arguments: [Value]) throws -> Value {
-            try interpreter.call(value, with: arguments)
+            try interpreter.callValue(value, with: arguments)
         }
     }
 
@@ -350,7 +350,7 @@ extension Value.Bridging {
                     let previous = interpreter.task
                     interpreter.task = caller
                     Waiting.host = interpreter
-                    let result = Result { try interpreter.call(function, with: arguments) }
+                    let result = Result { try interpreter.callValue(function, with: arguments) }
                     interpreter.task = previous
                     interpreter.lock.release()
                     continuation.resume(with: result)

@@ -464,10 +464,10 @@ extension Interpreter {
         else {
             return nil
         }
-        let iterator = try call(make, with: [])
+        let iterator = try callValue(make, with: [])
         let next = try member("next", of: iterator)
         return {
-            let item = try self.call(next, with: [])
+            let item = try self.callValue(next, with: [])
             if case .nothing = item.storage { return nil }
             return item
         }

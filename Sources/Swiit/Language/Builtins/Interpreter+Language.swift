@@ -188,7 +188,7 @@ extension Interpreter {
                     body: .native { interpreter, _, arguments in
                         let base = arguments[0]
                         guard base != .nothing else { return .nothing }
-                        return try interpreter.call(arguments[1], with: [base])
+                        return try interpreter.callValue(arguments[1], with: [base])
                     },
                     documentation: Documentation(
                         summary: "The rest of an optional chain.",

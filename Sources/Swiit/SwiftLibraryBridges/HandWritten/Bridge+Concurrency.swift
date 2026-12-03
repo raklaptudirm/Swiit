@@ -65,7 +65,7 @@ extension Bridge {
             structured: false,
             priority: given ?? (inheritsPriority ? interpreter.task.priority : .medium)
         ) {
-            try interpreter.call(operation, with: [])
+            try interpreter.callValue(operation, with: [])
         }
         return SwiftValue.make(TaskBox(handle), as: "Task")
     }

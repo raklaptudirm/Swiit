@@ -121,6 +121,46 @@ private struct Boom: Error, CustomStringConvertible {
     #expect(try swiit.evaluate("twiceViaRunning { $0 + 10 }") == 21)
 }
 
+@Test func aScriptFunctionsFailureReachesABodyAsADiagnostic() throws {
+    let swiit = interpreter()
+    nonisolated(unsafe) let running = swiit
+    // Read and recovered from, or thrown on to the script, which catches it as it was thrown.
+    swiit.register(
+        ImplementedSymbol.function(
+            name: "recovering",
+            parameters: [.init(label: nil, name: "f", type: .callable)],
+            returns: .string
+        ) { arguments in
+            do throws(Diagnostic) {
+                _ = try running.call(arguments[0], with: [])
+                return "none"
+            } catch {
+                return Value(error.message)
+            }
+        }
+    )
+    swiit.register(
+        ImplementedSymbol.function(
+            name: "passing",
+            parameters: [.init(label: nil, name: "f", type: .callable)],
+            isThrowing: true
+        ) { arguments in
+            try running.call(arguments[0], with: [])
+        }
+    )
+    #expect(try swiit.evaluate("let zero = 0; recovering { _ = 1 / zero }") == "division by zero")
+    #expect(
+        try swiit.evaluate(
+            """
+            struct Oops: Error { var code: Int }
+            var code = 0
+            do { try passing { throw Oops(code: 7) } } catch let oops as Oops { code = oops.code }
+            code
+            """
+        ) == 7
+    )
+}
+
 @Test func whatABodyChangesInTheScriptIsSeenWhenItReturns() throws {
     let swiit = interpreter()
     nonisolated(unsafe) let running = swiit

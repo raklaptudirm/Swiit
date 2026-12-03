@@ -36,7 +36,8 @@ that needs one thread (a framework that does) has to hand its work to it.
 A body may call the interpreter that is running it: ``Interpreter/call(_:with:)`` to run a function value it was given,
 ``Interpreter/evaluate(_:limits:onValue:onError:completion:)-670lm`` to run source, and the other lookups on ``Interpreter``. What the script
 does through those calls (a variable it changes) is there when the body returns. A script function that calls a body that calls a script
-function can go on as deep as ``Interpreter/Limits/maxCallDepth`` allows.
+function can go on as deep as ``Interpreter/Limits/maxCallDepth`` allows. A script function that fails gives the body a ``Diagnostic``,
+which the body can read and recover from, or throw on: thrown on, the script sees the failure it was, which a `catch` there can catch.
 
 A script function a body calls may wait: it may call a body that waits (a read, a child process), or be a task's code that another
 task's progress unblocks. The task is suspended inside the body for that time, other tasks run, and the body goes on when the script function

@@ -47,7 +47,7 @@ extension Interpreter {
             // A task started here is joined before the interpreter goes (`cancelAndJoinTasks`).
             // swiftlint:disable:next unowned_variable_capture
             let handle = try startTask(host: host.makeTaskState()) { [unowned self] in
-                try call(operation, with: [])
+                try callValue(operation, with: [])
             }
             return SwiftValue.make(TaskBox(handle), as: "Task")
         case .inoutArgument(let inner):

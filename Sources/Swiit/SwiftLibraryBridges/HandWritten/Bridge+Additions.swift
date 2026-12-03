@@ -132,7 +132,7 @@ extension Bridge {
                 var order: [Value] = []
                 var groups: [Value: [Value]] = [:]
                 for item in items {
-                    let key = try interpreter.call(arguments[1], with: [item])
+                    let key = try interpreter.callValue(arguments[1], with: [item])
                     if groups[key] == nil { order.append(key) }
                     groups[key, default: []].append(item)
                 }

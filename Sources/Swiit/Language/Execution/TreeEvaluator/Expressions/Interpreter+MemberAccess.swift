@@ -155,7 +155,7 @@ extension Interpreter {
         case .list, .dictionary: break
         default:
             if base.record == nil, let subscripted = bridgedMethods("subscript", of: base) {
-                return try call(subscripted, with: [index])
+                return try callValue(subscripted, with: [index])
             }
         }
         if case .dictionary(let dictionary) = base.storage {
