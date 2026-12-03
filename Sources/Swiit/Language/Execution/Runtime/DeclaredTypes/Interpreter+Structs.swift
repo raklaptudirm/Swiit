@@ -30,6 +30,7 @@ extension Interpreter {
         )
         type.members.staticSetters = statics.setters
         type.isDynamicMemberLookup = decl.isDynamicMemberLookup
+        type.typeParameters = decl.typeParameters
         declareSubscripts(decl.subscripts, in: type.members)
         type.observers = declareSettersAndObservers(decl.properties, in: type.members)
 

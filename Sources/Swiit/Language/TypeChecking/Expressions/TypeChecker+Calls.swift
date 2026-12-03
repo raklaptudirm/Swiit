@@ -73,7 +73,7 @@ extension TypeChecker {
         let type = try typeOf(&callee)
 
         // `f(x)` where f's type has `callAsFunction`: that method is called.
-        if let typeName = type.plainName, let info = structInfo(named: typeName),
+        if let typeName = erasedName(type), let info = structInfo(named: typeName),
             info.declared.methods["callAsFunction"] != nil
         {
             var method = Expr.member(callee, "callAsFunction")
@@ -326,7 +326,7 @@ extension TypeChecker {
             return name == "init" ? made.instance : .unknown
         }
         // `self.init(x: 1)` in an initializer: another initializer makes the value.
-        if name == "init", let structName = base.plainName, structInfo(named: structName) != nil,
+        if name == "init", let structName = erasedName(base), structInfo(named: structName) != nil,
             let description = describe(base),
             lookup(InternalName.initializing) != nil
         {
@@ -354,7 +354,7 @@ extension TypeChecker {
             let result = try callMember(
                 methods,
                 name,
-                bindings: origin == .extensions ? elementBindings(for: base) : [:],
+                bindings: typeArguments(of: written),
                 callee: &callee,
                 &arguments,
                 narrowing: ofAValue,
@@ -456,7 +456,7 @@ extension TypeChecker {
             case .variable(let name):
                 // A member of a class instance is changed on the instance, whatever holds it.
                 if throughMember, case .variable(let type, _)? = lookup(name),
-                    let typeName = type.plainName, structInfo(named: typeName)?.isClass == true
+                    let typeName = erasedName(type), structInfo(named: typeName)?.isClass == true
                 {
                     return
                 }
@@ -484,7 +484,7 @@ extension TypeChecker {
             case .forceUnwrap(let inner), .optionalMember(let inner, _): root = inner
             case .variable(let name):
                 if throughMember, case .variable(let type, _)? = lookup(name),
-                    let typeName = type.plainName, structInfo(named: typeName)?.isClass == true
+                    let typeName = erasedName(type), structInfo(named: typeName)?.isClass == true
                 {
                     return
                 }

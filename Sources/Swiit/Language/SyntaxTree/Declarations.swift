@@ -145,6 +145,8 @@ struct StructDecl: Equatable, Sendable {
     var subscripts: [SubscriptDecl] = []
     /// `@dynamicMemberLookup`: `x.name` with no such member is `x[dynamicMember: "name"]`.
     var isDynamicMemberLookup = false
+    /// `struct Stack<Element>`: the type parameters, in order.
+    var typeParameters: [String] = []
 
     init(
         name: String,

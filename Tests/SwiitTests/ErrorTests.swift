@@ -172,6 +172,46 @@ private let errors = """
     )
 }
 
+// A generic type's type arguments say what its members hold, written or inferred.
+
+@Test func aGenericTypeHoldsWhatItsArgumentsSay() throws {
+    let stack = """
+        struct Stack<Element> {
+            var items: [Element] = []
+            mutating func pop() -> Element? { items.popLast() }
+            subscript(i: Int) -> Element { items[i] }
+        }
+        protocol Sized { func size() -> Int }
+        extension Stack: Sized { func size() -> Int { items.count } }
+        func measure<S: Sized>(_ s: S) -> Int { s.size() }
+
+        """
+    #expect(
+        typeError(stack + "var s = Stack<Int>(); let x: String = s.pop()")
+            == "the value must be String, not Int?"
+    )
+    #expect(
+        typeError(stack + "let s = Stack(items: [1]); let x: String = s[0]")
+            == "the value must be String, not Int"
+    )
+    #expect(
+        typeError(stack + "let s: String = Stack(items: [\"a\"])")
+            == "the value must be String, not Stack<String>"
+    )
+    #expect(
+        typeError("let d = Dictionary<Int, String>(); let s: String = d")
+            == "the value must be String, not [Int: String]"
+    )
+    let used = """
+        var s = Stack<Int>()
+        s.items = [1, 2]
+        var t = 0
+        while let top = s.pop() { t = t * 10 + top }
+        t + measure(Stack(items: ["a"]))
+        """
+    #expect(try eval(stack + used) == .int(22))
+}
+
 @Test func anObserverSeesThePropertyAsItsDefaultTypedIt() throws {
     #expect(
         typeError("struct S { var n = 1 { didSet { let s: String = oldValue } } }")

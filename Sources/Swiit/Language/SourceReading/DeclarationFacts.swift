@@ -1,13 +1,15 @@
 /// What the declarations seen so far say, for the code that comes before or
-/// after them: a class's place among the classes, a builder's name, which
-/// enums are generic, which globals are computed.
+/// after them: a class's place among the classes, a builder's name, a generic
+/// type's parameters, which globals are computed.
 struct DeclarationFacts {
     /// A class's superclass, as written.
     var superclass: [String: String] = [:]
     /// The instance variables and methods a class declares itself.
     var instanceMembers: [String: Set<String>] = [:]
     var resultBuilders: Set<String> = []
-    var genericEnums: Set<String> = []
+    /// A generic type's parameters, in order: `["Element"]` for `struct Stack<Element>`. Its type
+    /// arguments are kept, and its extensions name its parameters.
+    var typeParameters: [String: [String]] = [:]
     /// Protocols the program declares: a host's type that holds something (`Job<Int>`) keeps what
     /// it holds.
     var protocols: Set<String> = []

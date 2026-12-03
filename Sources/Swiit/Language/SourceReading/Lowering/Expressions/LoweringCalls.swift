@@ -72,7 +72,21 @@ extension Lowering {
         try list.map { Argument(label: $0.label?.text, value: try expression($0.expression)) }
     }
 
+    /// A call, or a value made of the generic type written: `Stack<Int>()`, `Set<String>(names)`.
     mutating func call(_ node: FunctionCallExprSyntax) throws -> Expr {
+        guard let written = node.calledExpression.as(GenericSpecializationExprSyntax.self),
+            let reference = written.expression.as(DeclReferenceExprSyntax.self),
+            names()[reference.baseName.text] == .type
+                || Bridge.current[reference.baseName.text] != nil
+        else { return try plainCall(node) }
+        let type = IdentifierTypeSyntax(
+            name: reference.baseName,
+            genericArgumentClause: written.genericArgumentClause
+        )
+        return .annotated(try plainCall(node), try self.type(TypeSyntax(type)))
+    }
+
+    private mutating func plainCall(_ node: FunctionCallExprSyntax) throws -> Expr {
         // `.failed(code: 2)`: a case whose enum comes from context.
         let isCase =
             node.calledExpression.as(MemberAccessExprSyntax.self).map { $0.base == nil } ?? false

@@ -1,14 +1,18 @@
 import Foundation
 
 extension TypeChecker {
-    /// A generic enum's type arguments say what its cases hold, and nothing else: its values are
-    /// its name.
+    /// A generic type of the program's own is told apart by its name: its type arguments say what
+    /// its members hold, and its values are its name.
     func erasedName(_ type: TypeExpression) -> String? {
         if let name = (erased(type).plainName) { name } else { nil }
     }
 
     func erased(_ type: TypeExpression) -> TypeExpression {
-        if let (name, _) = type.genericParts, enumInfo(named: name) != nil { return .named(name) }
+        if let (name, _) = type.genericParts,
+            enumInfo(named: name) ?? structInfo(named: name) != nil
+        {
+            return .named(name)
+        }
         if let element = type.arrayElement { return .list(erased(element)) }
         if let wrapped = type.optionalWrapped { return .optional(erased(wrapped)) }
         if let (key, value) = type.dictionaryTypes {
@@ -109,7 +113,7 @@ extension TypeChecker {
         }
         // A struct's value is a record, as builtins that take any record see it.
         if expected == .record {
-            if let name = actual.plainName, structInfo(named: name) != nil { return true }
+            if let name = erasedName(actual), structInfo(named: name) != nil { return true }
             if case .tuple(let tuple) = actual, !tuple.elements.isEmpty { return true }
         }
         return false
@@ -162,7 +166,7 @@ extension TypeChecker {
             return proto == "Equatable"
                 && tuple.elements.allSatisfy { conforms($0.type, to: proto) }
         }
-        guard let name = type.plainName else { return false }
+        guard let name = erasedName(type) else { return false }
         if name == "Error" && proto == "Error" { return true }
         // A class is its superclass too (`T: Base`).
         if isSubclass(name, of: proto) { return true }

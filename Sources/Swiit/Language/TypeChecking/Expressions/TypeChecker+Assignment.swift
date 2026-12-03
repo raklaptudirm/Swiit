@@ -39,7 +39,7 @@ extension TypeChecker {
 
         // A class instance is a reference: a `let` of one still has its members assigned.
         let isReference: Bool = {
-            if let name = rootType.plainName, structInfo(named: name)?.isClass == true {
+            if let name = erasedName(rootType), structInfo(named: name)?.isClass == true {
                 true
             } else {
                 false
@@ -76,11 +76,11 @@ extension TypeChecker {
             return result
 
         case .subscripted(var arguments):
-            guard let structName = type.plainName, let info = structInfo(named: structName)
+            guard let structName = erasedName(type), let info = structInfo(named: structName)
             else {
                 throw TypeError("cannot assign into \(type) by several indexes")
             }
-            let (result, settable) = try structSubscript(info, &arguments)
+            let (result, settable) = try structSubscript(info, of: type, &arguments)
             guard settable else {
                 throw TypeError("cannot assign through \(structName)'s subscript: it's get-only")
             }
@@ -122,7 +122,7 @@ extension TypeChecker {
         in assignment: inout Assignment,
         at index: Int
     ) throws -> TypeExpression {
-        if let structName = type.plainName,
+        if let structName = erasedName(type),
             let description = describe(type),
             [.structure, .class, .actor].contains(description.kind)
         {
@@ -133,7 +133,7 @@ extension TypeChecker {
                 var arguments = [
                     Argument(label: "dynamicMember", value: .literal(.string(name)))
                 ]
-                let (result, settable) = try structSubscript(info, &arguments)
+                let (result, settable) = try structSubscript(info, of: type, &arguments)
                 guard settable else {
                     throw TypeError(
                         "cannot assign to '\(name)': \(structName)'s dynamic members are get-only"
@@ -154,7 +154,7 @@ extension TypeChecker {
                 guard property.isSettable else {
                     throw TypeError("cannot assign to '\(name)': it's a computed property")
                 }
-                return property.type
+                return substitute(property.type, typeArguments(of: type))
             }
             let initializing =
                 assignment.root == "self" && index == 0
@@ -165,7 +165,7 @@ extension TypeChecker {
                     "cannot assign to '\(name)': it's a 'let' property of \(structName)"
                 )
             }
-            return property.type
+            return substitute(property.type, typeArguments(of: type))
         }
 
         if case .tuple(let tuple) = type {
@@ -204,11 +204,11 @@ extension TypeChecker {
         of type: TypeExpression,
         isLast last: Bool
     ) throws -> TypeExpression {
-        if let structName = type.plainName,
+        if let structName = erasedName(type),
             let info = structInfo(named: structName), !info.subscripts.isEmpty
         {
             var arguments = [Argument(value: indexExpr)]
-            let (result, settable) = try structSubscript(info, &arguments)
+            let (result, settable) = try structSubscript(info, of: type, &arguments)
             guard settable else {
                 throw TypeError("cannot assign through \(structName)'s subscript: it's get-only")
             }
@@ -242,7 +242,7 @@ extension TypeChecker {
         let valueType = try typeOf(&assignment.value, expecting: type)
 
         // `a += b` through a `+=` the type defines.
-        if let typeName = type.plainName,
+        if let typeName = erasedName(type),
             describe(named: typeName)?.staticMethods(named: "\(op.rawValue)=").isEmpty == false
         {
             return

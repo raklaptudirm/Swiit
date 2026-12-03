@@ -27,6 +27,9 @@ final class StructType: LanguageObject, DeclaredType, @unchecked Sendable {
     let conformances: [String]
     /// `@dynamicMemberLookup`, which the checker reads.
     var isDynamicMemberLookup = false
+    /// `struct Stack<Element>`: the type parameters, in order, which the checker binds to a
+    /// value's type arguments.
+    var typeParameters: [String] = []
     /// What the memberwise initializer does with each argument, worked out the first time the loop
     /// constructs a value through it (`Interpreter.memberwisePlan(of:)`).
     @exclusivity(unchecked) var memberwisePlan: MemberwisePlan?

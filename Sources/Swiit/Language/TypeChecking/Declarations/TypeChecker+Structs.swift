@@ -42,15 +42,16 @@ extension TypeChecker {
                         defaultValue: $0.defaultValue
                     )
                 },
-            returns: .named(decl.name)
+            returns: .declared(decl.name, generic: decl.typeParameters)
         )
+        let made = TypeExpression.declared(decl.name, generic: decl.typeParameters)
         let initializers = decl.initializers.enumerated()
             .map { index, initializer in
                 Signature(
                     name: "\(decl.name).init",
                     parameters: initializer.parameters,
                     returns: initializer.isFailable
-                        ? .optional(.named(decl.name)) : .named(decl.name),
+                        ? .optional(made) : made,
                     isMutating: true,
                     isThrowing: initializer.isThrowing,
                     index: index
@@ -71,6 +72,7 @@ extension TypeChecker {
         }
         var profile = TypeProfile(name: decl.name, kind: .structure)
         profile.conformances = decl.conformances
+        profile.typeParameters = decl.typeParameters
         profile.isDynamicMemberLookup = decl.isDynamicMemberLookup
         profile.memberwise = memberwise
         for property in decl.properties where property.getter != nil {
@@ -110,7 +112,7 @@ extension TypeChecker {
     }
 
     func checkStruct(_ decl: inout StructDecl, isClass: Bool = false) throws {
-        let selfType = TypeExpression.named(decl.name)
+        let selfType = TypeExpression.declared(decl.name, generic: decl.typeParameters)
 
         try checkConformances(of: decl, isClass: isClass)
         try checkProperties(of: &decl, self: selfType)

@@ -69,7 +69,9 @@ extension TypeChecker {
     }
 
     func listType(_ items: inout [Expr], expected: TypeExpression?) throws -> TypeExpression {
-        if let element = expected?.arrayElement {
+        // A generic parameter not yet bound (`[Element]` before the call says) asks nothing of the
+        // elements: they say what it is.
+        if let element = expected?.arrayElement, element != .unknown || items.isEmpty {
             for index in items.indices { try expect(&items[index], element, "a list element") }
             return .list(element)
         }
@@ -125,7 +127,9 @@ extension TypeChecker {
         _ entries: inout [RecordEntry],
         expected: TypeExpression?
     ) throws -> TypeExpression {
-        if let (key, value) = expected?.dictionaryTypes {
+        if let (key, value) = expected?.dictionaryTypes,
+            key != .unknown && value != .unknown || entries.isEmpty
+        {
             for index in entries.indices {
                 try expect(&entries[index].key, key, "a key")
                 try expect(&entries[index].value, value, "a value")

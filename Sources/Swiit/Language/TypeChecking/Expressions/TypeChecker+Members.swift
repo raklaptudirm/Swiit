@@ -307,7 +307,7 @@ extension TypeChecker {
         let base = erased(written)
         // What the type declares, or an extension (or a protocol's default) adds.
         let description = describe(base)
-        let bindings = elementBindings(for: base)
+        let bindings = typeArguments(of: written)
         switch description?.instanceMember(name) {
         case .property(let property)?: return substitute(property.type, bindings)
         case .methods(let methods, _)?:
@@ -378,7 +378,7 @@ extension TypeChecker {
             return nil
         }
         var arguments = [Argument(label: "dynamicMember", value: .literal(.string(name)))]
-        return (arguments, try structSubscript(info, &arguments).type)
+        return (arguments, try structSubscript(info, of: base, &arguments).type)
     }
 
     func tupleElement(
@@ -473,13 +473,19 @@ extension TypeChecker {
     /// What a struct's `subscript` gives for `arguments`, and whether it can be set.
     func structSubscript(
         _ info: TypeProfile,
+        of base: TypeExpression,
         _ arguments: inout [Argument]
     ) throws -> (type: TypeExpression, settable: Bool) {
         guard !info.subscripts.isEmpty else {
             throw TypeError("\(info.name) can't be indexed: it has no subscript")
         }
         guard
-            let chosen = try resolve(info.subscripts, &arguments, name: "\(info.name)'s subscript")
+            let chosen = try resolve(
+                info.subscripts,
+                &arguments,
+                name: "\(info.name)'s subscript",
+                bindings: typeArguments(of: base)
+            )
         else {
             return (commonReturn(info.subscripts), info.subscriptSettable.contains(true))
         }
@@ -492,11 +498,11 @@ extension TypeChecker {
 
     /// Indexing a value of type `base` with `index`.
     func indexType(of base: TypeExpression, _ index: inout Expr) throws -> TypeExpression {
-        if let structName = base.plainName, let info = structInfo(named: structName),
+        if let structName = erasedName(base), let info = structInfo(named: structName),
             !info.subscripts.isEmpty
         {
             var arguments = [Argument(value: index)]
-            let result = try structSubscript(info, &arguments).type
+            let result = try structSubscript(info, of: base, &arguments).type
             index = arguments[0].value
             return result
         }
@@ -558,13 +564,13 @@ extension TypeChecker {
         on base: TypeExpression,
         _ arguments: inout [Argument]
     ) throws -> TypeExpression? {
-        if let name = base.plainName, structInfo(named: name) != nil { return nil }
+        if let name = erasedName(base), structInfo(named: name) != nil { return nil }
         guard let extended = describe(erased(base))?.extended, !extended.subscripts.isEmpty
         else { return nil }
         var attempt = arguments
         guard let chosen = try? resolve(extended.subscripts, &attempt, name: "subscript")
         else { return nil }
         arguments = attempt
-        return substitute(chosen.returns, elementBindings(for: base))
+        return substitute(chosen.returns, typeArguments(of: base))
     }
 }

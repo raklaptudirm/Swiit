@@ -22,18 +22,17 @@ extension TypeChecker {
         )
         info.overrides = Set(members.methods.filter(\.isOverride).map(\.name))
         // Without a designated initializer of its own, a class has its superclass's.
+        let made = TypeExpression.declared(decl.name, generic: members.typeParameters)
         if !info.convenienceInitializers.contains(false), let parent {
             let inherited = parent.declared.initializers.map { initializer -> Signature in
                 var copy = initializer
-                copy.returns =
-                    initializer.returns == .optional(.named(parent.name))
-                    ? .optional(.named(decl.name)) : .named(decl.name)
+                copy.returns = initializer.returns.optionalWrapped != nil ? .optional(made) : made
                 return copy
             }
             info.declared.initializers += inherited
         }
         // No memberwise initializer: `init()` where every property has a value.
-        info.memberwise = Signature(name: decl.name, parameters: [], returns: .named(decl.name))
+        info.memberwise = Signature(name: decl.name, parameters: [], returns: made)
         guard let parent else { return info }
         info.isDynamicMemberLookup = info.isDynamicMemberLookup || parent.isDynamicMemberLookup
         for (name, property) in parent.declared.properties
@@ -110,7 +109,11 @@ extension TypeChecker {
         try checkStruct(&decl.members, isClass: true)
         if let body = decl.deinitializer {
             var function = FunctionDecl(name: "deinit", parameters: [], body: body)
-            try checkFunction(&function, self: .named(decl.name), mutating: true)
+            try checkFunction(
+                &function,
+                self: .declared(decl.name, generic: decl.members.typeParameters),
+                mutating: true
+            )
             decl.deinitializer = function.body
         }
     }

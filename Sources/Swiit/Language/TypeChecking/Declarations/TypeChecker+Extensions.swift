@@ -21,14 +21,17 @@ extension TypeChecker {
         return type.swiftType?.name
     }
 
-    /// The names a collection's members give its parts, bound to what `base` holds.
-    func elementBindings(for base: TypeExpression) -> [String: TypeExpression] {
+    /// What the type parameters of `base`'s type stand for in it: a generic type's are its type
+    /// arguments, in order (`Stack<Int>` binds `Element` to `Int`, `[String: Int]` binds `Key` and
+    /// `Value`).
+    func typeArguments(of base: TypeExpression) -> [String: TypeExpression] {
         if let element = base.arrayElement { return ["Element": element] }
         if let (key, value) = base.dictionaryTypes { return ["Key": key, "Value": value] }
-        if let (_, arguments) = base.genericParts, arguments.count == 1 {
-            return ["Element": arguments[0]]
+        guard let (name, arguments) = base.genericParts else { return [:] }
+        if let parameters = describe(named: name)?.typeParameters, !parameters.isEmpty {
+            return Dictionary(zip(parameters, arguments), uniquingKeysWith: { first, _ in first })
         }
-        return [:]
+        return bridged(base)?.1 ?? [:]
     }
 
     /// What extensions (in this program, and in what ran before) add to `type`.

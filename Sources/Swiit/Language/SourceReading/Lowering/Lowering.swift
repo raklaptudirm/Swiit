@@ -299,10 +299,7 @@ struct Lowering {
             }
         }
         // A result builder: its name, and the functions it has.
-        let attributes =
-            decl.as(StructDeclSyntax.self)?.attributes ?? decl.as(EnumDeclSyntax.self)?.attributes
-            ?? decl.as(ClassDeclSyntax.self)?.attributes
-        if attributes?
+        if decl.asProtocol(WithAttributesSyntax.self)?.attributes
             .contains(where: { attribute in
                 if case .attribute(let named) = attribute {
                     return named.attributeName.trimmedDescription == "resultBuilder"
@@ -312,9 +309,10 @@ struct Lowering {
         {
             facts.resultBuilders.insert(name)
         }
-        // A generic enum keeps its type arguments, which say what its cases hold.
-        if let node = decl.as(EnumDeclSyntax.self), node.genericParameterClause != nil {
-            facts.genericEnums.insert(name)
+        // A generic type keeps its type arguments, which say what its members hold.
+        if let generics = decl.asProtocol(WithGenericParametersSyntax.self)?.genericParameterClause
+        {
+            facts.typeParameters[name] = generics.parameters.map(\.name.text)
         }
         for member in block.members { collectTypeNames(member.decl, prefix: name + ".") }
     }

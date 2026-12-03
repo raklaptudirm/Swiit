@@ -74,11 +74,11 @@ extension TypeChecker {
                 expr = .subscripted(base, arguments)
                 return type
             }
-            guard let structName = baseType.plainName, let info = structInfo(named: structName)
+            guard let structName = erasedName(baseType), let info = structInfo(named: structName)
             else {
                 throw TypeError("\(baseType) can't be indexed by several values")
             }
-            let type = try structSubscript(info, &arguments).type
+            let type = try structSubscript(info, of: baseType, &arguments).type
             expr = .subscripted(base, arguments)
             return type
         case .indexDefault(var base, var key, var fallback):
@@ -145,11 +145,11 @@ extension TypeChecker {
             return member == .unknown ? .unknown : .optional(member)
         case .optionalSubscripted(var base, var arguments):
             let wrapped = try optionalBase(&base)
-            guard let structName = wrapped.plainName, let info = structInfo(named: structName)
+            guard let structName = erasedName(wrapped), let info = structInfo(named: structName)
             else {
                 throw TypeError("\(wrapped) can't be indexed by several values")
             }
-            let element = try structSubscript(info, &arguments).type
+            let element = try structSubscript(info, of: wrapped, &arguments).type
             expr = .optionalSubscripted(base, arguments)
             if element.optionalWrapped != nil { return element }
             return element == .unknown ? .unknown : .optional(element)

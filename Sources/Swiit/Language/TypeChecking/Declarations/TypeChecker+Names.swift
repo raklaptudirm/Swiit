@@ -131,11 +131,12 @@ extension TypeChecker {
         }
         var profile = TypeProfile(name: type.name, kind: .structure)
         profile.conformances = type.conformances
+        profile.typeParameters = type.typeParameters
         profile.isDynamicMemberLookup = type.isDynamicMemberLookup
         profile.memberwise = Signature(
             name: type.name,
             parameters: type.memberwise.parameters,
-            returns: .named(type.name)
+            returns: .declared(type.name, generic: type.typeParameters)
         )
         for property in type.stored {
             profile.declared.properties[property.name] = MemberProperty(
@@ -152,14 +153,14 @@ extension TypeChecker {
             )
         }
         profile.declared.methods = signatures(type.members.methods)
+        let made = TypeExpression.declared(type.name, generic: type.typeParameters)
         profile.declared.initializers =
             type.members.initializers?.candidates.enumerated()
             .map { index, initializer in
                 Signature(
                     name: initializer.name ?? type.name,
                     parameters: initializer.parameters,
-                    returns: initializer.isFailable
-                        ? .optional(.named(type.name)) : .named(type.name),
+                    returns: initializer.isFailable ? .optional(made) : made,
                     isMutating: true,
                     isThrowing: initializer.isThrowing,
                     index: index

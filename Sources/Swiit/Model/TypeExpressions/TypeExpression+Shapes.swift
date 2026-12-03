@@ -71,6 +71,12 @@ extension TypeExpression {
         return named.reference.name
     }
 
+    /// A declared type as its own members see it, generic over its type parameters:
+    /// `Stack<Element>` for `struct Stack<Element>`, `Point` for `struct Point`.
+    static func declared(_ name: String, generic typeParameters: [String]) -> TypeExpression {
+        typeParameters.isEmpty ? .named(name) : .named(name, typeParameters.map(parameter))
+    }
+
     /// A named type with arguments that Swift does not write with sugar: `Set<Int>`, `Result<T, E>`.
     var genericParts: (name: String, arguments: [TypeExpression])? {
         guard case .named(let named) = self, !named.arguments.isEmpty,

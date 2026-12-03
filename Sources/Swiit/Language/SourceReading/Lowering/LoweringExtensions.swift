@@ -30,13 +30,15 @@ extension Lowering {
         let outer = (typePrefix, currentType, nestedNames, typeParameters)
         currentType = target
         typePrefix = target + "."
-        // What a collection's members call its items.
-        switch written {
-        case "Array", "ArraySlice", "Set", "Sequence", "Collection", "BidirectionalCollection",
-            "RandomAccessCollection":
+        // The type parameters its members name: a generic type's own (`Element` of
+        // `Stack<Element>`, `Key` and `Value` of a Dictionary), or what a collection protocol calls
+        // its items.
+        if let declared = facts.typeParameters[target] {
+            typeParameters = Set(declared)
+        } else if let swiftType = Bridge.current[written], !swiftType.genericParameters.isEmpty {
+            typeParameters = Set(swiftType.genericParameters.map(\.name))
+        } else if Bridge.sequenceProtocols.contains(written) {
             typeParameters = ["Element"]
-        case "Dictionary": typeParameters = ["Key", "Value"]
-        default: break
         }
         defer {
             members.removeLast(); (typePrefix, currentType, nestedNames, typeParameters) = outer

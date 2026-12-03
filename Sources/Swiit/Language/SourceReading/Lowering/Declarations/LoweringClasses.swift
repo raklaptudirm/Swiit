@@ -57,6 +57,7 @@ extension Lowering {
             node.as(ClassDeclSyntax.self)?.attributes ?? node.as(ActorDeclSyntax.self)?.attributes
                 ?? []
         )
+        members.typeParameters = generics?.parameters.map(\.name.text) ?? []
         declaration.members = members
         // `deinit { … }`.
         for member in block.members {

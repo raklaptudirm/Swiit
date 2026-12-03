@@ -71,7 +71,7 @@ extension Lowering {
             return .named(target)
         }
         let isGenericEnum =
-            facts.genericEnums.contains(nestedNames[name] ?? name)
+            facts.typeParameters[nestedNames[name] ?? name] != nil
             || name == "Result" && declaredTypes.contains("Result") == false
                 && bound["Result"] == .type
         if let clause = identifier.genericArgumentClause, isGenericEnum {
@@ -83,13 +83,19 @@ extension Lowering {
             }
             return .named(nestedNames[name] ?? name, arguments)
         }
-        if identifier.genericArgumentClause != nil, !facts.protocols.contains(name),
+        if let clause = identifier.genericArgumentClause, !facts.protocols.contains(name),
             declaredTypes.contains(nestedNames[name] ?? name)
                 || bound[name] == .type && TypeExpression.spelled(name) == nil
                     && Bridge.current[name] == nil
         {
-            // A generic type of the program's own: its arguments only say what it holds.
-            return .named(nestedNames[name] ?? name)
+            // A generic type of the program's own, with what it holds: `Stack<Int>`.
+            let arguments = try clause.arguments.map { argument -> TypeExpression in
+                guard case .type(let written) = argument.argument else {
+                    throw unsupported("this generic argument", argument)
+                }
+                return try type(written)
+            }
+            return .named(nestedNames[name] ?? name, arguments)
         }
         if let clause = identifier.genericArgumentClause {
             let arguments = try clause.arguments.map { argument -> TypeExpression in
