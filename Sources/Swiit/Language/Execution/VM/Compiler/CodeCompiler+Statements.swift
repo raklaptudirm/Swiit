@@ -102,7 +102,7 @@ extension CodeCompiler {
     mutating func compile(_ statement: Statement, range: Int32) throws {
         switch statement {
         case .function(let decl):
-            emit(.step(range: range))
+            starting(range)
             try declare(decl)
             return
         case .enumDecl, .structDecl, .classDecl:
@@ -111,14 +111,15 @@ extension CodeCompiler {
         case .protocolDecl, .typeExtension, .extensionDecl, .operatorDeclaration:
             throw Unsupported("a declaration Swift allows only at the top level")
         case .deferBlock:
-            // Not a step: the tree evaluator only collects it. It is registered where it is reached.
+            // No statement of its own: the tree evaluator only collects it. It is registered where it
+            // is reached.
             let scope = scopes.count - 1
             guard let mask = scopes[scope].deferMask else { throw Unsupported("a defer") }
             emit(.errors(.deferMark(register: mask, bit: UInt8(scopes[scope].deferred))))
             scopes[scope].deferred += 1
             return
         default:
-            emit(.step(range: range))
+            starting(range)
         }
         try compileCounted(statement, range: range)
     }
@@ -560,7 +561,7 @@ extension CodeCompiler {
             try block(loop.body)
             let context = breakables.removeLast()
             for index in context.continues { patch(index, to: here) }
-            emit(.at(range: range))
+            starting(range)
             let mark = nextTemporary
             let test = try operand(loop.condition)
             let again = emit(.jumpIfTrue(condition: test, offset: 0))
@@ -570,7 +571,7 @@ extension CodeCompiler {
             return
         }
         let head = here
-        emit(.at(range: range))
+        starting(range)
         let mark = nextTemporary
         let exit = try jumpUnless(loop.condition)
         nextTemporary = mark

@@ -32,9 +32,10 @@ extension Interpreter {
             ),
             outputCounter: counter
         )
+        // The interpreter's own setup, before the limits that are for what scripts do.
+        installBuiltinFunctions()
         self.limits = limits
         mainTask.run.limits = limits
-        installBuiltinFunctions()
     }
 
     /// `print("a", 1)`: its arguments, as interpolation shows them, separated

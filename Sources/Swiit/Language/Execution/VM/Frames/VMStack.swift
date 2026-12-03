@@ -7,7 +7,9 @@ struct VMCursor {
     unowned(unsafe) var code: Code
     var base: Int
     var pc: Int
-    var statement: Int32
+
+    /// The statement the last instruction run is part of (`Code.statement(at:)`).
+    var statement: Int32 { code.statement(at: pc - 1) }
 
     /// The function and its code, uncounted.
     var refs: (Unmanaged<Function>, Unmanaged<Code>) {
@@ -35,7 +37,6 @@ struct VMCaller {
     let calleeRef: Unmanaged<Function>
     var pc: Int
     var base: Int
-    var statement: Int32
     /// The register, counted from the stack's start, the callee's result goes to.
     var destination: Int
     /// The scopes the caller ran in were kept in `VMStack.savedScopes`: it had scopes of its own (a
@@ -54,7 +55,6 @@ struct VMCaller {
         calleeRef: Unmanaged<Function>,
         pc: Int,
         base: Int,
-        statement: Int32,
         destination: Int,
         sameScopes: Bool = false
     ) {
@@ -63,7 +63,6 @@ struct VMCaller {
         self.calleeRef = calleeRef.retain()
         self.pc = pc
         self.base = base
-        self.statement = statement
         self.destination = destination
         self.sameScopes = sameScopes
     }
@@ -74,7 +73,6 @@ struct VMCaller {
         callee: Function,
         pc: Int,
         base: Int,
-        statement: Int32,
         destination: Int,
         sameScopes: Bool = false,
         isMethod: Bool = false
@@ -84,7 +82,6 @@ struct VMCaller {
         calleeRef = .passRetained(callee)
         self.pc = pc
         self.base = base
-        self.statement = statement
         self.destination = destination
         self.sameScopes = sameScopes
         self.isMethod = isMethod

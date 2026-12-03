@@ -9,7 +9,8 @@ extension Interpreter {
     /// `.limit` diagnostic, which it cannot catch. Memory is not limited: a script that builds a
     /// huge list is bounded only by steps and time.
     public struct Limits: Sendable {
-        /// Statements and calls. Nil is no limit.
+        /// Calls and passes through a loop's body: what a run that does not end does without end.
+        /// Nil is no limit.
         public var maxSteps: Int?
         /// Nested Swiit function calls.
         public var maxCallDepth: Int

@@ -21,7 +21,6 @@ extension Interpreter {
         unowned(unsafe) var function = entry
         unowned(unsafe) var code = entryCode
         var base = entryBase
-        var statement: Int32 = -1
         var regs = stack.base + base
         var instructions = code.program
         // The next instruction. The position in the code (`pc`, as a caller record and a cursor keep it)
@@ -36,12 +35,6 @@ extension Interpreter {
                     let instruction = ip.pointee
                     ip += 1
                     switch instruction {
-                    case .step(let range):
-                        statement = range
-                        try tick(stop, run)
-                        regs = stack.base + base
-                    case .at(let range):
-                        statement = range
                     case .tick:
                         try tick(stop, run)
                         regs = stack.base + base
@@ -199,7 +192,6 @@ extension Interpreter {
                                 code: code,
                                 base: base,
                                 pc: ip - instructions,
-                                statement: statement
                             )
                         )
                         regs = stack.base + base
@@ -341,7 +333,6 @@ extension Interpreter {
                                     calleeRef: calleeRef,
                                     pc: ip - instructions,
                                     base: base,
-                                    statement: statement,
                                     destination: base + Int(dst),
                                     sameScopes: sameScopes
                                 ),
@@ -360,7 +351,6 @@ extension Interpreter {
                             instructions = facts.program
                             base = argumentBase
                             ip = instructions
-                            statement = -1
                             regs = stack.base + base
                             // A closure that names `self` has the cell of it, which it captured, in a
                             // register.
@@ -381,7 +371,6 @@ extension Interpreter {
                                 code: code,
                                 base: base,
                                 pc: ip - instructions,
-                                statement: statement
                             )
                             let made = ConstructCall(
                                 site: site,
@@ -393,7 +382,7 @@ extension Interpreter {
                                 regs[Int(dst)] = value
                             } else {
                                 (function, code) = (cursor.function, cursor.code)
-                                (base, statement) = (cursor.base, cursor.statement)
+                                base = cursor.base
                                 instructions = code.program
                                 ip = instructions + cursor.pc
                                 (functionRef, codeRef) = cursor.refs
@@ -437,7 +426,6 @@ extension Interpreter {
                             code: code,
                             base: base,
                             pc: ip - instructions,
-                            statement: statement
                         )
                         let operands = CallOperands(
                             dst: dst,
@@ -458,7 +446,7 @@ extension Interpreter {
                         } else {
                             // A computed property's getter, which is a frame above this one's registers.
                             (function, code) = (cursor.function, cursor.code)
-                            (base, statement) = (cursor.base, cursor.statement)
+                            base = cursor.base
                             instructions = code.program
                             ip = instructions + cursor.pc
                             (functionRef, codeRef) = cursor.refs
@@ -506,7 +494,6 @@ extension Interpreter {
                                     calleeRef: calleeRef,
                                     pc: ip - instructions + Int(offset),
                                     base: base,
-                                    statement: statement,
                                     destination: base + Int(dst),
                                     sameScopes: true
                                 )
@@ -529,7 +516,6 @@ extension Interpreter {
                                 instructions = facts.program
                                 base = argumentBase
                                 ip = instructions
-                                statement = -1
                                 regs = stack.base + base
                                 if facts.selfRegister >= 0 {
                                     VMStack.put(selfValue, at: regs + facts.selfRegister)
@@ -542,7 +528,6 @@ extension Interpreter {
                             code: code,
                             base: base,
                             pc: ip - instructions,
-                            statement: statement
                         )
                         let operands = CallOperands(
                             dst: dst,
@@ -552,7 +537,7 @@ extension Interpreter {
                         )
                         if try enterMethod(code.methods[Int(siteIndex)], operands, &cursor, stack) {
                             (function, code) = (cursor.function, cursor.code)
-                            (base, statement) = (cursor.base, cursor.statement)
+                            base = cursor.base
                             instructions = code.program
                             ip = instructions + cursor.pc
                             (functionRef, codeRef) = cursor.refs
@@ -584,7 +569,6 @@ extension Interpreter {
                             instructions = resumed.program
                             base = caller.base
                             ip = instructions + caller.pc
-                            statement = caller.statement
                             if caller.hasScopes {
                                 task.scopes = stack.savedScopes.removeLast()
                             } else if !caller.sameScopes {
@@ -616,7 +600,6 @@ extension Interpreter {
                             code: code,
                             base: base,
                             pc: ip - instructions,
-                            statement: statement
                         )
                         let left: Value?
                         do {
@@ -629,7 +612,7 @@ extension Interpreter {
                         } catch {
                             // The frame is left before what finishes it fails: the error is the caller's.
                             (function, code) = (cursor.function, cursor.code)
-                            (base, statement) = (cursor.base, cursor.statement)
+                            base = cursor.base
                             instructions = code.program
                             ip = instructions + cursor.pc
                             (functionRef, codeRef) = cursor.refs
@@ -638,7 +621,7 @@ extension Interpreter {
                         }
                         if let left { return left }
                         (function, code) = (cursor.function, cursor.code)
-                        (base, statement) = (cursor.base, cursor.statement)
+                        base = cursor.base
                         instructions = code.program
                         ip = instructions + cursor.pc
                         (functionRef, codeRef) = cursor.refs
@@ -650,7 +633,6 @@ extension Interpreter {
                             code: code,
                             base: base,
                             pc: ip - instructions,
-                            statement: statement
                         )
                         try executeHandedOff(instruction, &cursor, stack)
                         ip = instructions + cursor.pc
@@ -663,11 +645,10 @@ extension Interpreter {
                     code: code,
                     base: base,
                     pc: ip - instructions,
-                    statement: statement
                 )
                 try unwind(error, &cursor, entryDepth: entryDepth, on: stack)
                 (function, code) = (cursor.function, cursor.code)
-                (base, statement) = (cursor.base, cursor.statement)
+                base = cursor.base
                 instructions = code.program
                 ip = instructions + cursor.pc
                 (functionRef, codeRef) = cursor.refs

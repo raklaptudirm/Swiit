@@ -29,7 +29,7 @@ extension Interpreter {
                 continue
             }
             if statement.declaresType { continue }  // Hoisted.
-            // A loop the VM runs counts its own steps, the first of which is the statement's.
+            // A loop the VM can run is run by it, whole.
             var compiledLoop = false
             do {
                 compiledLoop = try runCompiledLoop(of: program, at: index)
@@ -43,7 +43,6 @@ extension Interpreter {
                 throw error
             }
             if compiledLoop { continue }
-            try checkInterrupt()
             do {
                 if case .expression(let expression) = statement {
                     result =

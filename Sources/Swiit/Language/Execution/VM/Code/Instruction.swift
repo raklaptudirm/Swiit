@@ -12,15 +12,8 @@ typealias Register = UInt16
 enum Instruction {
     // MARK: Statements
 
-    /// Counts a step (`checkInterrupt`, as each statement of the tree evaluator does) and makes the
-    /// statement at `range` of `Code.ranges` the one an error is told it happened in.
-    case step(range: Int32)
-
-    /// Makes the statement the one an error is told it happened in, without a step: for what a
-    /// statement does again after the statements inside it, such as a loop's condition.
-    case at(range: Int32)
-
-    /// One more step: each pass through a loop's body counts one before its statements do.
+    /// One more step (`checkInterrupt`): each pass through a loop's body counts one, as a call does.
+    /// Which statement an instruction is part of is not an instruction: see `Code.statement(at:)`.
     case tick
 
     /// Tells the host a statement finished (`Interpreter.Host.didFinishStatement`), with the value it

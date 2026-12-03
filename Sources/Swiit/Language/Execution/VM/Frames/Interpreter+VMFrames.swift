@@ -161,7 +161,6 @@ extension Interpreter {
             code: caller.code,
             base: caller.base,
             pc: caller.pc,
-            statement: caller.statement
         )
         if caller.hasScopes {
             task.scopes = stack.savedScopes.removeLast()

@@ -197,6 +197,11 @@ struct CodeCompiler {
 
     var here: Int { code.instructions.count }
 
+    /// The instructions from here on are part of the statement at `range` (`Code.statement(at:)`).
+    mutating func starting(_ range: Int32) {
+        code.positions.append((pc: here, range: range))
+    }
+
     mutating func allocate() throws -> Register {
         guard nextTemporary < Int(Register.max) - 1 else { throw Unsupported("too many registers") }
         defer { nextTemporary += 1 }

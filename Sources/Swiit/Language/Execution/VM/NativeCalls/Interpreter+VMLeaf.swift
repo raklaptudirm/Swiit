@@ -74,8 +74,6 @@ extension Interpreter {
                 return registers[Int(register)]
             case .returnNothing:
                 return .nothing
-            case .at:
-                continue
             default:
                 switch leafJump(instruction, registers) {
                 case .stay: continue

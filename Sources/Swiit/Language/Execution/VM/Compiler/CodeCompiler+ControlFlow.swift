@@ -149,7 +149,7 @@ extension CodeCompiler {
         let over = emit(.jump(offset: 0))
         patch(fail, to: here)
         try block(otherwise)
-        emit(.at(range: range))
+        starting(range)
         emit(.errors(.guardCarriedOn))
         patch(over, to: here)
         for (name, local) in bound { scopes[scopes.count - 1].locals[name] = local }
@@ -293,7 +293,7 @@ extension CodeCompiler {
         closeHandler(guarded)
         let end = emit(.jump(offset: 0))
         aimHandler(guarded)
-        emit(.at(range: range))
+        starting(range)
         try cases(
             clauses,
             CaseDispatch(

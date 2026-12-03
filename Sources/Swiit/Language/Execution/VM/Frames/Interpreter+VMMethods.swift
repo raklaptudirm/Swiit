@@ -534,7 +534,6 @@ extension Interpreter {
                 callee: frame.function,
                 pc: frame.resumeAt,
                 base: cursor.base,
-                statement: cursor.statement,
                 destination: frame.destination,
                 isMethod: true
             ),
@@ -551,7 +550,6 @@ extension Interpreter {
             code: frame.code,
             base: frame.argumentBase,
             pc: 0,
-            statement: -1
         )
         if let register = frame.code.selfRegister, let value = frame.held.register {
             stack.base[frame.argumentBase + Int(register)] = value

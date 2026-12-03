@@ -37,7 +37,7 @@ final class Code {
                 switch $0 {
                 case .move, .loadConstant, .binary, .binaryImmediate, .unary, .shortCircuit,
                     .needBool, .jump, .jumpIfFalse, .jumpIfTrue, .jumpUnlessCompare, .jumpIfNil,
-                    .jumpIfNotNil, .loadMember, .returnValue, .returnNothing, .at:
+                    .jumpIfNotNil, .loadMember, .returnValue, .returnNothing:
                     true
                 default: false
                 }
@@ -123,8 +123,23 @@ final class Code {
     @exclusivity(unchecked) var assignments: [Assignment] = []
     /// Innermost last: those that start later are inside those that start earlier.
     @exclusivity(unchecked) var handlers: [Handler] = []
-    /// The source range of each statement a `step` or `at` names; nil where the program had none.
+    /// The source range of each statement `positions` names; nil where the program had none.
     @exclusivity(unchecked) var ranges: [SourceRange?] = []
+    /// Where each statement's instructions start, in order, with the index of its range: a
+    /// statement's instructions run until the next one's start, and what a statement does again
+    /// after the statements inside it (a loop's condition) starts it again.
+    @exclusivity(unchecked) var positions: [(pc: Int, range: Int32)] = []
+
+    /// The statement (an index of `ranges`) that instruction `pc` is part of; -1 before the first.
+    func statement(at pc: Int) -> Int32 {
+        var low = 0
+        var high = positions.count
+        while low < high {
+            let middle = (low + high) / 2
+            if positions[middle].pc <= pc { low = middle + 1 } else { high = middle }
+        }
+        return low == 0 ? -1 : positions[low - 1].range
+    }
     /// How many registers a run of it uses: the locals the frame resolver counted, then temporaries.
     @exclusivity(unchecked) var frameSize = 0
     /// What the loop reads of it, made by `seal` when the compiler is done.
