@@ -54,7 +54,8 @@ extension CodeCompiler {
         for (name, entered) in names {
             scope.locals[name] = local(entered.slot, mutable: entered.mutable)
         }
-        if let first = locals.map(\.slot).min(), let last = locals.map(\.slot).max() {
+        let held = locals.filter(mayHoldReference).map(\.slot)
+        if let first = held.min(), let last = held.max() {
             scope.cleared = (Register(first), Register(last - first + 1))
         }
         scopes.append(scope)
@@ -63,6 +64,15 @@ extension CodeCompiler {
             emit(.clear(first: cleared.first, count: cleared.count))
         }
         scopes.removeLast()
+    }
+
+    /// Whether a local's register may hold a reference, which clearing it lets go: not when the
+    /// checker gave it a type whose values are numbers, Bools or nil, unless a closure captures it and
+    /// its register holds the cell.
+    func mayHoldReference(_ local: Program.Local) -> Bool {
+        guard !capturedSlots.contains(local.slot) else { return true }
+        let type = local.type.optionalWrapped ?? local.type
+        return type != .int && type != .double && type != .bool
     }
 
     /// The deferred blocks of a scope, those it has reached, last first. Each runs where an error in

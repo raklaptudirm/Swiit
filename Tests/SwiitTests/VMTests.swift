@@ -434,6 +434,45 @@ private func anErrorIsReportedAsOnTheTreeEvaluator(_ program: VMSample) {
     #expect(vm.outcome.value == "900")
 }
 
+@Test func aBlockClearsOnlyTheLocalsThatMayHoldAReference() throws {
+    // The checker's types reach the locals: a loop's Int, Double, Bool and optional Int need no
+    // clearing at the end of a pass, a String does, and so does an Int a closure captures, whose
+    // register holds its cell.
+    let source = """
+        func numbers() -> Int {
+            var s = 0
+            for i in 0..<3 { let d = 1.5; let b = i > 1; let o: Int? = i; s += i + (b ? 1 : 0) + (o ?? 0) + Int(d) }
+            return s
+        }
+        func texts() -> Int {
+            var s = 0
+            for i in 0..<3 { let name = "ab"; s += i + name.count }
+            return s
+        }
+        func captured() -> Int {
+            var s = 0
+            for i in 0..<3 { var k = i; let add = { k += 1 }; add(); s += k }
+            return s
+        }
+        numbers() + texts() + captured()
+        """
+    let (outcome, swiit) = vmRun(source, on: .vm)
+    #expect(outcome.failure == nil)
+    func clears(_ name: String) -> Int {
+        guard case .function(let callable)? = swiit.lookup(name)?.value.storage else { return -1 }
+        let function = (callable as? Function) ?? (callable as? OverloadSet)?.candidates.first
+        guard case .code(let code)? = function?.vmCode else { return -1 }
+        return code.instructions
+            .filter {
+                if case .clear = $0 { true } else { false }
+            }
+            .count
+    }
+    #expect(clears("numbers") == 0)
+    #expect(clears("texts") == 1)
+    #expect(clears("captured") == 1)
+}
+
 @Test func changingACollectionInAFunctionDoesNotCopyIt() {
     // Each change moves the collection out of its register into the frame the tree evaluator runs
     // over, and back: if it were copied each time, 40 000 appends would take minutes.

@@ -87,6 +87,11 @@ extension TypeChecker {
             try checkStatement(&program.statements[index])
             (line, range, spots) = outer
         }
+        // The variables of the scope the block's statements were checked in: its own, or for a body,
+        // the one its caller began with its parameters.
+        for case (let name, .variable(let type, _)) in scopes[scopes.count - 1] {
+            program.types[name] = type
+        }
     }
 
     func checkStatement(_ statement: inout Statement) throws {

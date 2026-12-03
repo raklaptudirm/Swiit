@@ -26,11 +26,16 @@ struct Program: Equatable, Sendable {
     /// For a body given a frame, whether any of its blocks declares by name: a frame of it keeps how
     /// many scopes it began with, which it goes back to (the VM's `Code.scopeMark`).
     var hasDeclaringBlocks = false
+    /// For a block the checker has checked, the types it gave the variables the block binds: those
+    /// it declares, and those it begins with (parameters, a loop's variables, an `if let`'s names).
+    var types: [String: TypeExpression] = [:]
 
-    /// A local and the slot of its frame it lives in.
+    /// A local, the slot of its frame it lives in, and its type as the checker gave it (`unknown` for
+    /// a block the checker did not check, and for a local that is not a variable).
     struct Local: Equatable, Sendable {
         var name: String
         var slot: Int
+        var type: TypeExpression = .unknown
     }
 
     /// Programs are equal by what they say, wherever it was written.

@@ -19,6 +19,8 @@ struct FrameResolver {
     private var declares = false
     /// The functions of the block being resolved that are bound in slots (`localFunctions`).
     private var blockFunctions: [String: Program.Local] = [:]
+    /// The types the checker gave the variables of the block being resolved (`Program.types`).
+    private var blockTypes: [String: TypeExpression] = [:]
     /// The locals that can be named where the resolver is, innermost last: a variable that names
     /// one is read from its slot.
     private var visible: [Program.Local] = []
@@ -83,14 +85,6 @@ struct FrameResolver {
         }
     }
 
-    private mutating func slot() -> Int {
-        defer {
-            next += 1
-            size = max(size, next)
-        }
-        return next
-    }
-
     private mutating func block(
         _ program: Program,
         entering names: [String],
@@ -98,7 +92,10 @@ struct FrameResolver {
     ) -> Program {
         let start = next
         let seen = visible.count
-        var locals = names.filter { $0 != "_" }.map { Program.Local(name: $0, slot: slot()) }
+        let outerTypes = blockTypes
+        defer { blockTypes = outerTypes }
+        blockTypes = program.types
+        var locals = names.filter { $0 != "_" }.map { local(named: $0) }
         visible += locals
         // Its functions bound in slots are named from its start, as Swift lets a block's functions be.
         let outerFunctions = blockFunctions
@@ -106,7 +103,7 @@ struct FrameResolver {
         blockFunctions = [:]
         if !isProgram {
             for name in FrameResolver.localFunctions(of: program) {
-                let local = Program.Local(name: name, slot: slot())
+                let local = local(named: name)
                 locals.append(local)
                 visible.append(local)
                 blockFunctions[name] = local
@@ -143,7 +140,7 @@ struct FrameResolver {
             if isProgram || name == "_" {
                 return .declare(name: name, mutable: mutable, value: value)
             }
-            let local = Program.Local(name: name, slot: slot())
+            let local = local(named: name)
             locals.append(local)
             // Named from the next statement on: its own value can't name it.
             visible.append(local)
@@ -250,7 +247,7 @@ struct FrameResolver {
 
         var introduced: [Program.Local] = []
         for name in names where name != "_" && !introduced.contains(where: { $0.name == name }) {
-            let local = Program.Local(name: name, slot: slot())
+            let local = local(named: name)
             introduced.append(local)
             locals.append(local)
             visible.append(local)
@@ -286,6 +283,22 @@ struct FrameResolver {
         let names = Set(node.patterns.flatMap(FrameResolver.names(in:)))
         resolved.body = block(node.body, entering: Array(names))
         return resolved
+    }
+}
+
+// The next slot of the frame, and a local placed in it.
+extension FrameResolver {
+    /// A local of the block being resolved, in the next slot, with the type the checker gave it.
+    fileprivate mutating func local(named name: String) -> Program.Local {
+        Program.Local(name: name, slot: slot(), type: blockTypes[name] ?? .unknown)
+    }
+
+    fileprivate mutating func slot() -> Int {
+        defer {
+            next += 1
+            size = max(size, next)
+        }
+        return next
     }
 }
 
