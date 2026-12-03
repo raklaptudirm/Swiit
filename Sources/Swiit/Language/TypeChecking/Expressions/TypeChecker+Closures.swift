@@ -97,6 +97,7 @@ extension TypeChecker {
             if var expr = implicitReturn(closure.body) {
                 let type = try typeOf(&expr, expecting: declared)
                 closure.body.statements[0] = .expression(expr)
+                recordTypes(of: names, in: &closure.body)
                 // A closure of one expression where nothing is wanted back just
                 // runs it, as in Swift: `queue.async { log(x) }`.
                 if let declared, declared != .void, !fits(type, declared) {

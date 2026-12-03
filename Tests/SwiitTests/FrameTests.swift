@@ -207,7 +207,8 @@ private final class OutputBox: @unchecked Sendable {
         }
         """
     guard case .success(let program) = swiit.parse(source),
-        case .function(let decl)? = FrameResolver.resolve(program: program).statements.first
+        let checked = try? TypeChecker(interpreter: swiit).check(program),
+        case .function(let decl)? = FrameResolver.resolve(program: checked).statements.first
     else {
         Issue.record("the source did not read as a function")
         return

@@ -290,7 +290,12 @@ struct FrameResolver {
 extension FrameResolver {
     /// A local of the block being resolved, in the next slot, with the type the checker gave it.
     fileprivate mutating func local(named name: String) -> Program.Local {
-        Program.Local(name: name, slot: slot(), type: blockTypes[name] ?? .unknown)
+        // An unnamed parameter (`""`) is read by nothing, and the checker keys none of its types.
+        assert(
+            name.isEmpty || blockTypes[name] != nil,
+            "the checker gave the local \(name) no type"
+        )
+        return Program.Local(name: name, slot: slot(), type: blockTypes[name] ?? .unknown)
     }
 
     fileprivate mutating func slot() -> Int {

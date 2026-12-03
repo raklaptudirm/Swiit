@@ -89,8 +89,20 @@ extension TypeChecker {
         }
         // The variables of the scope the block's statements were checked in: its own, or for a body,
         // the one its caller began with its parameters.
-        for case (let name, .variable(let type, _)) in scopes[scopes.count - 1] {
-            program.types[name] = type
+        recordTypes(of: scopes[scopes.count - 1], in: &program)
+    }
+
+    /// Writes the types of what `entries` binds into `program`, whose locals the frame resolver gives
+    /// them (`Program.types`): a variable's, an `async let`'s task, and a function's that is not
+    /// overloaded.
+    func recordTypes(of entries: [String: ScopeEntry], in program: inout Program) {
+        for (name, entry) in entries {
+            switch entry {
+            case .variable(let type, _), .asyncLet(let type): program.types[name] = type
+            case .functions(let signatures) where signatures.count == 1:
+                program.types[name] = functionType(signatures[0])
+            default: break
+            }
         }
     }
 
@@ -269,6 +281,7 @@ extension TypeChecker {
                 try expect(&clauses[index].guardExpr!, .bool, "a catch's 'where'")
             }
             try checkBlock(&clauses[index].body, newScope: true)
+            recordTypes(of: bound, in: &clauses[index].body)
         }
 
     }
@@ -437,6 +450,7 @@ extension TypeChecker {
                 try expect(&node.cases[index].guardExpr!, .bool, "a case's 'where'")
             }
             try checkBlock(&node.cases[index].body, newScope: true)
+            recordTypes(of: bound, in: &node.cases[index].body)
         }
     }
 

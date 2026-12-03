@@ -130,6 +130,7 @@ extension TypeChecker {
             if result != .void, var expr = implicitReturn(decl.body) {
                 try expect(&expr, result, "\(decl.name)'s result")
                 decl.body.statements[0] = .expression(expr)
+                recordTypes(of: names, in: &decl.body)
                 return
             }
             try checkBlock(&decl.body)
