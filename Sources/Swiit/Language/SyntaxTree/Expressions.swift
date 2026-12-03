@@ -100,7 +100,7 @@ indirect enum Expr: Equatable, Sendable {
     case ifExpression(IfStatement)
     /// `\.size` or `\FileEntry.size`: a key path, its root type given or
     /// taken from context.
-    case keyPath(root: String?, path: [String])
+    case keyPath(root: String?, path: [KeyPathComponent])
     /// A call returning Void, as a value: `()` once it's run, so `try?`
     /// can tell success (`()`) from failure (nil). Only the checker makes these.
     case voidValue(Expr)
@@ -172,4 +172,19 @@ struct TypeArgument: Hashable, Sendable {
     var name: String
     var type: TypeExpression
     init(name: String, type: TypeExpression) { self.name = name; self.type = type }
+}
+
+extension Expr {
+    /// One step of a key path: a member read by name, or, on a `@dynamicMemberLookup` type without
+    /// that member, what `subscript(dynamicMember:)` gives for the name. The checker says which.
+    enum KeyPathComponent: Hashable, Sendable {
+        case member(String)
+        case dynamicMember(String)
+
+        var name: String {
+            switch self {
+            case .member(let name), .dynamicMember(let name): name
+            }
+        }
+    }
 }

@@ -64,7 +64,8 @@ extension SwiftPrinter {
                 .joined() + "\""
         case .variable(let name): return name
         case .filePath: return "#filePath"
-        case .keyPath(let root, let path): return "\\\(root ?? "")." + path.joined(separator: ".")
+        case .keyPath(let root, let path):
+            return "\\\(root ?? "")." + path.map(\.name).joined(separator: ".")
         default: preconditionFailure("not of this group")
         }
     }

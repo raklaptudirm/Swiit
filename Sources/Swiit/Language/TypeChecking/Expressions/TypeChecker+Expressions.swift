@@ -162,8 +162,10 @@ extension TypeChecker {
             }
         case .filePath:
             return .string
-        case .keyPath(let rootName, let path):
-            return try keyPathType(root: rootName, path, expected: expected)
+        case .keyPath(let rootName, var path):
+            let type = try keyPathType(root: rootName, &path, expected: expected)
+            expr = .keyPath(root: rootName, path: path)
+            return type
         case .ifExpression(var node):
             let type = try ifExpressionType(&node, expected: expected)
             expr = .ifExpression(node)
@@ -234,7 +236,7 @@ extension TypeChecker {
     /// function is wanted, it's one, as in Swift.
     func keyPathType(
         root rootName: String?,
-        _ path: [String],
+        _ path: inout [Expr.KeyPathComponent],
         expected: TypeExpression?
     ) throws -> TypeExpression {
         var root: TypeExpression?
@@ -247,10 +249,11 @@ extension TypeChecker {
             }
             if let (wanted, _) = expected?.keyPathTypes { root = wanted }
         }
+        let written = "\\." + path.map(\.name).joined(separator: ".")
         if case .function(let function)? = expected, function.parameters.count != 1 {
             // A key path reads one value; it can't be a function of more.
             var error = TypeError(
-                "\\.\(path.joined(separator: ".")) can't be a function of \(function.parameters.count) values"
+                "\(written) can't be a function of \(function.parameters.count) values"
             )
             error.isArity = true
             throw error
@@ -260,11 +263,21 @@ extension TypeChecker {
                 return .keyPath(.unknown, .unknown)
             }
             throw TypeError(
-                "\\.\(path.joined(separator: ".")) needs a type here; write its root, as in \\Type.\(path[0])"
+                "\(written) needs a type here; write its root, as in \\Type.\(path[0].name)"
             )
         }
         let start = type
-        for name in path { type = try memberType(of: type, name) }
+        for (position, component) in path.enumerated() {
+            // `@dynamicMemberLookup`: a name the type has no member for is what
+            // `subscript(dynamicMember:)` gives, as in Swift.
+            if let (_, dynamic) = try dynamicMember(of: type, component.name) {
+                type = dynamic
+                path[position] = .dynamicMember(component.name)
+            } else {
+                type = try memberType(of: type, component.name)
+                path[position] = .member(component.name)
+            }
+        }
         if case .function? = expected {
             return .function(parameters: [start], returns: type)
         }

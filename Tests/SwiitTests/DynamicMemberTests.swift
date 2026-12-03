@@ -46,6 +46,21 @@ private let environment = """
     #expect(try run(box + "b.a?.zz?.n ?? -1") == -1)
 }
 
+@Test func aKeyPathReachesADynamicMember() throws {
+    let record = """
+        @dynamicMemberLookup
+        struct Entry {
+            var fields: [String: Int]
+            subscript(dynamicMember name: String) -> Int { fields[name] ?? 0 }
+        }
+
+        """
+    #expect(
+        try run(record + #"[Entry(fields: ["n": 2]), Entry(fields: ["n": 1])].map(\.n)"#)
+            == [2, 1]
+    )
+}
+
 @Test func withoutTheAttributeAMissingMemberIsAnError() {
     let source = "struct Box { subscript(dynamicMember name: String) -> String { name } }; Box().x"
     #expect(throws: Diagnostic.self) { try run(source) }

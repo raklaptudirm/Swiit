@@ -232,7 +232,7 @@ extension Lowering {
             guard case .keyPath(_, let path) = try keyPath(literal) else {
                 throw unsupported("this key path", literal)
             }
-            return path.reduce(base) { .member($0, $1) }
+            return path.reduce(base) { .member($0, $1.name) }
         }
         // `counts[word, default: 0]`.
         if node.arguments.count == 2, let key = node.arguments.first, key.label == nil,

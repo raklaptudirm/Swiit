@@ -15,8 +15,8 @@ extension Value.Bridging {
         guard case .function(let keyPath as KeyPathValue) = value.storage else {
             throw SwiitError("expected a key path, not \(value.typeName)")
         }
-        return keyPath.path.reduce(\Value.self) { path, name in
-            path.appending(path: \Value.[field: name])
+        return keyPath.path.reduce(\Value.self) { path, component in
+            path.appending(path: \Value.[field: component])
         }
     }
 
@@ -29,8 +29,8 @@ extension Value.Bridging {
     ) throws -> T {
         var failure: Error?
         let saved = FieldAccess.reader
-        FieldAccess.reader = { value, name in
-            do { return try interpreter.member(name, of: value) } catch {
+        FieldAccess.reader = { value, component in
+            do { return try interpreter.read(component, of: value) } catch {
                 failure = failure ?? error
                 return .nothing
             }

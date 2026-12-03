@@ -335,6 +335,11 @@ extension TypeChecker {
         // A generic sequence is less specific than a concrete type, as
         // Swift ranks them: `merging([:])` takes the dictionary one.
         case (_, _) where wanted.sequenceElement != nil: cost += 1
+        // A value made optional is a conversion, which binding a type parameter is not: `f<T>(_: T)`
+        // takes an Int before `f<T>(_: T?)` does.
+        case (let type?, let wanted)
+        where wanted.optionalWrapped != nil && type.optionalWrapped == nil:
+            cost += 2
         case (let type?, let wanted) where type != wanted: cost += 1
         default:
             // A closure that doesn't throw takes the overload whose

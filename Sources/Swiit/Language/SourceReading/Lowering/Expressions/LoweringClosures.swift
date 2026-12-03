@@ -82,12 +82,12 @@ extension Lowering {
     }
 
     mutating func keyPath(_ node: KeyPathExprSyntax) throws -> Expr {
-        var path: [String] = []
+        var path: [Expr.KeyPathComponent] = []
         for component in node.components {
             guard case .property(let property) = component.component else {
                 throw unsupported("this key path component", component)
             }
-            path.append(property.declName.baseName.plainName)
+            path.append(.member(property.declName.baseName.plainName))
         }
         return .keyPath(root: node.root?.trimmedDescription, path: path)
     }

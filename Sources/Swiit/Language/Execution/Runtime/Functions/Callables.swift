@@ -37,16 +37,29 @@ extension Function {
 /// `\.size` or `\.status.code`: reads the path of members from a value.
 /// Where a function is wanted it's one, as in Swift: `xs.map(\.name)`.
 final class KeyPathValue: Callable, @unchecked Sendable {
-    let path: [String]
+    let path: [Expr.KeyPathComponent]
 
-    init(path: [String]) {
+    init(path: [Expr.KeyPathComponent]) {
         self.path = path
     }
 
-    var description: String { "\\." + path.joined(separator: ".") }
+    var description: String { "\\." + path.map(\.name).joined(separator: ".") }
 
     func read(from value: Value, in interpreter: Interpreter) throws -> Value {
-        try path.reduce(value) { try interpreter.member($1, of: $0) }
+        try path.reduce(value) { try interpreter.read($1, of: $0) }
+    }
+}
+
+extension Interpreter {
+    /// One step of a key path, read from `value`.
+    func read(_ component: Expr.KeyPathComponent, of value: Value) throws -> Value {
+        switch component {
+        case .member(let name):
+            return try member(name, of: value)
+        case .dynamicMember(let name):
+            let argument = Argument(label: "dynamicMember", value: .literal(.string(name)))
+            return try evaluate(.subscripted(.literal(value), [argument]))
+        }
     }
 }
 
