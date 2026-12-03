@@ -20,7 +20,7 @@
 - ``cancellation``
 - ``Cancellation``
 
-### Registering functions, types and globals
+### Registering functions, types, globals and macros
 
 - ``register(_:)-(ImplementedSymbol)``
 - ``register(_:)-(BridgedType<T>)``
@@ -28,6 +28,7 @@
 - ``register(_:labels:throwing:_:)-(_,_,_,(Argument)->Result)``
 - ``register(_:labels:throwing:_:)-(_,_,_,(Argument)->Void)``
 - ``register(computed:type:_:)``
+- ``register(_:)-(ExpressionMacro)``
 - ``declare(_:bodies:)``
 - ``subscript(_:)``
 

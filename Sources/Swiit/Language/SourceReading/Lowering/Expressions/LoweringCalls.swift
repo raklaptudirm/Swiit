@@ -72,6 +72,22 @@ extension Lowering {
         try list.map { Argument(label: $0.label?.text, value: try expression($0.expression)) }
     }
 
+    /// `#name(arguments) { closure }`: a host's expression macro, with what is written in it.
+    mutating func macro(_ node: MacroExpansionExprSyntax) throws -> Expr {
+        guard node.additionalTrailingClosures.isEmpty else {
+            throw unsupported("more than one trailing closure", node)
+        }
+        guard node.genericArgumentClause == nil else {
+            throw unsupported("a macro's type arguments", node)
+        }
+
+        var arguments = try arguments(node.arguments)
+        if let trailing = node.trailingClosure {
+            arguments.append(Argument(label: nil, value: .closure(try closure(trailing))))
+        }
+        return .macro(node.macroName.text, arguments)
+    }
+
     /// A call, or a value made of the generic type written: `Stack<Int>()`, `Set<String>(names)`.
     mutating func call(_ node: FunctionCallExprSyntax) throws -> Expr {
         guard let written = node.calledExpression.as(GenericSpecializationExprSyntax.self),

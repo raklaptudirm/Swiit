@@ -26,9 +26,11 @@ extension Interpreter {
 
     /// Whether `typeRef` still means what it did: a declared reference whose declaration is no longer the one
     /// its name means (another `struct Point` was declared since) has gone stale, and a type
-    /// written with it is not the type its name means now.
+    /// written with it is not the type its name means now. One the run being checked reserved is
+    /// the type it declares.
     func isCurrent(_ typeRef: TypeRef) -> Bool {
         guard case .declared = typeRef.kind else { return true }
+        if reservedRefs[typeRef.name] == typeRef { return true }
         guard case .object(let object)? = lookup(typeRef.name)?.value.storage else { return false }
         return (object as? any DeclaredType)?.typeRef == typeRef
     }

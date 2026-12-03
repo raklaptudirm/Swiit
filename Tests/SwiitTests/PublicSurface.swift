@@ -8,7 +8,7 @@ enum PublicSurface {
         "Interpreter", "Value", "TypeExpression", "BridgedValue", "TypeRef",
         "ImplementedSymbol", "Diagnostic", "OutputSink", "Symbol",
         "ImplementedType", "BridgedType",
-        "ScriptTask",
+        "ScriptTask", "ExpressionMacro",
     ]
 
     private static let sources = URL(fileURLWithPath: #filePath).deletingLastPathComponent()

@@ -43,6 +43,8 @@ extension SwiftPrinter {
             return expression(inner)
         case .inoutArgument(let inner):
             return "&" + operand(inner)
+        case .macro(let name, let arguments):
+            return "#\(name)(\(self.arguments(arguments)))"
         }
     }
 

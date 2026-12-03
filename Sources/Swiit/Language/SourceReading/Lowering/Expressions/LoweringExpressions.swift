@@ -137,6 +137,9 @@ extension Lowering {
         if let node = expr.as(MacroExpansionExprSyntax.self), node.macroName.text == "line" {
             return .literal(.int(line(of: node)))
         }
+        if let node = expr.as(MacroExpansionExprSyntax.self) {
+            return try macro(node)
+        }
         // `x?` alone: Swift's optional chaining goes on with a member or a subscript, which are
         // lowered with their base.
         if let node = expr.as(OptionalChainingExprSyntax.self) {

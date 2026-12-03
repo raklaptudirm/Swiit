@@ -14,10 +14,15 @@ extension Interpreter {
         inCurrentTask { globalSymbols(named: name) }
     }
 
-    func members(of type: TypeExpression, named name: String?) -> [Symbol] {
+    /// What `type` has: with `checker`, what the program it is checking declares too.
+    func members(
+        of type: TypeExpression,
+        named name: String?,
+        checker: TypeChecker? = nil
+    ) -> [Symbol] {
         // A type written as a value has what belongs to the type itself.
         if case .metatype(let metatype) = type {
-            return members(of: metatype.instance, named: name)
+            return members(of: metatype.instance, named: name, checker: checker)
                 .filter {
                     switch $0 {
                     case .method(let method): method.isStatic
@@ -36,7 +41,7 @@ extension Interpreter {
             {
                 checked = .named(typeName, generic.map { _ in .unknown })
             }
-            return memberSymbols(named: name, of: checked)
+            return memberSymbols(named: name, of: checked, checker: checker)
         }
     }
 

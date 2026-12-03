@@ -17,6 +17,8 @@ extension Interpreter {
             return try evaluateCallLike(expr)
         case .annotated, .unary, .binary, .index, .subscripted, .indexDefault, .cast:
             return try evaluateOperation(expr)
+        case .macro:
+            preconditionFailure("the checker expands every macro before anything runs")
         }
     }
 

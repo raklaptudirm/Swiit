@@ -183,6 +183,11 @@ final class TypeChecker {
     var spots: [Spot] = []
     /// What the extensions in the program being checked add, by type name.
     var localExtensions: [String: ExtensionLayer] = [:]
+    /// The arguments of the macros being expanded, by the placeholders their expansions name them
+    /// with (TypeChecker+Macros.swift).
+    var macroArguments: [String: Expr] = [:]
+    /// How many macro arguments have been given placeholders, so each has its own.
+    var macroArgumentCount = 0
 
     init(interpreter: Interpreter) {
         self.interpreter = interpreter

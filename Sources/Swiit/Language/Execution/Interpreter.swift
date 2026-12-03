@@ -57,6 +57,8 @@ public final class Interpreter: @unchecked Sendable {
     var sequenceMethods: [String: OverloadSet] = [:]
     /// What the checker remembers from entries already checked.
     var checkerMemory = CheckerMemory()
+    /// The expression macros the host registered, by name (`ExpressionMacro`).
+    var expressionMacros: [String: ExpressionMacro] = [:]
     /// What reads source into the tree: SwiftParser's, lowered, unless given another.
     var frontEnd: any SyntaxFrontEnd = SwiftSyntaxFrontEnd()
     /// The file being run, for `#filePath`; nil at the prompt.

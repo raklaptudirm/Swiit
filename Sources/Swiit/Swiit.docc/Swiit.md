@@ -31,7 +31,7 @@ let answer = try swiit.evaluate("double(21)")   // 42
 
 - ``Symbol``
 
-### Registering Swift functions, types and objects
+### Registering Swift functions, types, objects and macros
 
 - <doc:ExposingSwift>
 - <doc:NativeBodies>
@@ -39,6 +39,7 @@ let answer = try swiit.evaluate("double(21)")   // 42
 - ``BridgedType``
 - ``ImplementedType``
 - ``ImplementedSymbol``
+- ``ExpressionMacro``
 
 ### Errors and output
 

@@ -89,6 +89,8 @@ extension TypeChecker {
             .voidValue, .described,
             .inoutArgument, .cast:
             return try typeOfWrapper(&expr, expecting: expected)
+        case .macro(let name, let arguments):
+            return try typeOfMacro(&expr, name, arguments, expecting: expected)
         }
     }
 
@@ -120,6 +122,11 @@ extension TypeChecker {
             expr = .string(parts)
             return .string
         case .variable(let name):
+            // A macro argument's placeholder: the argument's code, checked here.
+            if let argument = macroArguments[name] {
+                expr = argument
+                return try typeOf(&expr, expecting: expected)
+            }
             guard let symbol = lookup(name) else {
                 // In a type's body, a name that isn't bound may be the type's own member.
                 if case .variable(let selfType, _)? = lookup("self"),

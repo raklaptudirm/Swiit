@@ -92,6 +92,9 @@ indirect enum Expr: Equatable, Sendable {
     case cast(Expr, TypeExpression, CastKind)
     /// `#filePath`: the path of the script it's in.
     case filePath
+    /// `#name(arguments)`: an expression macro the host registered (`ExpressionMacro`), which the
+    /// checker replaces with the expression it expands to. Only the checker sees these.
+    case macro(String, [Argument])
     /// `if c { a } else { b }`, or `c ? a : b`: a value from one of two
     /// branches, each one expression (see `IfStatement.branchExpression`).
     case ifExpression(IfStatement)

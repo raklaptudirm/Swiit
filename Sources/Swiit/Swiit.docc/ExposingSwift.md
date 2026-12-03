@@ -1,7 +1,7 @@
-# Registering Swift functions, types and objects
+# Registering Swift functions, types, objects and macros
 
-A script can call a Swift closure, hold a Swift value type, use a live object, and see types declared in Swift source. Each has its own entry
-point, listed here in that order.
+A script can call a Swift closure, hold a Swift value type, use a live object, see types declared in Swift source, and write a macro the host
+expands. Each has its own entry point, listed here in that order.
 
 ## Register a closure as a function
 
@@ -34,6 +34,15 @@ in Swift source with `subscript(dynamicMember:)` that asks the object through a 
 ``Interpreter/declare(_:bodies:)`` reads Swift source made of types, protocols, functions and `Sequence` methods. A function without a
 body takes the Swift closure registered under its name in `bodies`; one with a body runs as Swiit. A class or struct declared this way can be
 marked `@dynamicMemberLookup`, so that `env.HOME` calls its `subscript(dynamicMember:)`.
+
+## Expand a macro from the types around it
+
+An ``ExpressionMacro`` makes `#name(arguments)` stand for the Swift expression its `expand` closure writes, given to
+``Interpreter/register(_:)-(ExpressionMacro)``. The checker expands it where it reaches it, so the expansion can depend on the types there:
+``ExpressionMacro/Expansion/type(of:)`` types a candidate expression in the macro's place without changing anything, and
+``ExpressionMacro/Expansion/members(of:)`` and ``ExpressionMacro/Expansion/declarations(named:)`` say what a type has and what a name
+means. The expansion writes each argument as its placeholder, and the argument's code is checked there: `#mapped(xs) { $0 + 1 }`, with
+`xs` an `[Int]`, can expand to `"\(xs.placeholder).map(\(body.placeholder))"`, whose closure takes `Int` from the `map`.
 
 ## How values cross over
 
