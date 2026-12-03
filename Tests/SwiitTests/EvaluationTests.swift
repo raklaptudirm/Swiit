@@ -289,6 +289,20 @@ private func interpreter(
         """
     #expect(try Interpreter().evaluate(anyOrDictionary + #"h(["k": 1])"#) == "dictionary")
     #expect(try Interpreter().evaluate(anyOrDictionary + "h(1)") == "any")
+
+    // Binding a type parameter is no conversion; making a value optional is.
+    let kinds = """
+        func k<S: Sequence>(of s: S) -> String { "sequence" }
+        func k<T>(of v: T) -> String { "any" }
+        func k<T>(of v: T?) -> String { "optional" }
+        func k(of t: String) -> String { "text" }
+
+        """
+    #expect(try Interpreter().evaluate(kinds + #"k(of: ["abc"])"#) == "sequence")
+    #expect(try Interpreter().evaluate(kinds + "k(of: [1, 2].dropFirst())") == "sequence")
+    #expect(try Interpreter().evaluate(kinds + "k(of: 1)") == "any")
+    #expect(try Interpreter().evaluate(kinds + #"k(of: "a")"#) == "text")
+    #expect(try Interpreter().evaluate(kinds + "let o: Int? = 1; k(of: o)") == "optional")
 }
 
 @Test func aGenericFunctionDeclaredAgainReplacesItself() throws {

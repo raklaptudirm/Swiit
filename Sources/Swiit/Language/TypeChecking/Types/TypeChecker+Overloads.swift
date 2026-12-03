@@ -117,7 +117,8 @@ extension TypeChecker {
     private func isPassable(_ a: Signature, to b: Signature) -> Bool {
         guard a.parameters.count == b.parameters.count else { return false }
         var bindings: [String: TypeExpression] = [:]
-        let general = Set(b.generics.map(\.name))
+        // Every type parameter `b` takes, its own and its type's (`init(_: T)` of a `B<T>`).
+        let general = Set(b.parameters.flatMap { $0.type.parameterNames })
         for (given, wanted) in zip(a.parameters, b.parameters)
         where !isPassable(given.type, as: wanted.type, general: general, &bindings) {
             return false
@@ -176,6 +177,12 @@ extension TypeChecker {
             guard a.elements.map(\.label) == b.elements.map(\.label) else { return false }
             return zip(a.elements, b.elements)
                 .allSatisfy { isPassable($0.type, as: $1.type, general: general, &bindings) }
+        case (_, _) where isProtocol(wanted):
+            // Any type conforming to it, and a sequence whose elements go where its elements do.
+            guard fits(given, wanted) else { return false }
+            guard let element = wanted.sequenceElement else { return true }
+            guard let given = associatedType("Element", of: given) else { return false }
+            return isPassable(given, as: element, general: general, &bindings)
         default:
             return given == wanted || !wanted.mentionsParameters && fits(given, wanted)
         }
@@ -236,9 +243,11 @@ extension TypeChecker {
                 arguments[index].value = .described(arguments[index].value, actual)
             }
             if case .function(let function) = actual, function.isThrowing { argumentsThrow = true }
+            // Measured against the parameter as the argument bound it: binding a type parameter
+            // is no conversion.
             let (extra, isUncertain) = conversionCost(
                 natural: natural,
-                wanted: wanted,
+                wanted: substitute(parameter.type, bindings),
                 actual: actual,
                 isLiteral: isLiteral
             )
@@ -332,14 +341,14 @@ extension TypeChecker {
         // Character) ranks below one taken as it is, as in Swift:
         // `String("x")` takes the String.
         case (let type?, _) where isLiteral && actual != type: cost += 2
-        // A generic sequence is less specific than a concrete type, as
-        // Swift ranks them: `merging([:])` takes the dictionary one.
-        case (_, _) where wanted.sequenceElement != nil: cost += 1
         // A value made optional is a conversion, which binding a type parameter is not: `f<T>(_: T)`
         // takes an Int before `f<T>(_: T?)` does.
-        case (let type?, let wanted)
-        where wanted.optionalWrapped != nil && type.optionalWrapped == nil:
+        case (_, let wanted)
+        where wanted.optionalWrapped != nil && actual.optionalWrapped == nil && actual != .unknown:
             cost += 2
+        // A protocol's type (`some Sequence<Character>`) is bound to the argument's type as a type
+        // parameter is: no conversion.
+        case (_, let wanted) where isProtocol(wanted): break
         case (let type?, let wanted) where type != wanted: cost += 1
         default:
             // A closure that doesn't throw takes the overload whose
@@ -360,6 +369,12 @@ extension TypeChecker {
             }
         }
         return (cost, natural == .unknown)
+    }
+
+    /// Whether a type is a protocol's, which any type conforming to it is: a declared protocol, or
+    /// `some Sequence<E>`, the form Swiit writes Swift's sequences in.
+    private func isProtocol(_ type: TypeExpression) -> Bool {
+        type.sequenceElement != nil || describe(type)?.kind == .protocol
     }
 
     /// A type parameter bound to what an argument shows must meet what the signature asks of it.

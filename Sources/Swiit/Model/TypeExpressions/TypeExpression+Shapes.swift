@@ -154,14 +154,17 @@ extension TypeExpression {
     }
 
     /// Whether a type parameter is part of it: `T`, `[T]`, `(T) -> Int`.
-    var mentionsParameters: Bool {
-        if case .parameter = self { return true }
-        var found = false
+    var mentionsParameters: Bool { !parameterNames.isEmpty }
+
+    /// The type parameters that are part of it: `T` of `[T]`, `K` and `V` of `[K: V]`.
+    var parameterNames: [String] {
+        if case .parameter(let parameter) = self { return [parameter.name] }
+        var names: [String] = []
         _ = mapping { part in
-            found = found || part.mentionsParameters
+            names += part.parameterNames
             return part
         }
-        return found
+        return names
     }
 
     /// This type with each type it is made of replaced by `transform`: a named type's arguments, a
