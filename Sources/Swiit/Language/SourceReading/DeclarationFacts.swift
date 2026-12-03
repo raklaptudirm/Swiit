@@ -7,9 +7,10 @@ struct DeclarationFacts {
     /// The instance variables and methods a class declares itself.
     var instanceMembers: [String: Set<String>] = [:]
     var resultBuilders: Set<String> = []
-    /// A generic type's parameters, in order: `["Element"]` for `struct Stack<Element>`. Its type
-    /// arguments are kept, and its extensions name its parameters.
-    var typeParameters: [String: [String]] = [:]
+    /// A generic type's parameters, in order, with what its clause asks of them: `Element` for
+    /// `struct Stack<Element>`. Its type arguments are kept, and its extensions are generic over
+    /// its parameters.
+    var generics: [String: [Symbol.GenericParameter]] = [:]
     /// Protocols the program declares: a host's type that holds something (`Job<Int>`) keeps what
     /// it holds.
     var protocols: Set<String> = []

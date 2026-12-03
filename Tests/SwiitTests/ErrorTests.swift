@@ -230,6 +230,26 @@ private let errors = """
             == "the value must be String, not Int?"
     )
     #expect(try eval(stack + "Stack(items: [1, 2]).total()") == .int(3))
+    let pair = """
+        struct Pair<T: Equatable> { var a: T; var b: T }
+        extension Pair { var same: Bool { a == b } }
+        Pair(a: 1, b: 1).same
+        """
+    #expect(try eval(pair) == .bool(true))
+}
+
+// A generic enum's type arguments say what its payloads bind.
+
+@Test func aGenericEnumsPayloadIsWhatItsArgumentsSay() throws {
+    let box = "enum Box<T> { case some(T), none }; let r: Box<Int> = .some(1)\n"
+    #expect(
+        typeError(box + "switch r { case .some(let v): let s: String = v; case .none: break }")
+            == "the value must be String, not Int"
+    )
+    #expect(
+        typeError(box + "if case .some(let v) = r { let s: String = v }")
+            == "the value must be String, not Int"
+    )
 }
 
 @Test func anObserverSeesThePropertyAsItsDefaultTypedIt() throws {

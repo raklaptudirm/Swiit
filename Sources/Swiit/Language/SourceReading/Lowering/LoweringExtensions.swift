@@ -35,7 +35,7 @@ extension Lowering {
         // `Stack<Element>`, `Key` and `Value` of a Dictionary), or what a collection protocol calls
         // its items; with what the `where` clause asks of them.
         let declared =
-            facts.typeParameters[target]?.map { Symbol.GenericParameter(name: $0) }
+            facts.generics[target]
             ?? Bridge.current[written]?.genericParameters
             ?? (Bridge.sequenceProtocols.contains(written) ? [.init(name: "Element")] : [])
         let generics = genericParameters(nil, where: node.genericWhereClause, starting: declared)

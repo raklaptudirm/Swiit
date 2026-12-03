@@ -31,7 +31,10 @@ extension Lowering {
             cases: [],
             conformances: conformances
         )
-        declaration.typeParameters = node.genericParameterClause?.parameters.map(\.name.text) ?? []
+        declaration.generics = genericParameters(
+            node.genericParameterClause,
+            where: node.genericWhereClause
+        )
         var (instanceMembers, staticMembers) = memberNames(of: node.memberBlock)
         if rawType != nil { instanceMembers.insert("rawValue") }
         members.append(instanceMembers)

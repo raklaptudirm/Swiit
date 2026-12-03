@@ -71,7 +71,7 @@ extension Lowering {
             return .named(target)
         }
         let isGenericEnum =
-            facts.typeParameters[nestedNames[name] ?? name] != nil
+            facts.generics[nestedNames[name] ?? name] != nil
             || name == "Result" && declaredTypes.contains("Result") == false
                 && bound["Result"] == .type
         if let clause = identifier.genericArgumentClause, isGenericEnum {

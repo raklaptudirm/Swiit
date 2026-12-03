@@ -465,7 +465,7 @@ extension TypeChecker {
         case .wildcard:
             break
         case .binding(let name, let mutable):
-            bound[name] = .variable(type, mutable: mutable)
+            bound[name] = .variable(written, mutable: mutable)
         case .enumCase(let typeName, let name, var arguments):
             var subject = type
             // `.none` and `.some(let x)` against an optional: as in `typeOf`, an optional's two
@@ -487,6 +487,8 @@ extension TypeChecker {
                 }
             }
             if let wrapped = subject.optionalWrapped { subject = wrapped }
+            // A generic enum's type arguments say what its payloads are: `Result<Int, E>`.
+            let typeArguments = typeArguments(of: written.optionalWrapped ?? written)
             // `catch Bad.input`: an Error matched as the enum named, if it is one.
             if subject == .named("Error") {
                 guard let typeName else {
@@ -524,7 +526,7 @@ extension TypeChecker {
             for index in arguments!.indices {
                 try checkPattern(
                     &arguments![index].pattern,
-                    against: payload[index].type,
+                    against: substitute(payload[index].type, typeArguments),
                     binding: &bound
                 )
             }

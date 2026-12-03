@@ -184,8 +184,11 @@ struct EnumDecl: Equatable, Sendable {
     var staticMethods: [FunctionDecl] = []
     /// `init(code: String)`, which sets `self` to a case.
     var initializers: [FunctionDecl] = []
-    /// `enum Result<Success, Failure>`: the type parameters, in order.
-    var typeParameters: [String] = []
+    /// `enum Result<Success, Failure: Error>`: the type parameters, in order, with what the clause
+    /// and `where` ask of them.
+    var generics: [Symbol.GenericParameter] = []
+    /// The type parameters' names, in order: what a value's type arguments bind.
+    var typeParameters: [String] { generics.map(\.name).filter { !$0.contains(".") } }
 
     init(
         name: String,

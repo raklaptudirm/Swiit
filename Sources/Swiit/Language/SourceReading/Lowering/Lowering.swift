@@ -312,7 +312,7 @@ struct Lowering {
         // A generic type keeps its type arguments, which say what its members hold.
         if let generics = decl.asProtocol(WithGenericParametersSyntax.self)?.genericParameterClause
         {
-            facts.typeParameters[name] = generics.parameters.map(\.name.text)
+            facts.generics[name] = genericParameters(generics)
         }
         for member in block.members { collectTypeNames(member.decl, prefix: name + ".") }
     }

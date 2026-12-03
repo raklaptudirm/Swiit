@@ -38,13 +38,14 @@ extension TypeChecker {
             )
         }
         profile.declared.staticMethods = signatures(decl.staticMethods)
+        let made = TypeExpression.declared(decl.name, generic: decl.typeParameters)
         profile.declared.initializers = decl.initializers.enumerated()
             .map { index, initializer in
                 Signature(
                     name: "\(decl.name).init",
                     parameters: initializer.parameters,
                     returns: initializer.isFailable
-                        ? .optional(.named(decl.name)) : .named(decl.name),
+                        ? .optional(made) : made,
                     isMutating: true,
                     isThrowing: initializer.isThrowing,
                     index: index
@@ -78,8 +79,10 @@ extension TypeChecker {
                 )
             }
         }
-        // Its members, with the case as `self`.
-        let selfType = TypeExpression.named(decl.name)
+        // Its members, with the case as `self`, generic over its type parameters.
+        let selfType = TypeExpression.declared(decl.name, generic: decl.typeParameters)
+        genericContexts.append(decl.generics)
+        defer { genericContexts.removeLast() }
         for index in decl.properties.indices {
             let property = decl.properties[index]
             guard let getter = property.getter else { continue }
