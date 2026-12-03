@@ -145,8 +145,11 @@ struct StructDecl: Equatable, Sendable {
     var subscripts: [SubscriptDecl] = []
     /// `@dynamicMemberLookup`: `x.name` with no such member is `x[dynamicMember: "name"]`.
     var isDynamicMemberLookup = false
-    /// `struct Stack<Element>`: the type parameters, in order.
-    var typeParameters: [String] = []
+    /// `struct Stack<Element> where Element: Equatable`: the type parameters, in order, with what
+    /// the clause and `where` ask of them.
+    var generics: [Symbol.GenericParameter] = []
+    /// The type parameters' names, in order: what a value's type arguments bind.
+    var typeParameters: [String] { generics.map(\.name).filter { !$0.contains(".") } }
 
     init(
         name: String,
@@ -207,6 +210,9 @@ struct ExtensionDecl: Equatable, Sendable {
     /// Its members, in the shape a struct's are; the name is the type's.
     var members: StructDecl
     var conformances: [String]
+    /// The extended type's type parameters, with what they are asked by the type and by the
+    /// extension's `where`: its bodies are generic over them.
+    var generics: [Symbol.GenericParameter] = []
 }
 
 /// `subscript(row: Int, column: Int) -> Double { get { … } set { … } }`.

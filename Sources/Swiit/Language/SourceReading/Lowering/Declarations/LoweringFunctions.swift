@@ -95,9 +95,10 @@ extension Lowering {
     /// `Seq.Element == T`) is a type parameter of its own (`Seq.Element`), with what it says of it.
     func genericParameters(
         _ clause: GenericParameterClauseSyntax?,
-        where whereClause: GenericWhereClauseSyntax? = nil
+        where whereClause: GenericWhereClauseSyntax? = nil,
+        starting: [Symbol.GenericParameter] = []
     ) -> [Symbol.GenericParameter] {
-        var generics: [Symbol.GenericParameter] = []
+        var generics = starting
         for parameter in clause?.parameters ?? [] {
             generics.append(
                 Symbol.GenericParameter(

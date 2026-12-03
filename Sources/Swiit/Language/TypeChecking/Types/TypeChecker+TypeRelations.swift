@@ -25,7 +25,7 @@ extension TypeChecker {
 
     /// Whether a value of type `actual` can be used where `expected` is.
     func fits(_ actual: TypeExpression, _ expected: TypeExpression) -> Bool {
-        let actual = erased(actual), expected = erased(expected)
+        let actual = erased(fixingParameters(actual)), expected = erased(fixingParameters(expected))
         if actual == expected || actual == .unknown || expected == .unknown || expected == .any {
             return true
         }
@@ -341,6 +341,15 @@ extension TypeChecker {
         return genericContexts.contains { $0.contains { $0.name == root } }
     }
 
+    /// `type` with each type parameter of the declarations being checked that a same-type
+    /// requirement fixes replaced by what it is fixed to: `[Element]` is `[Int]` where
+    /// `Element == Int`.
+    func fixingParameters(_ type: TypeExpression) -> TypeExpression {
+        if genericContexts.allSatisfy(\.isEmpty) { return type }
+        if case .parameter(let parameter) = type { return resolvedParameter(parameter.name) }
+        return type.mapping(fixingParameters)
+    }
+
     /// The type parameter `name`, or the type a same-type requirement makes it (`where Seq.Element
     /// == Int`).
     func resolvedParameter(_ name: String) -> TypeExpression {
@@ -354,7 +363,6 @@ extension TypeChecker {
         guard case .conforms(to: let type) = constraint, let name = type.plainName else {
             return false
         }
-        return ["Sequence", "Collection", "BidirectionalCollection", "RandomAccessCollection"]
-            .contains(name)
+        return Bridge.sequenceProtocols.contains(name)
     }
 }

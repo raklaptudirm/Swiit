@@ -116,7 +116,10 @@ extension Lowering {
             into: &declaration
         )
         declaration.isDynamicMemberLookup = hasAttribute("dynamicMemberLookup", node.attributes)
-        declaration.typeParameters = node.genericParameterClause?.parameters.map(\.name.text) ?? []
+        declaration.generics = genericParameters(
+            node.genericParameterClause,
+            where: node.genericWhereClause
+        )
         return declaration
     }
 

@@ -113,6 +113,9 @@ extension TypeChecker {
 
     func checkStruct(_ decl: inout StructDecl, isClass: Bool = false) throws {
         let selfType = TypeExpression.declared(decl.name, generic: decl.typeParameters)
+        // Its bodies are generic over its type parameters, as a generic function's is.
+        genericContexts.append(decl.generics)
+        defer { genericContexts.removeLast() }
 
         try checkConformances(of: decl, isClass: isClass)
         try checkProperties(of: &decl, self: selfType)

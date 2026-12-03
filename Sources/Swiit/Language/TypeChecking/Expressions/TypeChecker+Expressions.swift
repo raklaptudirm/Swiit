@@ -56,7 +56,7 @@ extension TypeChecker {
     ) throws -> TypeExpression {
         let original = expr
         do {
-            return try typeOfExpression(&expr, expecting: expected)
+            return fixingParameters(try typeOfExpression(&expr, expecting: expected))
         } catch var error as TypeError {
             // The innermost expression that was being typed is where the error is.
             if error.spot == nil { error.spot = spot(of: original) }

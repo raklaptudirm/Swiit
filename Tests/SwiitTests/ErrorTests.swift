@@ -212,6 +212,26 @@ private let errors = """
     #expect(try eval(stack + used) == .int(22))
 }
 
+// An extension of a generic type is generic over its parameters, with what its `where` says.
+
+@Test func anExtensionSeesTheTypeParametersOfItsType() throws {
+    #expect(
+        typeError("extension Dictionary { var firstKey: Int { keys[0] } }")
+            == "firstKey's result must be Int, not Key"
+    )
+    let stack = """
+        struct Stack<Element> { var items: [Element] = [] }
+        extension Stack { func peek() -> Element? { items.last } }
+        extension Stack where Element == Int { func total() -> Int { items.reduce(0, +) } }
+
+        """
+    #expect(
+        typeError(stack + "let x: String = Stack(items: [1]).peek()")
+            == "the value must be String, not Int?"
+    )
+    #expect(try eval(stack + "Stack(items: [1, 2]).total()") == .int(3))
+}
+
 @Test func anObserverSeesThePropertyAsItsDefaultTypedIt() throws {
     #expect(
         typeError("struct S { var n = 1 { didSet { let s: String = oldValue } } }")

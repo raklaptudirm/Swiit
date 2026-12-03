@@ -4,7 +4,8 @@ extension Lowering {
     // MARK: Extensions
 
     /// `extension Int { … }`, `extension Point: Equatable { … }`: members added to a type,
-    /// whichever the type is. A `where` clause is accepted and not checked. Inside, a name that
+    /// whichever the type is. A `where` clause says what the type's parameters are in its bodies;
+    /// whether a value's type meets it is not checked. Inside, a name that
     /// isn't local is the type's own member if it has one; the checker finds which
     /// (`TypeChecker.variable`).
     mutating func typeExtension(_ node: ExtensionDeclSyntax) throws -> [Statement] {
@@ -32,14 +33,13 @@ extension Lowering {
         typePrefix = target + "."
         // The type parameters its members name: a generic type's own (`Element` of
         // `Stack<Element>`, `Key` and `Value` of a Dictionary), or what a collection protocol calls
-        // its items.
-        if let declared = facts.typeParameters[target] {
-            typeParameters = Set(declared)
-        } else if let swiftType = Bridge.current[written], !swiftType.genericParameters.isEmpty {
-            typeParameters = Set(swiftType.genericParameters.map(\.name))
-        } else if Bridge.sequenceProtocols.contains(written) {
-            typeParameters = ["Element"]
-        }
+        // its items; with what the `where` clause asks of them.
+        let declared =
+            facts.typeParameters[target]?.map { Symbol.GenericParameter(name: $0) }
+            ?? Bridge.current[written]?.genericParameters
+            ?? (Bridge.sequenceProtocols.contains(written) ? [.init(name: "Element")] : [])
+        let generics = genericParameters(nil, where: node.genericWhereClause, starting: declared)
+        typeParameters = Set(declared.map(\.name))
         defer {
             members.removeLast(); (typePrefix, currentType, nestedNames, typeParameters) = outer
         }
@@ -56,7 +56,12 @@ extension Lowering {
         }
         return takeNested() + [
             .typeExtension(
-                ExtensionDecl(typeName: target, members: declaration, conformances: conformances)
+                ExtensionDecl(
+                    typeName: target,
+                    members: declaration,
+                    conformances: conformances,
+                    generics: generics
+                )
             )
         ]
     }

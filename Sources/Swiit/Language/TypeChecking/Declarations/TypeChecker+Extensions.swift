@@ -189,35 +189,32 @@ extension TypeChecker {
         }
     }
 
-    /// The type `self` is in an extension of the type named `key`, with its parts not yet known.
-    func selfType(ofExtensionOf key: String) throws -> TypeExpression {
-        if let type = interpreter.bridged[key]?.representation.type { return type }
-        if structInfo(named: key) != nil || enumInfo(named: key) != nil
-            || protocolInfo(named: key) != nil
-        {
-            return .named(key)
+    /// The type `self` is in an extension of the type named `key`: generic over its type parameters
+    /// (`Stack<Element>`, `[Element]`), as in its declaration.
+    func selfType(
+        ofExtensionOf key: String,
+        generics: [Symbol.GenericParameter]
+    ) throws -> TypeExpression {
+        let parameters = generics.map(\.name).filter { !$0.contains(".") }
+            .map(TypeExpression.parameter)
+        if interpreter.bridged[key] != nil, !parameters.isEmpty {
+            return TypeExpression.spelled(key, parameters) ?? .named(key, parameters)
         }
-        if interpreter.bridged[key] != nil { return .named(key, [.unknown]) }
+        if let type = interpreter.bridged[key]?.representation.type { return type }
+        if structInfo(named: key) != nil || enumInfo(named: key) != nil {
+            return .declared(key, generic: describe(named: key)?.typeParameters ?? [])
+        }
+        if protocolInfo(named: key) != nil || interpreter.bridged[key] != nil { return .named(key) }
         // A protocol of Swift's that collections share: `self` is whatever conforms, so what
         // is asked of it is looked up when it runs (see `hasMember`).
         if Bridge.sequenceProtocols.contains(key) { return .unknown }
         throw TypeError("can't extend '\(key)': it isn't a type Swiit knows")
     }
 
-    /// `parameters` (a collection's `Element`) aren't known inside the extension: they fit
-    /// anything.
-    private func erasingParameters(_ declaration: FunctionDecl) -> FunctionDecl {
-        var copy = declaration
-        func erased(_ type: TypeExpression) -> TypeExpression { substitute(type, [:]) }
-        for index in copy.parameters.indices {
-            copy.parameters[index].type = erased(copy.parameters[index].type)
-        }
-        copy.returnType = copy.returnType.map(erased)
-        return copy
-    }
-
     func checkExtension(_ decl: inout ExtensionDecl) throws {
-        let selfType = try selfType(ofExtensionOf: decl.typeName)
+        let selfType = try selfType(ofExtensionOf: decl.typeName, generics: decl.generics)
+        genericContexts.append(decl.generics)
+        defer { genericContexts.removeLast() }
         var members = decl.members
         for index in members.properties.indices {
             let property = members.properties[index]
@@ -225,7 +222,7 @@ extension TypeChecker {
             var function = FunctionDecl(
                 name: property.name,
                 parameters: [],
-                returnType: property.type.map { substitute($0, [:]) },
+                returnType: property.type,
                 body: getter
             )
             try checkFunction(&function, self: selfType)
@@ -236,7 +233,7 @@ extension TypeChecker {
                     parameters: [
                         Parameter(
                             name: property.setterName,
-                            type: substitute(property.type ?? .unknown, [:])
+                            type: property.type ?? .unknown
                         )
                     ],
                     returnType: nil,
@@ -247,7 +244,7 @@ extension TypeChecker {
             }
         }
         for index in members.methods.indices {
-            var function = erasingParameters(members.methods[index])
+            var function = members.methods[index]
             try checkFunction(&function, self: selfType, mutating: function.isMutating)
             members.methods[index].body = function.body
         }

@@ -37,7 +37,7 @@ import Testing
     #expect(try swiit.evaluate("\"a\\nb\".lines") == Value(["a", "b"] as [String]))
     #expect(try swiit.evaluate("\"\".lines") == Value([] as [String]))
     // They are found as any extension's members are, so a script can read them in its own.
-    _ = try swiit.evaluate("extension Dictionary { var firstKey: Int { keys[0] } }")
+    _ = try swiit.evaluate("extension Dictionary { var firstKey: Key? { keys.first } }")
     #expect(try swiit.evaluate("[7: 8].firstKey") == 7)
 }
 
