@@ -488,11 +488,7 @@ final class BridgedPlan {
 
         func accepts(_ value: Value) -> Bool {
             guard case .named(let name) = self else { return false }
-            switch value.storage {
-            case .object(let box as SwiftValue): return box.typeName == name
-            case .string(let text): return name == "Character" && text.count == 1
-            default: return false
-            }
+            return value.swiftTypeName == name
         }
     }
 

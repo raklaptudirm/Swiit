@@ -251,7 +251,7 @@ for name in convertibleNames {
 }
 
 // Other types that aren't generic, Swiit having no value of its own for
-// them (Character, FilePath), are held as they are, boxed.
+// them (Date, FilePath), are held as they are, boxed.
 for (name, parameters) in bridgedTypeNames where parameters.isEmpty && leaves[name] == nil {
     leaves[name] = boxedLeaf(name)
 }

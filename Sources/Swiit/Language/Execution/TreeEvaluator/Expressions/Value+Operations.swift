@@ -21,6 +21,8 @@ extension Value {
         case .int: "Int"
         case .double: "Double"
         case .string: "String"
+        case .character: "Character"
+        case .substring: "Substring"
         case .list: "List"
         case .tuple: "Tuple"
         case .structure(let structure): structure.typeName
@@ -28,7 +30,6 @@ extension Value {
         case .enumValue(let value): value.type.name
         case .object(let object): object.typeName
         case .function: "Function"
-        @unknown default: "Value"
         }
     }
 
@@ -137,6 +138,8 @@ extension Value {
         case (.int, .int), (.int, .double), (.double, .int), (.double, .double):
             return compare(asDouble!, other.asDouble!)
         case (.string(let a), .string(let b)): return a.compare(b)
+        case (.character(let a), .character(let b)): return compare(a, b)
+        case (.substring(let a), .substring(let b)): return compare(a, b)
         case (.enumValue(let a), .enumValue(let b)) where a.type === b.type:
             return compare(a.index, b.index)
         case (.object(let a as SwiftValue), .object(let b as SwiftValue)):
@@ -161,12 +164,13 @@ extension Value {
         case .nothing: 0
         case .bool: 1
         case .int, .double: 2
+        case .character: 3
+        case .substring: 4
         case .string: 5
         case .list: 6
         case .enumValue: 6
         case .tuple, .structure, .dictionary: 7
         case .object, .function: 8
-        @unknown default: 9
         }
     }
 }

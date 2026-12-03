@@ -7,6 +7,17 @@ extension Interpreter {
         inCurrentTask { byName(type).flatMap { conform(value, to: $0) } }
     }
 
+    /// What a text literal is as a `type`, as Swift makes `let c: Character = "x"`: the text, for a
+    /// `String`; else what the type's own literal initializer makes of it. Nil if the type takes no
+    /// text literal, or not this one (`"ab"` for a `Character`).
+    public func textLiteral(_ text: String, as type: TypeExpression) -> Value? {
+        inCurrentTask {
+            guard let named = byName(type) else { return nil }
+            if (named.optionalWrapped ?? named) == .string { return .string(text) }
+            return (try? TypeChecker(interpreter: self).textLiteral(text, as: named))?.1
+        }
+    }
+
     func value(forCase name: String, in enumType: TypeRef) -> Value? {
         inCurrentTask {
             guard let type = self.enumType(named: enumType.name),

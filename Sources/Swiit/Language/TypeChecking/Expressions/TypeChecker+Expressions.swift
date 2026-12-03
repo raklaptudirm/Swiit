@@ -289,6 +289,8 @@ extension TypeChecker {
         case .int: .int
         case .double: .double
         case .string: .string
+        case .character: .named("Character")
+        case .substring: .named("Substring")
         case .list(let items): .list(commonType(items.map(type(of:))) ?? .unknown)
         case .dictionary(let dictionary):
             .dictionary(
@@ -319,7 +321,6 @@ extension TypeChecker {
             }
         case .object: .unknown
         case .function: .callable
-        @unknown default: .unknown
         }
     }
 }

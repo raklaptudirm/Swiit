@@ -74,14 +74,8 @@ extension Interpreter {
         if protocolType(named: name) != nil {
             return self.value(value, conformsTo: name) ? value : nil
         }
-        // A Swift value, boxed, is of its Swift type.
-        if case .object(let box as SwiftValue) = value.storage, box.typeName == name {
-            return value
-        }
-        // A Character is held as the one-letter String it is.
-        if name == "Character", case .string(let text) = value.storage, text.count == 1 {
-            return value
-        }
+        // A Swift value, boxed or in a form of Swiit's own, is of its Swift type.
+        if value.swiftTypeName == name { return value }
         if let record = value.record, record.typeName == name,
             structType(named: name) != nil
         {

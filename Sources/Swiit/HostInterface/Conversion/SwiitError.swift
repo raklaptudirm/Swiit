@@ -25,6 +25,8 @@ extension Value {
         case .int: "Int"
         case .double: "Double"
         case .string: "String"
+        case .character: "Character"
+        case .substring: "Substring"
         case .list: "List"
         case .tuple: "Tuple"
         case .structure(let structure): structure.typeName

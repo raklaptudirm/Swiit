@@ -40,6 +40,28 @@ extension String: BridgedValue {
     public var value: Value { .string(self) }
 }
 
+extension Character: BridgedValue {
+    public static var typeExpression: TypeExpression { .named("Character") }
+    public init(_ swiitValue: Value) throws {
+        guard case .character(let value) = swiitValue.storage else {
+            throw SwiitError.expected("Character", swiitValue)
+        }
+        self = value
+    }
+    public var value: Value { Value(.character(self)) }
+}
+
+extension Substring: BridgedValue {
+    public static var typeExpression: TypeExpression { .named("Substring") }
+    public init(_ swiitValue: Value) throws {
+        guard case .substring(let value) = swiitValue.storage else {
+            throw SwiitError.expected("Substring", swiitValue)
+        }
+        self = value
+    }
+    public var value: Value { Value(.substring(self)) }
+}
+
 extension Bool: BridgedValue {
     public static var typeExpression: TypeExpression { .bool }
     public init(_ swiitValue: Value) throws {

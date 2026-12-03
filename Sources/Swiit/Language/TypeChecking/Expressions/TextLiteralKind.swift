@@ -35,8 +35,7 @@ enum TextLiteralKind: CaseIterable {
         case .string:
             return .string(text)
         case .named("Character"):
-            return text.count == 1
-                ? Value(boxing: Character(text), as: TypeRef(nativeType: "Character")) : nil
+            return text.count == 1 ? Character(text).value : nil
         case .named("Unicode.Scalar"):
             return text.unicodeScalars.count == 1
                 ? Value(

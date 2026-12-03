@@ -20,6 +20,11 @@ public struct Value: Sendable {
         case int(Int)
         case double(Double)
         case string(String)
+        /// One of a String's letters, as Swift's `Character` is.
+        case character(Character)
+        /// A part of a String, as Swift's `Substring` is: the String it is part of and where. Held
+        /// apart, since inline it would make every value twice the size.
+        indirect case substring(Substring)
         case list([Value])
         /// A tuple: elements in order, each labeled or not: `(name: "x", 2)`.
         case tuple(Value.Tuple)

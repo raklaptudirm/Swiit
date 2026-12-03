@@ -19,7 +19,7 @@ extension Value: CustomReflectable {
         switch storage {
         case .nothing:
             return Mirror(self, children: [Mirror.Child](), displayStyle: .optional)
-        case .bool, .int, .double, .string, .function:
+        case .bool, .int, .double, .string, .character, .substring, .function:
             return Mirror(self, children: [Mirror.Child]())
         case .list(let items):
             return Mirror(self, unlabeledChildren: items, displayStyle: .collection)

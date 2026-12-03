@@ -26,7 +26,7 @@ internal enum StandardLibraryBridge {
     ]
     internal static let functions: [ImplementedSymbol] = [member804, member805, member806, member807, member808, member809]
     private static let member0: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a string containing the given character.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "c", type: .named(.init(nativeType: "Character")))], returns: .string, throwing: .no, isAsync: false, generics: [])) { arguments in
-let result = String(try arguments[0].unboxing(Character.self))
+let result = String(try Character(arguments[0]))
                 return result.value
 }
 
@@ -48,7 +48,7 @@ let receiver: String = try String(selfValue)
     private static let member3: ImplementedSymbol = ImplementedSymbol.property("lazy", summary: "A sequence containing the same elements as this sequence, but on which some operations, such as `map` and `filter`, are implemented lazily.", type: .list(.named(.init(nativeType: "Character"))), get: { selfValue in
 let receiver: String = try String(selfValue)
                 let result = receiver.lazy
-                return Value(list: Array(result).map { Value(boxing: $0, as: .init(nativeType: "Character")) })
+                return Value(list: Array(result).map { $0.value })
 })
 
     private static let member4: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeFirst", summary: "Removes the specified number of elements from the beginning of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
@@ -96,13 +96,13 @@ let taken = selfValue
     private static let member8: ImplementedSymbol = ImplementedSymbol.method("reversed", summary: "Returns a view presenting the elements of the collection in reverse order.", signature: Symbol.Signature(parameters: [], returns: .list(.named(.init(nativeType: "Character"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
                 let result = receiver.reversed()
-                return Value(list: Array(result).map { Value(boxing: $0, as: .init(nativeType: "Character")) })
+                return Value(list: Array(result).map { $0.value })
 }
 
     private static let member9: ImplementedSymbol = ImplementedSymbol.method("enumerated", summary: "Returns a sequence of pairs (*n*, *x*), where *n* represents a consecutive integer starting at zero and *x* represents an element of the sequence.", signature: Symbol.Signature(parameters: [], returns: .list(.tuple([.init(label: "offset", type: .int), .init(label: "element", type: .named(.init(nativeType: "Character")))])), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
                 let result = receiver.enumerated()
-                return Value(list: Array(result).map { Value.Bridging.tuple($0) { t in [("offset", t.0.value), ("element", Value(boxing: t.1, as: .init(nativeType: "Character")))] } })
+                return Value(list: Array(result).map { Value.Bridging.tuple($0) { t in [("offset", t.0.value), ("element", t.1.value)] } })
 }
 
     private static let member10: ImplementedSymbol = ImplementedSymbol.property("underestimatedCount", summary: "A value less than or equal to the number of elements in the collection.", type: .int, get: { selfValue in
@@ -217,7 +217,7 @@ let receiver: String = try String(selfValue)
                 let _0 = try arguments[0].unboxing(String.Index.self)
                 try Value.Bridging.require(!(_0 < receiver.startIndex || _0 >= receiver.endIndex), "String index is out of bounds")
                 let result = receiver[_0]
-                return Value(boxing: result, as: .init(nativeType: "Character"))
+                return result.value
 }
 
     private static let member27: ImplementedSymbol = ImplementedSymbol.property("isContiguousUTF8", summary: "Returns whether this string's storage contains validly-encoded UTF-8 contents in contiguous memory.", type: .bool, get: { selfValue in
@@ -262,7 +262,7 @@ let receiver: String = try String(selfValue)
 }
 
     private static let member33: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a string representing the given character repeated the specified number of times.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "repeating", name: "repeatedValue", type: .named(.init(nativeType: "Character"))), Symbol.Parameter(label: "count", name: "count", type: .int)], returns: .string, throwing: .no, isAsync: false, generics: [])) { arguments in
-let repeating = try arguments[0].unboxing(Character.self)
+let repeating = try Character(arguments[0])
                 let count = try Int(arguments[1])
                 try Value.Bridging.require(!(count < 0), "a count can't be negative: \(count)")
                 let result = String(repeating: repeating, count: count)
@@ -270,7 +270,7 @@ let repeating = try arguments[0].unboxing(Character.self)
 }
 
     private static let member34: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a new string containing the characters in the given sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "characters", type: .named(.sequence, [.named(.init(nativeType: "Character"))]))], returns: .string, throwing: .no, isAsync: false, generics: [])) { arguments in
-let result = String(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) })
+let result = String(try Value.Bridging.sequence(arguments[0]).map { try Character($0) })
                 return result.value
 }
 
@@ -288,7 +288,7 @@ let taken = selfValue
                 selfValue = .nothing
                 var receiver: String = try String(consume taken)
                 defer { selfValue = receiver.value }
-                receiver.append(try arguments[0].unboxing(Character.self))
+                receiver.append(try Character(arguments[0]))
                 return .nothing
 }
 
@@ -306,7 +306,7 @@ let taken = selfValue
                 selfValue = .nothing
                 var receiver: String = try String(consume taken)
                 defer { selfValue = receiver.value }
-                receiver.append(contentsOf: try arguments[0].unboxing(Substring.self))
+                receiver.append(contentsOf: try Substring(arguments[0]))
                 return .nothing
 }
 
@@ -315,7 +315,7 @@ let taken = selfValue
                 selfValue = .nothing
                 var receiver: String = try String(consume taken)
                 defer { selfValue = receiver.value }
-                receiver.append(contentsOf: try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) })
+                receiver.append(contentsOf: try Value.Bridging.sequence(arguments[0]).map { try Character($0) })
                 return .nothing
 }
 
@@ -324,7 +324,7 @@ let taken = selfValue
                 selfValue = .nothing
                 var receiver: String = try String(consume taken)
                 defer { selfValue = receiver.value }
-                let _0 = try arguments[0].unboxing(Character.self)
+                let _0 = try Character(arguments[0])
                 let at = try arguments[1].unboxing(String.Index.self)
                 try Value.Bridging.require(!(at < receiver.startIndex || at > receiver.endIndex), "index out of range")
                 receiver.insert(_0, at: at)
@@ -339,7 +339,7 @@ let taken = selfValue
                 let at = try arguments[0].unboxing(String.Index.self)
                 try Value.Bridging.require(!(at < receiver.startIndex || at >= receiver.endIndex), "index out of range")
                 let result = receiver.remove(at: at)
-                return Value(boxing: result, as: .init(nativeType: "Character"))
+                return result.value
 }
 
     private static let member42: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeSubrange", summary: "Removes the characters in the given range.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "bounds", type: .named(.init(nativeType: "Range"), [.named(.init(nativeType: "String.Index"))]))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
@@ -366,7 +366,7 @@ let receiver: String = try String(selfValue)
 }
 
     private static let member45: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a new string from the given substring.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "substring", type: .named(.init(nativeType: "Substring")))], returns: .string, throwing: .no, isAsync: false, generics: [])) { arguments in
-let result = String(try arguments[0].unboxing(Substring.self))
+let result = String(try Substring(arguments[0]))
                 return result.value
 }
 
@@ -375,7 +375,7 @@ let receiver: String = try String(selfValue)
                 let _0 = try Value.Bridging.range(arguments[0]) { try $0.unboxing(String.Index.self) }
                 try Value.Bridging.require(!(_0.lowerBound < receiver.startIndex || _0.upperBound > receiver.endIndex), "String index is out of bounds")
                 let result = receiver[_0]
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member47: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a string representing the given value.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "describing", name: "instance", type: .parameter("Subject"))], returns: .string, throwing: .no, isAsync: false, generics: [Symbol.GenericParameter(name: "Subject")])) { arguments in
@@ -393,7 +393,7 @@ let receiver: String = try String(selfValue)
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a length can't be negative: \(_0)")
                 let result = receiver.dropLast(_0)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member50: ImplementedSymbol = ImplementedSymbol.method("suffix", summary: "Returns a subsequence, up to the given maximum length, containing the final elements of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "maxLength", type: .int)], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
@@ -401,13 +401,13 @@ let receiver: String = try String(selfValue)
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a length can't be negative: \(_0)")
                 let result = receiver.suffix(_0)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member51: ImplementedSymbol = ImplementedSymbol.method("map", summary: "Returns an array containing the results of mapping the given closure over the sequence's elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "transform", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .parameter("T"), isThrowing: true, isAsync: false))], returns: .list(.parameter("T")), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "T")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result: [Value] = try receiver.map(({ () -> (Character) throws -> Value in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Value in try call(Value(boxing: a0, as: .init(nativeType: "Character"))) } })())
+                let result: [Value] = try receiver.map(({ () -> (Character) throws -> Value in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Value in try call(a0.value) } })())
                 return Value(list: result)
 }
 
@@ -416,14 +416,14 @@ let receiver: String = try String(selfValue)
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a length can't be negative: \(_0)")
                 let result = receiver.dropFirst(_0)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member53: ImplementedSymbol = ImplementedSymbol.method("drop", summary: "Returns a subsequence by skipping elements while `predicate` returns `true` and returning the remaining elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "while", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .named(.init(nativeType: "Substring")), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.drop(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                let result = try receiver.drop(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
+                return result.value
 }
 
     private static let member54: ImplementedSymbol = ImplementedSymbol.method("prefix", summary: "Returns a subsequence, up to the specified maximum length, containing the initial elements of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "maxLength", type: .int)], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
@@ -431,14 +431,14 @@ let receiver: String = try String(selfValue)
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a length can't be negative: \(_0)")
                 let result = receiver.prefix(_0)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member55: ImplementedSymbol = ImplementedSymbol.method("prefix", summary: "Returns a subsequence containing the initial elements until `predicate` returns `false` and skipping the remaining elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "while", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .named(.init(nativeType: "Substring")), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.prefix(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                let result = try receiver.prefix(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
+                return result.value
 }
 
     private static let member56: ImplementedSymbol = ImplementedSymbol.method("prefix", summary: "Returns a subsequence from the start of the collection up to, but not including, the specified position.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "upTo", name: "end", type: .named(.init(nativeType: "String.Index")))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
@@ -446,7 +446,7 @@ let receiver: String = try String(selfValue)
                 let upTo = try arguments[0].unboxing(String.Index.self)
                 try Value.Bridging.require(!(upTo < receiver.startIndex || upTo > receiver.endIndex), "index out of range")
                 let result = receiver.prefix(upTo: upTo)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member57: ImplementedSymbol = ImplementedSymbol.method("suffix", summary: "Returns a subsequence from the specified position to the end of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "from", name: "start", type: .named(.init(nativeType: "String.Index")))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
@@ -454,7 +454,7 @@ let receiver: String = try String(selfValue)
                 let from = try arguments[0].unboxing(String.Index.self)
                 try Value.Bridging.require(!(from < receiver.startIndex || from > receiver.endIndex), "index out of range")
                 let result = receiver.suffix(from: from)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member58: ImplementedSymbol = ImplementedSymbol.method("prefix", summary: "Returns a subsequence from the start of the collection through the specified position.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "through", name: "position", type: .named(.init(nativeType: "String.Index")))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
@@ -462,7 +462,7 @@ let receiver: String = try String(selfValue)
                 let through = try arguments[0].unboxing(String.Index.self)
                 try Value.Bridging.require(!(through < receiver.startIndex || through >= receiver.endIndex), "index out of range")
                 let result = receiver.prefix(through: through)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member59: ImplementedSymbol = ImplementedSymbol.method("split", summary: "Returns the longest possible subsequences of the collection, in order, that don't contain elements satisfying the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "maxSplits", name: "maxSplits", type: .int, arity: .defaulted(.computed)), Symbol.Parameter(label: "omittingEmptySubsequences", name: "omittingEmptySubsequences", type: .bool, arity: .defaulted(.value(true))), Symbol.Parameter(label: "whereSeparator", name: "isSeparator", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .list(.named(.init(nativeType: "Substring"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
@@ -470,65 +470,65 @@ let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
                 let maxSplits = (arguments[0] == .nothing ? Int.max : try Int(arguments[0]))
                 let omittingEmptySubsequences = try Bool(arguments[1])
-                let whereSeparator = ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[2], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })()
+                let whereSeparator = ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[2], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })()
                 try Value.Bridging.require(!(maxSplits < 0), "maxSplits can't be negative: \(maxSplits)")
                 let result: [Substring] = try receiver.split(maxSplits: maxSplits, omittingEmptySubsequences: omittingEmptySubsequences, whereSeparator: whereSeparator)
-                return Value(list: result.map { Value(boxing: $0, as: .init(nativeType: "Substring")) })
+                return Value(list: result.map { $0.value })
 }
 
     private static let member60: ImplementedSymbol = ImplementedSymbol.method("split", summary: "Returns the longest possible subsequences of the collection, in order, around elements equal to the given element.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "separator", name: "separator", type: .named(.init(nativeType: "Character"))), Symbol.Parameter(label: "maxSplits", name: "maxSplits", type: .int, arity: .defaulted(.computed)), Symbol.Parameter(label: "omittingEmptySubsequences", name: "omittingEmptySubsequences", type: .bool, arity: .defaulted(.value(true)))], returns: .list(.named(.init(nativeType: "Substring"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
-                let separator = try arguments[0].unboxing(Character.self)
+                let separator = try Character(arguments[0])
                 let maxSplits = (arguments[1] == .nothing ? Int.max : try Int(arguments[1]))
                 let omittingEmptySubsequences = try Bool(arguments[2])
                 try Value.Bridging.require(!(maxSplits < 0), "maxSplits can't be negative: \(maxSplits)")
                 let result: [Substring] = receiver.split(separator: separator, maxSplits: maxSplits, omittingEmptySubsequences: omittingEmptySubsequences)
-                return Value(list: result.map { Value(boxing: $0, as: .init(nativeType: "Substring")) })
+                return Value(list: result.map { $0.value })
 }
 
     private static let member61: ImplementedSymbol = ImplementedSymbol.property("last", summary: "The last element of the collection.", type: .optional(.named(.init(nativeType: "Character"))), get: { selfValue in
 let receiver: String = try String(selfValue)
                 let result = receiver.last
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                return (result.map { $0.value } ?? .nothing)
 })
 
     private static let member62: ImplementedSymbol = ImplementedSymbol.method("firstIndex", summary: "Returns the first index where the specified value appears in the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "of", name: "element", type: .named(.init(nativeType: "Character")))], returns: .optional(.named(.init(nativeType: "String.Index"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
-                let result = receiver.firstIndex(of: try arguments[0].unboxing(Character.self))
+                let result = receiver.firstIndex(of: try Character(arguments[0]))
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "String.Index")) } ?? .nothing)
 }
 
     private static let member63: ImplementedSymbol = ImplementedSymbol.method("firstIndex", summary: "Returns the first index in which an element of the collection satisfies the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "String.Index"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.firstIndex(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+                let result = try receiver.firstIndex(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "String.Index")) } ?? .nothing)
 }
 
     private static let member64: ImplementedSymbol = ImplementedSymbol.method("last", summary: "Returns the last element of the sequence that satisfies the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.last(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                let result = try receiver.last(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member65: ImplementedSymbol = ImplementedSymbol.method("lastIndex", summary: "Returns the index of the last element in the collection that matches the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "String.Index"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.lastIndex(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+                let result = try receiver.lastIndex(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "String.Index")) } ?? .nothing)
 }
 
     private static let member66: ImplementedSymbol = ImplementedSymbol.method("lastIndex", summary: "Returns the last index where the specified value appears in the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "of", name: "element", type: .named(.init(nativeType: "Character")))], returns: .optional(.named(.init(nativeType: "String.Index"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
-                let result = receiver.lastIndex(of: try arguments[0].unboxing(Character.self))
+                let result = receiver.lastIndex(of: try Character(arguments[0]))
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "String.Index")) } ?? .nothing)
 }
 
     private static let member67: ImplementedSymbol = ImplementedSymbol.method("shuffled", summary: "Returns the elements of the sequence, shuffled.", signature: Symbol.Signature(parameters: [], returns: .list(.named(.init(nativeType: "Character"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
                 let result: [Character] = receiver.shuffled()
-                return Value(list: result.map { Value(boxing: $0, as: .init(nativeType: "Character")) })
+                return Value(list: result.map { $0.value })
 }
 
     private static let member68: ImplementedSymbol = ImplementedSymbol.method("subscript", summary: "Accesses the contiguous subrange of the collection's elements specified by a range expression.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "r", type: .named(.init(nativeType: "ClosedRange"), [.named(.init(nativeType: "String.Index"))]))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
@@ -536,7 +536,7 @@ let receiver: String = try String(selfValue)
                 let _0 = try Value.Bridging.closedRange(arguments[0]) { try $0.unboxing(String.Index.self) }
                 try Value.Bridging.require(!(_0.lowerBound < receiver.startIndex || _0.upperBound >= receiver.endIndex), "String index is out of bounds")
                 let result = receiver[_0]
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member69: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeFirst", summary: "Removes and returns the first element of the collection.", attributes: [Symbol.Attribute(name: "discardableResult")], signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "Character")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
@@ -546,7 +546,7 @@ let taken = selfValue
                 defer { selfValue = receiver.value }
                 try Value.Bridging.require(!(receiver.isEmpty), "can't remove from an empty collection")
                 let result = receiver.removeFirst()
-                return Value(boxing: result, as: .init(nativeType: "Character"))
+                return result.value
 }
 
     private static let member70: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeSubrange", summary: "Removes the elements in the specified subrange from the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "bounds", type: .named(.init(nativeType: "ClosedRange"), [.named(.init(nativeType: "String.Index"))]))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
@@ -566,7 +566,7 @@ let taken = selfValue
                 var receiver: String = try String(consume taken)
                 defer { selfValue = receiver.value }
                 let result = receiver.popLast()
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member72: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeLast", summary: "Removes and returns the last element of the collection.", attributes: [Symbol.Attribute(name: "discardableResult")], signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "Character")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
@@ -576,13 +576,13 @@ let taken = selfValue
                 defer { selfValue = receiver.value }
                 try Value.Bridging.require(!(receiver.isEmpty), "can't remove from an empty collection")
                 let result = receiver.removeLast()
-                return Value(boxing: result, as: .init(nativeType: "Character"))
+                return result.value
 }
 
     private static let member73: ImplementedSymbol = ImplementedSymbol.method("filter", summary: "Returns a new collection of the same type containing, in order, the elements of the original collection that satisfy the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "isIncluded", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .string, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.filter(({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+                let result = try receiver.filter(({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return result.value
 }
 
@@ -592,120 +592,120 @@ let taken = selfValue
                 selfValue = .nothing
                 var receiver: String = try String(consume taken)
                 defer { selfValue = receiver.value }
-                try receiver.removeAll(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+                try receiver.removeAll(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return .nothing
 }
 
     private static let member75: ImplementedSymbol = ImplementedSymbol.method("forEach", summary: "Calls the given closure on each element in the sequence in the same order as a `for`-`in` loop.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "body", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .void, isThrowing: true, isAsync: false))], returns: .void, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                try receiver.forEach(({ () -> (Character) throws -> Void in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Void in _ = try call(Value(boxing: a0, as: .init(nativeType: "Character"))) } })())
+                try receiver.forEach(({ () -> (Character) throws -> Void in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Void in _ = try call(a0.value) } })())
                 return .nothing
 }
 
     private static let member76: ImplementedSymbol = ImplementedSymbol.method("first", summary: "Returns the first element of the sequence that satisfies the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.first(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                let result = try receiver.first(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member77: ImplementedSymbol = ImplementedSymbol.method("min", summary: "Returns the minimum element in the sequence, using the given predicate as the comparison between elements.", attributes: [Symbol.Attribute(name: "warn_unqualified_access")], signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "Character")), .named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.min(by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")), Value(boxing: a1, as: .init(nativeType: "Character")))) } })())
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                let result = try receiver.min(by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(a0.value, a1.value)) } })())
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member78: ImplementedSymbol = ImplementedSymbol.method("max", summary: "Returns the maximum element in the sequence, using the given predicate as the comparison between elements.", attributes: [Symbol.Attribute(name: "warn_unqualified_access")], signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "Character")), .named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.max(by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")), Value(boxing: a1, as: .init(nativeType: "Character")))) } })())
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                let result = try receiver.max(by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(a0.value, a1.value)) } })())
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member79: ImplementedSymbol = ImplementedSymbol.method("min", summary: "Returns the minimum element in the sequence.", attributes: [Symbol.Attribute(name: "warn_unqualified_access")], signature: Symbol.Signature(parameters: [], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
                 let result = receiver.min()
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member80: ImplementedSymbol = ImplementedSymbol.method("max", summary: "Returns the maximum element in the sequence.", attributes: [Symbol.Attribute(name: "warn_unqualified_access")], signature: Symbol.Signature(parameters: [], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
                 let result = receiver.max()
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member81: ImplementedSymbol = ImplementedSymbol.method("starts", summary: "Returns a Boolean value indicating whether the initial elements of the sequence are equivalent to the elements in another sequence, using the given predicate as the equivalence test.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "with", name: "possiblePrefix", type: .named(.sequence, [.parameter("PossiblePrefix.Element")])), Symbol.Parameter(label: "by", name: "areEquivalent", type: .function(parameters: [.named(.init(nativeType: "Character")), .parameter("PossiblePrefix.Element")], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "PossiblePrefix.Element")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.starts(with: try Value.Bridging.sequence(arguments[0]), by: ({ () -> (Character, Value) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Character, a1: Value) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")), a1)) } })())
+                let result = try receiver.starts(with: try Value.Bridging.sequence(arguments[0]), by: ({ () -> (Character, Value) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Character, a1: Value) throws -> Bool in try Bool(try call(a0.value, a1)) } })())
                 return result.value
 }
 
     private static let member82: ImplementedSymbol = ImplementedSymbol.method("starts", summary: "Returns a Boolean value indicating whether the initial elements of the sequence are the same as the elements in another sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "with", name: "possiblePrefix", type: .named(.sequence, [.named(.init(nativeType: "Character"))]))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
-                let result = receiver.starts(with: try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) })
+                let result = receiver.starts(with: try Value.Bridging.sequence(arguments[0]).map { try Character($0) })
                 return result.value
 }
 
     private static let member83: ImplementedSymbol = ImplementedSymbol.method("elementsEqual", summary: "Returns a Boolean value indicating whether this sequence and another sequence contain equivalent elements in the same order, using the given predicate as the equivalence test.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.sequence, [.parameter("OtherSequence.Element")])), Symbol.Parameter(label: "by", name: "areEquivalent", type: .function(parameters: [.named(.init(nativeType: "Character")), .parameter("OtherSequence.Element")], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "OtherSequence.Element")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.elementsEqual(try Value.Bridging.sequence(arguments[0]), by: ({ () -> (Character, Value) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Character, a1: Value) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")), a1)) } })())
+                let result = try receiver.elementsEqual(try Value.Bridging.sequence(arguments[0]), by: ({ () -> (Character, Value) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Character, a1: Value) throws -> Bool in try Bool(try call(a0.value, a1)) } })())
                 return result.value
 }
 
     private static let member84: ImplementedSymbol = ImplementedSymbol.method("elementsEqual", summary: "Returns a Boolean value indicating whether this sequence and another sequence contain the same elements in the same order.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.sequence, [.named(.init(nativeType: "Character"))]))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
-                let result = receiver.elementsEqual(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) })
+                let result = receiver.elementsEqual(try Value.Bridging.sequence(arguments[0]).map { try Character($0) })
                 return result.value
 }
 
     private static let member85: ImplementedSymbol = ImplementedSymbol.method("lexicographicallyPrecedes", summary: "Returns a Boolean value indicating whether the sequence precedes another sequence in a lexicographical (dictionary) ordering, using the given predicate to compare elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.sequence, [.named(.init(nativeType: "Character"))])), Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "Character")), .named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.lexicographicallyPrecedes(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) }, by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")), Value(boxing: a1, as: .init(nativeType: "Character")))) } })())
+                let result = try receiver.lexicographicallyPrecedes(try Value.Bridging.sequence(arguments[0]).map { try Character($0) }, by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(a0.value, a1.value)) } })())
                 return result.value
 }
 
     private static let member86: ImplementedSymbol = ImplementedSymbol.method("lexicographicallyPrecedes", summary: "Returns a Boolean value indicating whether the sequence precedes another sequence in a lexicographical (dictionary) ordering, using the less-than operator (`<`) to compare elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.sequence, [.named(.init(nativeType: "Character"))]))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
-                let result = receiver.lexicographicallyPrecedes(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) })
+                let result = receiver.lexicographicallyPrecedes(try Value.Bridging.sequence(arguments[0]).map { try Character($0) })
                 return result.value
 }
 
     private static let member87: ImplementedSymbol = ImplementedSymbol.method("contains", summary: "Returns a Boolean value indicating whether the sequence contains an element that satisfies the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.contains(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+                let result = try receiver.contains(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return result.value
 }
 
     private static let member88: ImplementedSymbol = ImplementedSymbol.method("allSatisfy", summary: "Returns a Boolean value indicating whether every element of a sequence satisfies a given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.allSatisfy(({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+                let result = try receiver.allSatisfy(({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return result.value
 }
 
     private static let member89: ImplementedSymbol = ImplementedSymbol.method("contains", summary: "Returns a Boolean value indicating whether the sequence contains the given element.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "element", type: .named(.init(nativeType: "Character")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
-                let result = receiver.contains(try arguments[0].unboxing(Character.self))
+                let result = receiver.contains(try Character(arguments[0]))
                 return result.value
 }
 
     private static let member90: ImplementedSymbol = ImplementedSymbol.method("count", summary: "Returns the number of elements in the sequence that satisfy the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .int, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.count(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+                let result = try receiver.count(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return result.value
 }
 
     private static let member91: ImplementedSymbol = ImplementedSymbol.method("reduce", summary: "Returns the result of combining the elements of the sequence using the given closure.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "initialResult", type: .parameter("Result")), Symbol.Parameter(label: nil, name: "nextPartialResult", type: .function(parameters: [.parameter("Result"), .named(.init(nativeType: "Character"))], returns: .parameter("Result"), isThrowing: true, isAsync: false))], returns: .parameter("Result"), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "Result")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.reduce(arguments[0], ({ () -> (Value, Character) throws -> Value in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Value, a1: Character) throws -> Value in try call(a0, Value(boxing: a1, as: .init(nativeType: "Character"))) } })())
+                let result = try receiver.reduce(arguments[0], ({ () -> (Value, Character) throws -> Value in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Value, a1: Character) throws -> Value in try call(a0, a1.value) } })())
                 return result
 }
 
@@ -713,7 +713,7 @@ let receiver: String = try String(selfValue)
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
                 let result = try receiver.reduce(into: arguments[0], { (a0: inout Value, a1: Character) throws -> Void in
-let outcome = try Value.Bridging.changing(arguments[1], in: interpreter, with: [a0, Value(boxing: a1, as: .init(nativeType: "Character"))], at: [0])
+let outcome = try Value.Bridging.changing(arguments[1], in: interpreter, with: [a0, a1.value], at: [0])
 a0 = outcome.changed[0]
 })
                 return result
@@ -722,40 +722,40 @@ a0 = outcome.changed[0]
     private static let member93: ImplementedSymbol = ImplementedSymbol.method("flatMap", summary: "Returns an array containing the concatenated results of calling the given transformation with each element of this sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "transform", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .named(.sequence, [.parameter("SegmentOfResult.Element")]), isThrowing: true, isAsync: false))], returns: .list(.parameter("SegmentOfResult.Element")), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "SegmentOfResult.Element")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result: [Value] = try receiver.flatMap(({ () -> (Character) throws -> [Value] in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> [Value] in try Value.Bridging.sequence(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+                let result: [Value] = try receiver.flatMap(({ () -> (Character) throws -> [Value] in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> [Value] in try Value.Bridging.sequence(try call(a0.value)) } })())
                 return Value(list: result)
 }
 
     private static let member94: ImplementedSymbol = ImplementedSymbol.method("compactMap", summary: "Returns an array containing the non-`nil` results of calling the given transformation with each element of this sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "transform", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .optional(.parameter("ElementOfResult")), isThrowing: true, isAsync: false))], returns: .list(.parameter("ElementOfResult")), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "ElementOfResult")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result: [Value] = try receiver.compactMap(({ () -> (Character) throws -> Value? in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Value? in Value.Bridging.optional(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) { $0 } } })())
+                let result: [Value] = try receiver.compactMap(({ () -> (Character) throws -> Value? in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Value? in Value.Bridging.optional(try call(a0.value)) { $0 } } })())
                 return Value(list: result)
 }
 
     private static let member95: ImplementedSymbol = ImplementedSymbol.method("sorted", summary: "Returns the elements of the sequence, sorted.", signature: Symbol.Signature(parameters: [], returns: .list(.named(.init(nativeType: "Character"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
                 let result: [Character] = receiver.sorted()
-                return Value(list: result.map { Value(boxing: $0, as: .init(nativeType: "Character")) })
+                return Value(list: result.map { $0.value })
 }
 
     private static let member96: ImplementedSymbol = ImplementedSymbol.method("sorted", summary: "Returns the elements of the sequence, sorted using the given predicate as the comparison between elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "Character")), .named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .list(.named(.init(nativeType: "Character"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result: [Character] = try receiver.sorted(by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")), Value(boxing: a1, as: .init(nativeType: "Character")))) } })())
-                return Value(list: result.map { Value(boxing: $0, as: .init(nativeType: "Character")) })
+                let result: [Character] = try receiver.sorted(by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(a0.value, a1.value)) } })())
+                return Value(list: result.map { $0.value })
 }
 
     private static let member97: ImplementedSymbol = ImplementedSymbol.method("randomElement", summary: "Returns a random element of the collection.", signature: Symbol.Signature(parameters: [], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
                 let result = receiver.randomElement()
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member98: ImplementedSymbol = ImplementedSymbol.property("first", summary: "The first element of the collection.", type: .optional(.named(.init(nativeType: "Character"))), get: { selfValue in
 let receiver: String = try String(selfValue)
                 let result = receiver.first
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                return (result.map { $0.value } ?? .nothing)
 })
 
     private static let member99: ImplementedSymbol = ImplementedSymbol.method("contains", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .string)], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
@@ -766,15 +766,15 @@ let receiver: String = try String(selfValue)
 
     private static let member100: ImplementedSymbol = ImplementedSymbol.method("contains", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.init(nativeType: "Substring")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
-                let result = receiver.contains(try arguments[0].unboxing(Substring.self))
+                let result = receiver.contains(try Substring(arguments[0]))
                 return result.value
 }
 
     private static let member101: ImplementedSymbol = ImplementedSymbol.method("trimmingPrefix", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "while", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .named(.init(nativeType: "Substring")), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: String = try String(selfValue)
-                let result = try receiver.trimmingPrefix(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                let result = try receiver.trimmingPrefix(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
+                return result.value
 }
 
     private static let member102: ImplementedSymbol = ImplementedSymbol.mutatingMethod("trimPrefix", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "while", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .void, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
@@ -783,14 +783,14 @@ let taken = selfValue
                 selfValue = .nothing
                 var receiver: String = try String(consume taken)
                 defer { selfValue = receiver.value }
-                try receiver.trimPrefix(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+                try receiver.trimPrefix(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return .nothing
 }
 
     private static let member103: ImplementedSymbol = ImplementedSymbol.method("trimmingPrefix", summary: "Returns a new collection of the same type by removing `prefix` from the start of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "prefix", type: .named(.sequence, [.named(.init(nativeType: "Character"))]))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
-                let result = receiver.trimmingPrefix(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) })
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                let result = receiver.trimmingPrefix(try Value.Bridging.sequence(arguments[0]).map { try Character($0) })
+                return result.value
 }
 
     private static let member104: ImplementedSymbol = ImplementedSymbol.mutatingMethod("trimPrefix", summary: "Removes `prefix` from the start of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "prefix", type: .named(.sequence, [.named(.init(nativeType: "Character"))]))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
@@ -798,7 +798,7 @@ let taken = selfValue
                 selfValue = .nothing
                 var receiver: String = try String(consume taken)
                 defer { selfValue = receiver.value }
-                receiver.trimPrefix(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) })
+                receiver.trimPrefix(try Value.Bridging.sequence(arguments[0]).map { try Character($0) })
                 return .nothing
 }
 
@@ -840,7 +840,7 @@ let receiver: String.Index = try selfValue.unboxing(String.Index.self)
     }()
 
     private static let member111: ImplementedSymbol = ImplementedSymbol.property("isContiguousUTF8", summary: "Returns whether this string's storage contains validly-encoded UTF-8 contents in contiguous memory.", type: .bool, get: { selfValue in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.isContiguousUTF8
                 return result.value
 })
@@ -848,23 +848,23 @@ let receiver: Substring = try selfValue.unboxing(Substring.self)
     private static let member112: ImplementedSymbol = ImplementedSymbol.mutatingMethod("makeContiguousUTF8", summary: "If this string is not contiguous, make it so. If this mutates the substring, it will invalidate any pre-existing indices.", signature: Symbol.Signature(parameters: [], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
                 receiver.makeContiguousUTF8()
                 return .nothing
 }
 
     private static let member113: ImplementedSymbol = ImplementedSymbol.property("lazy", summary: "A sequence containing the same elements as this sequence, but on which some operations, such as `map` and `filter`, are implemented lazily.", type: .list(.named(.init(nativeType: "Character"))), get: { selfValue in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.lazy
-                return Value(list: Array(result).map { Value(boxing: $0, as: .init(nativeType: "Character")) })
+                return Value(list: Array(result).map { $0.value })
 })
 
     private static let member114: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeFirst", summary: "Removes the specified number of elements from the beginning of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0 || _0 > receiver.count), "can't remove \(_0) elements")
                 receiver.removeFirst(_0)
@@ -874,8 +874,8 @@ let taken = selfValue
     private static let member115: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeAll", summary: "Removes all elements from the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "keepingCapacity", name: "keepCapacity", type: .bool, arity: .defaulted(.value(false)))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
                 receiver.removeAll(keepingCapacity: try Bool(arguments[0]))
                 return .nothing
 }
@@ -883,8 +883,8 @@ let taken = selfValue
     private static let member116: ImplementedSymbol = ImplementedSymbol.mutatingMethod("reserveCapacity", summary: "Prepares the collection to store the specified number of elements, when doing so is appropriate for the underlying type.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "n", type: .int)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a capacity can't be negative: \(_0)")
                 receiver.reserveCapacity(_0)
@@ -894,8 +894,8 @@ let taken = selfValue
     private static let member117: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeLast", summary: "Removes the specified number of elements from the end of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0 || _0 > receiver.count), "can't remove \(_0) elements")
                 receiver.removeLast(_0)
@@ -903,60 +903,60 @@ let taken = selfValue
 }
 
     private static let member118: ImplementedSymbol = ImplementedSymbol.method("reversed", summary: "Returns a view presenting the elements of the collection in reverse order.", signature: Symbol.Signature(parameters: [], returns: .list(.named(.init(nativeType: "Character"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.reversed()
-                return Value(list: Array(result).map { Value(boxing: $0, as: .init(nativeType: "Character")) })
+                return Value(list: Array(result).map { $0.value })
 }
 
     private static let member119: ImplementedSymbol = ImplementedSymbol.method("enumerated", summary: "Returns a sequence of pairs (*n*, *x*), where *n* represents a consecutive integer starting at zero and *x* represents an element of the sequence.", signature: Symbol.Signature(parameters: [], returns: .list(.tuple([.init(label: "offset", type: .int), .init(label: "element", type: .named(.init(nativeType: "Character")))])), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.enumerated()
-                return Value(list: Array(result).map { Value.Bridging.tuple($0) { t in [("offset", t.0.value), ("element", Value(boxing: t.1, as: .init(nativeType: "Character")))] } })
+                return Value(list: Array(result).map { Value.Bridging.tuple($0) { t in [("offset", t.0.value), ("element", t.1.value)] } })
 }
 
     private static let member120: ImplementedSymbol = ImplementedSymbol.property("isEmpty", summary: "A Boolean value indicating whether the collection is empty.", type: .bool, get: { selfValue in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.isEmpty
                 return result.value
 })
 
     private static let member121: ImplementedSymbol = ImplementedSymbol.property("underestimatedCount", summary: "A value less than or equal to the number of elements in the collection.", type: .int, get: { selfValue in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.underestimatedCount
                 return result.value
 })
 
     private static let member122: ImplementedSymbol = ImplementedSymbol.property("count", summary: "The number of elements in the collection.", type: .int, get: { selfValue in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.count
                 return result.value
 })
 
     private static let member123: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates an empty substring.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = Substring()
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member124: ImplementedSymbol = ImplementedSymbol.property("base", summary: "Returns the underlying string from which this substring was derived.", type: .string, get: { selfValue in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.base
                 return result.value
 })
 
     private static let member125: ImplementedSymbol = ImplementedSymbol.property("startIndex", summary: "The position of the first element in a nonempty collection.", type: .named(.init(nativeType: "String.Index")), get: { selfValue in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.startIndex
                 return Value(boxing: result, as: .init(nativeType: "String.Index"))
 })
 
     private static let member126: ImplementedSymbol = ImplementedSymbol.property("endIndex", summary: "The collection's \"past the end\" position---that is, the position one greater than the last valid subscript argument.", type: .named(.init(nativeType: "String.Index")), get: { selfValue in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.endIndex
                 return Value(boxing: result, as: .init(nativeType: "String.Index"))
 })
 
     private static let member127: ImplementedSymbol = ImplementedSymbol.method("index", summary: "Returns the position immediately after the given index.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "after", name: "i", type: .named(.init(nativeType: "String.Index")))], returns: .named(.init(nativeType: "String.Index")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let after = try arguments[0].unboxing(String.Index.self)
                 try Value.Bridging.require(!(after < receiver.startIndex || after >= receiver.endIndex), "index out of range")
                 let result = receiver.index(after: after)
@@ -964,7 +964,7 @@ let receiver: Substring = try selfValue.unboxing(Substring.self)
 }
 
     private static let member128: ImplementedSymbol = ImplementedSymbol.method("index", summary: "Returns the position immediately before the given index.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "before", name: "i", type: .named(.init(nativeType: "String.Index")))], returns: .named(.init(nativeType: "String.Index")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let before = try arguments[0].unboxing(String.Index.self)
                 try Value.Bridging.require(!(before <= receiver.startIndex || before > receiver.endIndex), "index out of range")
                 let result = receiver.index(before: before)
@@ -972,7 +972,7 @@ let receiver: Substring = try selfValue.unboxing(Substring.self)
 }
 
     private static let member129: ImplementedSymbol = ImplementedSymbol.method("index", summary: "Returns an index that is the specified distance from the given index.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "i", type: .named(.init(nativeType: "String.Index"))), Symbol.Parameter(label: "offsetBy", name: "distance", type: .int)], returns: .named(.init(nativeType: "String.Index")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let _0 = try arguments[0].unboxing(String.Index.self)
                 let offsetBy = try Int(arguments[1])
                 try Value.Bridging.require(!(_0 < receiver.startIndex || _0 > receiver.endIndex || (offsetBy >= 0 ? receiver.index(_0, offsetBy: offsetBy, limitedBy: receiver.endIndex) : receiver.index(_0, offsetBy: offsetBy, limitedBy: receiver.startIndex)) == nil), "index out of range")
@@ -981,7 +981,7 @@ let receiver: Substring = try selfValue.unboxing(Substring.self)
 }
 
     private static let member130: ImplementedSymbol = ImplementedSymbol.method("index", summary: "Returns an index that is the specified distance from the given index, unless that distance is beyond a given limiting index.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "i", type: .named(.init(nativeType: "String.Index"))), Symbol.Parameter(label: "offsetBy", name: "distance", type: .int), Symbol.Parameter(label: "limitedBy", name: "limit", type: .named(.init(nativeType: "String.Index")))], returns: .optional(.named(.init(nativeType: "String.Index"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let _0 = try arguments[0].unboxing(String.Index.self)
                 let offsetBy = try Int(arguments[1])
                 let limitedBy = try arguments[2].unboxing(String.Index.self)
@@ -991,7 +991,7 @@ let receiver: Substring = try selfValue.unboxing(Substring.self)
 }
 
     private static let member131: ImplementedSymbol = ImplementedSymbol.method("distance", summary: "Returns the distance between two indices.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "from", name: "start", type: .named(.init(nativeType: "String.Index"))), Symbol.Parameter(label: "to", name: "end", type: .named(.init(nativeType: "String.Index")))], returns: .int, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let from = try arguments[0].unboxing(String.Index.self)
                 let to = try arguments[1].unboxing(String.Index.self)
                 try Value.Bridging.require(!(from < receiver.startIndex || from > receiver.endIndex || to < receiver.startIndex || to > receiver.endIndex), "index out of range")
@@ -1000,287 +1000,287 @@ let receiver: Substring = try selfValue.unboxing(Substring.self)
 }
 
     private static let member132: ImplementedSymbol = ImplementedSymbol.method("subscript", summary: "Accesses the element at the specified position.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "i", type: .named(.init(nativeType: "String.Index")))], returns: .named(.init(nativeType: "Character")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let _0 = try arguments[0].unboxing(String.Index.self)
                 try Value.Bridging.require(!(_0 < receiver.startIndex || _0 >= receiver.endIndex), "String index is out of bounds")
                 let result = receiver[_0]
-                return Value(boxing: result, as: .init(nativeType: "Character"))
+                return result.value
 }
 
     private static let member133: ImplementedSymbol = ImplementedSymbol.mutatingMethod("replaceSubrange", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "subrange", type: .named(.init(nativeType: "Range"), [.named(.init(nativeType: "String.Index"))])), Symbol.Parameter(label: "with", name: "newElements", type: .named(.init(nativeType: "Substring")))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
                 let _0 = try Value.Bridging.range(arguments[0]) { try $0.unboxing(String.Index.self) }
-                let with = try arguments[1].unboxing(Substring.self)
+                let with = try Substring(arguments[1])
                 try Value.Bridging.require(!(_0.lowerBound < receiver.startIndex || _0.upperBound > receiver.endIndex), "range out of bounds")
                 receiver.replaceSubrange(_0, with: with)
                 return .nothing
 }
 
     private static let member134: ImplementedSymbol = ImplementedSymbol.property("hashValue", summary: "The hash value.", type: .int, get: { selfValue in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.hashValue
                 return result.value
 })
 
     private static let member135: ImplementedSymbol = ImplementedSymbol.property("description", summary: "A textual representation of this instance.", type: .string, get: { selfValue in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.description
                 return result.value
 })
 
     private static let member136: ImplementedSymbol = ImplementedSymbol.property("debugDescription", summary: "A textual representation of this instance, suitable for debugging.", type: .string, get: { selfValue in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.debugDescription
                 return result.value
 })
 
     private static let member137: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Instantiates an instance of the conforming type from a string representation.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "content", type: .string)], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = Substring(try String(arguments[0]))
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member138: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a new instance of a collection containing the elements of a sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "elements", type: .named(.sequence, [.named(.init(nativeType: "Character"))]))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { arguments in
-let result = Substring(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) })
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+let result = Substring(try Value.Bridging.sequence(arguments[0]).map { try Character($0) })
+                return result.value
 }
 
     private static let member139: ImplementedSymbol = ImplementedSymbol.mutatingMethod("append", summary: "Adds the elements of a sequence or collection to the end of this collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "contentsOf", name: "elements", type: .named(.sequence, [.named(.init(nativeType: "Character"))]))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
-                receiver.append(contentsOf: try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) })
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
+                receiver.append(contentsOf: try Value.Bridging.sequence(arguments[0]).map { try Character($0) })
                 return .nothing
 }
 
     private static let member140: ImplementedSymbol = ImplementedSymbol.method("lowercased", summary: "", signature: Symbol.Signature(parameters: [], returns: .string, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.lowercased()
                 return result.value
 }
 
     private static let member141: ImplementedSymbol = ImplementedSymbol.method("uppercased", summary: "", signature: Symbol.Signature(parameters: [], returns: .string, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.uppercased()
                 return result.value
 }
 
     private static let member142: ImplementedSymbol = ImplementedSymbol.method("filter", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "isIncluded", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .string, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.filter(({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.filter(({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return result.value
 }
 
     private static let member143: ImplementedSymbol = ImplementedSymbol.mutatingMethod("write", summary: "Appends the given string to the stream.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .string)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
                 receiver.write(try String(arguments[0]))
                 return .nothing
 }
 
     private static let member144: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates an instance initialized to the given value.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "unicodeScalarLiteral", name: "value", type: .string)], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = Substring(unicodeScalarLiteral: try String(arguments[0]))
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member145: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates an instance initialized to the given value.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "extendedGraphemeClusterLiteral", name: "value", type: .string)], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = Substring(extendedGraphemeClusterLiteral: try String(arguments[0]))
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member146: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates an instance initialized to the given string value.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "stringLiteral", name: "value", type: .string)], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = Substring(stringLiteral: try String(arguments[0]))
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member147: ImplementedSymbol = ImplementedSymbol.method("subscript", summary: "Accesses a contiguous subrange of the collection's elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "r", type: .named(.init(nativeType: "Range"), [.named(.init(nativeType: "String.Index"))]))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let _0 = try Value.Bridging.range(arguments[0]) { try $0.unboxing(String.Index.self) }
                 try Value.Bridging.require(!(_0.lowerBound < receiver.startIndex || _0.upperBound > receiver.endIndex), "String index is out of bounds")
                 let result = receiver[_0]
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member148: ImplementedSymbol = ImplementedSymbol.method("dropLast", summary: "Returns a subsequence containing all but the specified number of final elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int)], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a length can't be negative: \(_0)")
                 let result = receiver.dropLast(_0)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member149: ImplementedSymbol = ImplementedSymbol.method("suffix", summary: "Returns a subsequence, up to the given maximum length, containing the final elements of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "maxLength", type: .int)], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a length can't be negative: \(_0)")
                 let result = receiver.suffix(_0)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member150: ImplementedSymbol = ImplementedSymbol.method("map", summary: "Returns an array containing the results of mapping the given closure over the sequence's elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "transform", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .parameter("T"), isThrowing: true, isAsync: false))], returns: .list(.parameter("T")), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "T")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result: [Value] = try receiver.map(({ () -> (Character) throws -> Value in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Value in try call(Value(boxing: a0, as: .init(nativeType: "Character"))) } })())
+let receiver: Substring = try Substring(selfValue)
+                let result: [Value] = try receiver.map(({ () -> (Character) throws -> Value in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Value in try call(a0.value) } })())
                 return Value(list: result)
 }
 
     private static let member151: ImplementedSymbol = ImplementedSymbol.method("dropFirst", summary: "Returns a subsequence containing all but the given number of initial elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int, arity: .defaulted(.value(1)))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a length can't be negative: \(_0)")
                 let result = receiver.dropFirst(_0)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member152: ImplementedSymbol = ImplementedSymbol.method("drop", summary: "Returns a subsequence by skipping elements while `predicate` returns `true` and returning the remaining elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "while", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .named(.init(nativeType: "Substring")), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.drop(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.drop(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
+                return result.value
 }
 
     private static let member153: ImplementedSymbol = ImplementedSymbol.method("prefix", summary: "Returns a subsequence, up to the specified maximum length, containing the initial elements of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "maxLength", type: .int)], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a length can't be negative: \(_0)")
                 let result = receiver.prefix(_0)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member154: ImplementedSymbol = ImplementedSymbol.method("prefix", summary: "Returns a subsequence containing the initial elements until `predicate` returns `false` and skipping the remaining elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "while", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .named(.init(nativeType: "Substring")), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.prefix(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.prefix(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
+                return result.value
 }
 
     private static let member155: ImplementedSymbol = ImplementedSymbol.method("prefix", summary: "Returns a subsequence from the start of the collection up to, but not including, the specified position.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "upTo", name: "end", type: .named(.init(nativeType: "String.Index")))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let upTo = try arguments[0].unboxing(String.Index.self)
                 try Value.Bridging.require(!(upTo < receiver.startIndex || upTo > receiver.endIndex), "index out of range")
                 let result = receiver.prefix(upTo: upTo)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member156: ImplementedSymbol = ImplementedSymbol.method("suffix", summary: "Returns a subsequence from the specified position to the end of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "from", name: "start", type: .named(.init(nativeType: "String.Index")))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let from = try arguments[0].unboxing(String.Index.self)
                 try Value.Bridging.require(!(from < receiver.startIndex || from > receiver.endIndex), "index out of range")
                 let result = receiver.suffix(from: from)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member157: ImplementedSymbol = ImplementedSymbol.method("prefix", summary: "Returns a subsequence from the start of the collection through the specified position.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "through", name: "position", type: .named(.init(nativeType: "String.Index")))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let through = try arguments[0].unboxing(String.Index.self)
                 try Value.Bridging.require(!(through < receiver.startIndex || through >= receiver.endIndex), "index out of range")
                 let result = receiver.prefix(through: through)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member158: ImplementedSymbol = ImplementedSymbol.method("split", summary: "Returns the longest possible subsequences of the collection, in order, that don't contain elements satisfying the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "maxSplits", name: "maxSplits", type: .int, arity: .defaulted(.computed)), Symbol.Parameter(label: "omittingEmptySubsequences", name: "omittingEmptySubsequences", type: .bool, arity: .defaulted(.value(true))), Symbol.Parameter(label: "whereSeparator", name: "isSeparator", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .list(.named(.init(nativeType: "Substring"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let maxSplits = (arguments[0] == .nothing ? Int.max : try Int(arguments[0]))
                 let omittingEmptySubsequences = try Bool(arguments[1])
-                let whereSeparator = ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[2], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })()
+                let whereSeparator = ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[2], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })()
                 try Value.Bridging.require(!(maxSplits < 0), "maxSplits can't be negative: \(maxSplits)")
                 let result: [Substring] = try receiver.split(maxSplits: maxSplits, omittingEmptySubsequences: omittingEmptySubsequences, whereSeparator: whereSeparator)
-                return Value(list: result.map { Value(boxing: $0, as: .init(nativeType: "Substring")) })
+                return Value(list: result.map { $0.value })
 }
 
     private static let member159: ImplementedSymbol = ImplementedSymbol.method("split", summary: "Returns the longest possible subsequences of the collection, in order, around elements equal to the given element.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "separator", name: "separator", type: .named(.init(nativeType: "Character"))), Symbol.Parameter(label: "maxSplits", name: "maxSplits", type: .int, arity: .defaulted(.computed)), Symbol.Parameter(label: "omittingEmptySubsequences", name: "omittingEmptySubsequences", type: .bool, arity: .defaulted(.value(true)))], returns: .list(.named(.init(nativeType: "Substring"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let separator = try arguments[0].unboxing(Character.self)
+let receiver: Substring = try Substring(selfValue)
+                let separator = try Character(arguments[0])
                 let maxSplits = (arguments[1] == .nothing ? Int.max : try Int(arguments[1]))
                 let omittingEmptySubsequences = try Bool(arguments[2])
                 try Value.Bridging.require(!(maxSplits < 0), "maxSplits can't be negative: \(maxSplits)")
                 let result: [Substring] = receiver.split(separator: separator, maxSplits: maxSplits, omittingEmptySubsequences: omittingEmptySubsequences)
-                return Value(list: result.map { Value(boxing: $0, as: .init(nativeType: "Substring")) })
+                return Value(list: result.map { $0.value })
 }
 
     private static let member160: ImplementedSymbol = ImplementedSymbol.property("last", summary: "The last element of the collection.", type: .optional(.named(.init(nativeType: "Character"))), get: { selfValue in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.last
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                return (result.map { $0.value } ?? .nothing)
 })
 
     private static let member161: ImplementedSymbol = ImplementedSymbol.method("firstIndex", summary: "Returns the first index where the specified value appears in the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "of", name: "element", type: .named(.init(nativeType: "Character")))], returns: .optional(.named(.init(nativeType: "String.Index"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = receiver.firstIndex(of: try arguments[0].unboxing(Character.self))
+let receiver: Substring = try Substring(selfValue)
+                let result = receiver.firstIndex(of: try Character(arguments[0]))
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "String.Index")) } ?? .nothing)
 }
 
     private static let member162: ImplementedSymbol = ImplementedSymbol.method("firstIndex", summary: "Returns the first index in which an element of the collection satisfies the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "String.Index"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.firstIndex(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.firstIndex(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "String.Index")) } ?? .nothing)
 }
 
     private static let member163: ImplementedSymbol = ImplementedSymbol.method("last", summary: "Returns the last element of the sequence that satisfies the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.last(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.last(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member164: ImplementedSymbol = ImplementedSymbol.method("lastIndex", summary: "Returns the index of the last element in the collection that matches the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "String.Index"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.lastIndex(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.lastIndex(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "String.Index")) } ?? .nothing)
 }
 
     private static let member165: ImplementedSymbol = ImplementedSymbol.method("lastIndex", summary: "Returns the last index where the specified value appears in the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "of", name: "element", type: .named(.init(nativeType: "Character")))], returns: .optional(.named(.init(nativeType: "String.Index"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = receiver.lastIndex(of: try arguments[0].unboxing(Character.self))
+let receiver: Substring = try Substring(selfValue)
+                let result = receiver.lastIndex(of: try Character(arguments[0]))
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "String.Index")) } ?? .nothing)
 }
 
     private static let member166: ImplementedSymbol = ImplementedSymbol.method("shuffled", summary: "Returns the elements of the sequence, shuffled.", signature: Symbol.Signature(parameters: [], returns: .list(.named(.init(nativeType: "Character"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result: [Character] = receiver.shuffled()
-                return Value(list: result.map { Value(boxing: $0, as: .init(nativeType: "Character")) })
+                return Value(list: result.map { $0.value })
 }
 
     private static let member167: ImplementedSymbol = ImplementedSymbol.method("subscript", summary: "Accesses the contiguous subrange of the collection's elements specified by a range expression.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "r", type: .named(.init(nativeType: "ClosedRange"), [.named(.init(nativeType: "String.Index"))]))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let _0 = try Value.Bridging.closedRange(arguments[0]) { try $0.unboxing(String.Index.self) }
                 try Value.Bridging.require(!(_0.lowerBound < receiver.startIndex || _0.upperBound >= receiver.endIndex), "String index is out of bounds")
                 let result = receiver[_0]
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member168: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a new collection containing the specified number of a single, repeated value.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "repeating", name: "repeatedValue", type: .named(.init(nativeType: "Character"))), Symbol.Parameter(label: "count", name: "count", type: .int)], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { arguments in
-let repeating = try arguments[0].unboxing(Character.self)
+let repeating = try Character(arguments[0])
                 let count = try Int(arguments[1])
                 try Value.Bridging.require(!(count < 0), "a count can't be negative: \(count)")
                 let result = Substring(repeating: repeating, count: count)
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+                return result.value
 }
 
     private static let member169: ImplementedSymbol = ImplementedSymbol.mutatingMethod("append", summary: "Adds an element to the end of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "newElement", type: .named(.init(nativeType: "Character")))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
-                receiver.append(try arguments[0].unboxing(Character.self))
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
+                receiver.append(try Character(arguments[0]))
                 return .nothing
 }
 
     private static let member170: ImplementedSymbol = ImplementedSymbol.mutatingMethod("insert", summary: "Inserts a new element into the collection at the specified position.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "newElement", type: .named(.init(nativeType: "Character"))), Symbol.Parameter(label: "at", name: "i", type: .named(.init(nativeType: "String.Index")))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
-                let _0 = try arguments[0].unboxing(Character.self)
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
+                let _0 = try Character(arguments[0])
                 let at = try arguments[1].unboxing(String.Index.self)
                 try Value.Bridging.require(!(at < receiver.startIndex || at > receiver.endIndex), "index out of range")
                 receiver.insert(_0, at: at)
@@ -1290,19 +1290,19 @@ let taken = selfValue
     private static let member171: ImplementedSymbol = ImplementedSymbol.mutatingMethod("remove", summary: "Removes and returns the element at the specified position.", attributes: [Symbol.Attribute(name: "discardableResult")], signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "at", name: "position", type: .named(.init(nativeType: "String.Index")))], returns: .named(.init(nativeType: "Character")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
                 let at = try arguments[0].unboxing(String.Index.self)
                 try Value.Bridging.require(!(at < receiver.startIndex || at >= receiver.endIndex), "index out of range")
                 let result = receiver.remove(at: at)
-                return Value(boxing: result, as: .init(nativeType: "Character"))
+                return result.value
 }
 
     private static let member172: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeSubrange", summary: "Removes the elements in the specified subrange from the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "bounds", type: .named(.init(nativeType: "Range"), [.named(.init(nativeType: "String.Index"))]))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
                 let _0 = try Value.Bridging.range(arguments[0]) { try $0.unboxing(String.Index.self) }
                 try Value.Bridging.require(!(_0.lowerBound < receiver.startIndex || _0.upperBound > receiver.endIndex), "range out of bounds")
                 receiver.removeSubrange(_0)
@@ -1312,18 +1312,18 @@ let taken = selfValue
     private static let member173: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeFirst", summary: "Removes and returns the first element of the collection.", attributes: [Symbol.Attribute(name: "discardableResult")], signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "Character")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
                 try Value.Bridging.require(!(receiver.isEmpty), "can't remove from an empty collection")
                 let result = receiver.removeFirst()
-                return Value(boxing: result, as: .init(nativeType: "Character"))
+                return result.value
 }
 
     private static let member174: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeSubrange", summary: "Removes the elements in the specified subrange from the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "bounds", type: .named(.init(nativeType: "ClosedRange"), [.named(.init(nativeType: "String.Index"))]))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
                 let _0 = try Value.Bridging.closedRange(arguments[0]) { try $0.unboxing(String.Index.self) }
                 try Value.Bridging.require(!(_0.lowerBound < receiver.startIndex || _0.upperBound >= receiver.endIndex), "range out of bounds")
                 receiver.removeSubrange(_0)
@@ -1333,150 +1333,150 @@ let taken = selfValue
     private static let member175: ImplementedSymbol = ImplementedSymbol.mutatingMethod("popLast", summary: "Removes and returns the last element of the collection.", signature: Symbol.Signature(parameters: [], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
                 let result = receiver.popLast()
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member176: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeLast", summary: "Removes and returns the last element of the collection.", attributes: [Symbol.Attribute(name: "discardableResult")], signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "Character")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
                 try Value.Bridging.require(!(receiver.isEmpty), "can't remove from an empty collection")
                 let result = receiver.removeLast()
-                return Value(boxing: result, as: .init(nativeType: "Character"))
+                return result.value
 }
 
     private static let member177: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeAll", summary: "Removes all the elements that satisfy the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "shouldBeRemoved", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .void, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
-                try receiver.removeAll(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
+                try receiver.removeAll(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return .nothing
 }
 
     private static let member178: ImplementedSymbol = ImplementedSymbol.method("forEach", summary: "Calls the given closure on each element in the sequence in the same order as a `for`-`in` loop.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "body", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .void, isThrowing: true, isAsync: false))], returns: .void, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                try receiver.forEach(({ () -> (Character) throws -> Void in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Void in _ = try call(Value(boxing: a0, as: .init(nativeType: "Character"))) } })())
+let receiver: Substring = try Substring(selfValue)
+                try receiver.forEach(({ () -> (Character) throws -> Void in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Void in _ = try call(a0.value) } })())
                 return .nothing
 }
 
     private static let member179: ImplementedSymbol = ImplementedSymbol.method("first", summary: "Returns the first element of the sequence that satisfies the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.first(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.first(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member180: ImplementedSymbol = ImplementedSymbol.method("min", summary: "Returns the minimum element in the sequence, using the given predicate as the comparison between elements.", attributes: [Symbol.Attribute(name: "warn_unqualified_access")], signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "Character")), .named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.min(by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")), Value(boxing: a1, as: .init(nativeType: "Character")))) } })())
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.min(by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(a0.value, a1.value)) } })())
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member181: ImplementedSymbol = ImplementedSymbol.method("max", summary: "Returns the maximum element in the sequence, using the given predicate as the comparison between elements.", attributes: [Symbol.Attribute(name: "warn_unqualified_access")], signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "Character")), .named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.max(by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")), Value(boxing: a1, as: .init(nativeType: "Character")))) } })())
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.max(by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(a0.value, a1.value)) } })())
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member182: ImplementedSymbol = ImplementedSymbol.method("min", summary: "Returns the minimum element in the sequence.", attributes: [Symbol.Attribute(name: "warn_unqualified_access")], signature: Symbol.Signature(parameters: [], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.min()
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member183: ImplementedSymbol = ImplementedSymbol.method("max", summary: "Returns the maximum element in the sequence.", attributes: [Symbol.Attribute(name: "warn_unqualified_access")], signature: Symbol.Signature(parameters: [], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.max()
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member184: ImplementedSymbol = ImplementedSymbol.method("starts", summary: "Returns a Boolean value indicating whether the initial elements of the sequence are equivalent to the elements in another sequence, using the given predicate as the equivalence test.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "with", name: "possiblePrefix", type: .named(.sequence, [.parameter("PossiblePrefix.Element")])), Symbol.Parameter(label: "by", name: "areEquivalent", type: .function(parameters: [.named(.init(nativeType: "Character")), .parameter("PossiblePrefix.Element")], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "PossiblePrefix.Element")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.starts(with: try Value.Bridging.sequence(arguments[0]), by: ({ () -> (Character, Value) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Character, a1: Value) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")), a1)) } })())
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.starts(with: try Value.Bridging.sequence(arguments[0]), by: ({ () -> (Character, Value) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Character, a1: Value) throws -> Bool in try Bool(try call(a0.value, a1)) } })())
                 return result.value
 }
 
     private static let member185: ImplementedSymbol = ImplementedSymbol.method("starts", summary: "Returns a Boolean value indicating whether the initial elements of the sequence are the same as the elements in another sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "with", name: "possiblePrefix", type: .named(.sequence, [.named(.init(nativeType: "Character"))]))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = receiver.starts(with: try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) })
+let receiver: Substring = try Substring(selfValue)
+                let result = receiver.starts(with: try Value.Bridging.sequence(arguments[0]).map { try Character($0) })
                 return result.value
 }
 
     private static let member186: ImplementedSymbol = ImplementedSymbol.method("elementsEqual", summary: "Returns a Boolean value indicating whether this sequence and another sequence contain equivalent elements in the same order, using the given predicate as the equivalence test.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.sequence, [.parameter("OtherSequence.Element")])), Symbol.Parameter(label: "by", name: "areEquivalent", type: .function(parameters: [.named(.init(nativeType: "Character")), .parameter("OtherSequence.Element")], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "OtherSequence.Element")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.elementsEqual(try Value.Bridging.sequence(arguments[0]), by: ({ () -> (Character, Value) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Character, a1: Value) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")), a1)) } })())
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.elementsEqual(try Value.Bridging.sequence(arguments[0]), by: ({ () -> (Character, Value) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Character, a1: Value) throws -> Bool in try Bool(try call(a0.value, a1)) } })())
                 return result.value
 }
 
     private static let member187: ImplementedSymbol = ImplementedSymbol.method("elementsEqual", summary: "Returns a Boolean value indicating whether this sequence and another sequence contain the same elements in the same order.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.sequence, [.named(.init(nativeType: "Character"))]))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = receiver.elementsEqual(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) })
+let receiver: Substring = try Substring(selfValue)
+                let result = receiver.elementsEqual(try Value.Bridging.sequence(arguments[0]).map { try Character($0) })
                 return result.value
 }
 
     private static let member188: ImplementedSymbol = ImplementedSymbol.method("lexicographicallyPrecedes", summary: "Returns a Boolean value indicating whether the sequence precedes another sequence in a lexicographical (dictionary) ordering, using the given predicate to compare elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.sequence, [.named(.init(nativeType: "Character"))])), Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "Character")), .named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.lexicographicallyPrecedes(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) }, by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")), Value(boxing: a1, as: .init(nativeType: "Character")))) } })())
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.lexicographicallyPrecedes(try Value.Bridging.sequence(arguments[0]).map { try Character($0) }, by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(a0.value, a1.value)) } })())
                 return result.value
 }
 
     private static let member189: ImplementedSymbol = ImplementedSymbol.method("lexicographicallyPrecedes", summary: "Returns a Boolean value indicating whether the sequence precedes another sequence in a lexicographical (dictionary) ordering, using the less-than operator (`<`) to compare elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.sequence, [.named(.init(nativeType: "Character"))]))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = receiver.lexicographicallyPrecedes(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) })
+let receiver: Substring = try Substring(selfValue)
+                let result = receiver.lexicographicallyPrecedes(try Value.Bridging.sequence(arguments[0]).map { try Character($0) })
                 return result.value
 }
 
     private static let member190: ImplementedSymbol = ImplementedSymbol.method("contains", summary: "Returns a Boolean value indicating whether the sequence contains an element that satisfies the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.contains(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.contains(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return result.value
 }
 
     private static let member191: ImplementedSymbol = ImplementedSymbol.method("allSatisfy", summary: "Returns a Boolean value indicating whether every element of a sequence satisfies a given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.allSatisfy(({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.allSatisfy(({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return result.value
 }
 
     private static let member192: ImplementedSymbol = ImplementedSymbol.method("contains", summary: "Returns a Boolean value indicating whether the sequence contains the given element.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "element", type: .named(.init(nativeType: "Character")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = receiver.contains(try arguments[0].unboxing(Character.self))
+let receiver: Substring = try Substring(selfValue)
+                let result = receiver.contains(try Character(arguments[0]))
                 return result.value
 }
 
     private static let member193: ImplementedSymbol = ImplementedSymbol.method("count", summary: "Returns the number of elements in the sequence that satisfy the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .int, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.count(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.count(where: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return result.value
 }
 
     private static let member194: ImplementedSymbol = ImplementedSymbol.method("reduce", summary: "Returns the result of combining the elements of the sequence using the given closure.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "initialResult", type: .parameter("Result")), Symbol.Parameter(label: nil, name: "nextPartialResult", type: .function(parameters: [.parameter("Result"), .named(.init(nativeType: "Character"))], returns: .parameter("Result"), isThrowing: true, isAsync: false))], returns: .parameter("Result"), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "Result")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.reduce(arguments[0], ({ () -> (Value, Character) throws -> Value in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Value, a1: Character) throws -> Value in try call(a0, Value(boxing: a1, as: .init(nativeType: "Character"))) } })())
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.reduce(arguments[0], ({ () -> (Value, Character) throws -> Value in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Value, a1: Character) throws -> Value in try call(a0, a1.value) } })())
                 return result
 }
 
     private static let member195: ImplementedSymbol = ImplementedSymbol.method("reduce", summary: "Returns the result of combining the elements of the sequence using the given closure.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "into", name: "initialResult", type: .parameter("Result")), Symbol.Parameter(label: nil, name: "updateAccumulatingResult", type: .function(TypeExpression.FunctionType(parameters: [.init(.parameter("Result"), isInout: true), .init(.named(.init(nativeType: "Character")))], returns: .void, throwing: .any, isAsync: false)))], returns: .parameter("Result"), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "Result")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = try receiver.reduce(into: arguments[0], { (a0: inout Value, a1: Character) throws -> Void in
-let outcome = try Value.Bridging.changing(arguments[1], in: interpreter, with: [a0, Value(boxing: a1, as: .init(nativeType: "Character"))], at: [0])
+let outcome = try Value.Bridging.changing(arguments[1], in: interpreter, with: [a0, a1.value], at: [0])
 a0 = outcome.changed[0]
 })
                 return result
@@ -1484,96 +1484,96 @@ a0 = outcome.changed[0]
 
     private static let member196: ImplementedSymbol = ImplementedSymbol.method("flatMap", summary: "Returns an array containing the concatenated results of calling the given transformation with each element of this sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "transform", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .named(.sequence, [.parameter("SegmentOfResult.Element")]), isThrowing: true, isAsync: false))], returns: .list(.parameter("SegmentOfResult.Element")), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "SegmentOfResult.Element")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result: [Value] = try receiver.flatMap(({ () -> (Character) throws -> [Value] in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> [Value] in try Value.Bridging.sequence(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+let receiver: Substring = try Substring(selfValue)
+                let result: [Value] = try receiver.flatMap(({ () -> (Character) throws -> [Value] in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> [Value] in try Value.Bridging.sequence(try call(a0.value)) } })())
                 return Value(list: result)
 }
 
     private static let member197: ImplementedSymbol = ImplementedSymbol.method("compactMap", summary: "Returns an array containing the non-`nil` results of calling the given transformation with each element of this sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "transform", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .optional(.parameter("ElementOfResult")), isThrowing: true, isAsync: false))], returns: .list(.parameter("ElementOfResult")), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "ElementOfResult")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result: [Value] = try receiver.compactMap(({ () -> (Character) throws -> Value? in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Value? in Value.Bridging.optional(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) { $0 } } })())
+let receiver: Substring = try Substring(selfValue)
+                let result: [Value] = try receiver.compactMap(({ () -> (Character) throws -> Value? in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Value? in Value.Bridging.optional(try call(a0.value)) { $0 } } })())
                 return Value(list: result)
 }
 
     private static let member198: ImplementedSymbol = ImplementedSymbol.method("sorted", summary: "Returns the elements of the sequence, sorted.", signature: Symbol.Signature(parameters: [], returns: .list(.named(.init(nativeType: "Character"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result: [Character] = receiver.sorted()
-                return Value(list: result.map { Value(boxing: $0, as: .init(nativeType: "Character")) })
+                return Value(list: result.map { $0.value })
 }
 
     private static let member199: ImplementedSymbol = ImplementedSymbol.method("sorted", summary: "Returns the elements of the sequence, sorted using the given predicate as the comparison between elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "Character")), .named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .list(.named(.init(nativeType: "Character"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result: [Character] = try receiver.sorted(by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")), Value(boxing: a1, as: .init(nativeType: "Character")))) } })())
-                return Value(list: result.map { Value(boxing: $0, as: .init(nativeType: "Character")) })
+let receiver: Substring = try Substring(selfValue)
+                let result: [Character] = try receiver.sorted(by: ({ () -> (Character, Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character, a1: Character) throws -> Bool in try Bool(try call(a0.value, a1.value)) } })())
+                return Value(list: result.map { $0.value })
 }
 
     private static let member200: ImplementedSymbol = ImplementedSymbol.method("randomElement", summary: "Returns a random element of the collection.", signature: Symbol.Signature(parameters: [], returns: .optional(.named(.init(nativeType: "Character"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.randomElement()
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                return (result.map { $0.value } ?? .nothing)
 }
 
     private static let member201: ImplementedSymbol = ImplementedSymbol.property("first", summary: "The first element of the collection.", type: .optional(.named(.init(nativeType: "Character"))), get: { selfValue in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.first
-                return (result.map { Value(boxing: $0, as: .init(nativeType: "Character")) } ?? .nothing)
+                return (result.map { $0.value } ?? .nothing)
 })
 
     private static let member202: ImplementedSymbol = ImplementedSymbol.method("hasPrefix", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "prefix", type: .string)], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.hasPrefix(try String(arguments[0]))
                 return result.value
 }
 
     private static let member203: ImplementedSymbol = ImplementedSymbol.method("hasSuffix", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "suffix", type: .string)], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.hasSuffix(try String(arguments[0]))
                 return result.value
 }
 
     private static let member204: ImplementedSymbol = ImplementedSymbol.method("contains", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .string)], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
+let receiver: Substring = try Substring(selfValue)
                 let result = receiver.contains(try String(arguments[0]))
                 return result.value
 }
 
     private static let member205: ImplementedSymbol = ImplementedSymbol.method("contains", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.init(nativeType: "Substring")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = receiver.contains(try arguments[0].unboxing(Substring.self))
+let receiver: Substring = try Substring(selfValue)
+                let result = receiver.contains(try Substring(arguments[0]))
                 return result.value
 }
 
     private static let member206: ImplementedSymbol = ImplementedSymbol.method("trimmingPrefix", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "while", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .named(.init(nativeType: "Substring")), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = try receiver.trimmingPrefix(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+let receiver: Substring = try Substring(selfValue)
+                let result = try receiver.trimmingPrefix(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
+                return result.value
 }
 
     private static let member207: ImplementedSymbol = ImplementedSymbol.mutatingMethod("trimPrefix", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "while", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "Character"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .void, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
-                try receiver.trimPrefix(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "Character")))) } })())
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
+                try receiver.trimPrefix(while: ({ () -> (Character) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: Character) throws -> Bool in try Bool(try call(a0.value)) } })())
                 return .nothing
 }
 
     private static let member208: ImplementedSymbol = ImplementedSymbol.method("trimmingPrefix", summary: "Returns a new collection of the same type by removing `prefix` from the start of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "prefix", type: .named(.sequence, [.named(.init(nativeType: "Character"))]))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Substring = try selfValue.unboxing(Substring.self)
-                let result = receiver.trimmingPrefix(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) })
-                return Value(boxing: result, as: .init(nativeType: "Substring"))
+let receiver: Substring = try Substring(selfValue)
+                let result = receiver.trimmingPrefix(try Value.Bridging.sequence(arguments[0]).map { try Character($0) })
+                return result.value
 }
 
     private static let member209: ImplementedSymbol = ImplementedSymbol.mutatingMethod("trimPrefix", summary: "Removes `prefix` from the start of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "prefix", type: .named(.sequence, [.named(.init(nativeType: "Character"))]))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
-                var receiver: Substring = try (consume taken).unboxing(Substring.self)
-                defer { selfValue = Value(boxing: receiver, as: .init(nativeType: "Substring")) }
-                receiver.trimPrefix(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(Character.self) })
+                var receiver: Substring = try Substring(consume taken)
+                defer { selfValue = receiver.value }
+                receiver.trimPrefix(try Value.Bridging.sequence(arguments[0]).map { try Character($0) })
                 return .nothing
 }
 
@@ -1586,141 +1586,141 @@ let taken = selfValue
 
     private static let member211: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a character containing the given Unicode scalar value.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "content", type: .named(.init(nativeType: "Unicode.Scalar")))], returns: .named(.init(nativeType: "Character")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = Character(try arguments[0].unboxing(Unicode.Scalar.self))
-                return Value(boxing: result, as: .init(nativeType: "Character"))
+                return result.value
 }
 
     private static let member212: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a character with the specified value.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "extendedGraphemeClusterLiteral", name: "value", type: .named(.init(nativeType: "Character")))], returns: .named(.init(nativeType: "Character")), throwing: .no, isAsync: false, generics: [])) { arguments in
-let result = Character(extendedGraphemeClusterLiteral: try arguments[0].unboxing(Character.self))
-                return Value(boxing: result, as: .init(nativeType: "Character"))
+let result = Character(extendedGraphemeClusterLiteral: try Character(arguments[0]))
+                return result.value
 }
 
     private static let member213: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a character from a single-character string.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "s", type: .string)], returns: .named(.init(nativeType: "Character")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = Character(try String(arguments[0]))
-                return Value(boxing: result, as: .init(nativeType: "Character"))
+                return result.value
 }
 
     private static let member214: ImplementedSymbol = ImplementedSymbol.property("description", summary: "A textual representation of this instance.", type: .string, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.description
                 return result.value
 })
 
     private static let member215: ImplementedSymbol = ImplementedSymbol.property("debugDescription", summary: "A textual representation of the character, suitable for debugging.", type: .string, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.debugDescription
                 return result.value
 })
 
     private static let member216: ImplementedSymbol = ImplementedSymbol.property("hashValue", summary: "The hash value.", type: .int, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.hashValue
                 return result.value
 })
 
     private static let member217: ImplementedSymbol = ImplementedSymbol.property("isASCII", summary: "A Boolean value indicating whether this is an ASCII character.", type: .bool, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.isASCII
                 return result.value
 })
 
     private static let member218: ImplementedSymbol = ImplementedSymbol.property("isWhitespace", summary: "A Boolean value indicating whether this character represents whitespace, including newlines.", type: .bool, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.isWhitespace
                 return result.value
 })
 
     private static let member219: ImplementedSymbol = ImplementedSymbol.property("isNewline", summary: "A Boolean value indicating whether this character represents a newline.", type: .bool, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.isNewline
                 return result.value
 })
 
     private static let member220: ImplementedSymbol = ImplementedSymbol.property("isNumber", summary: "A Boolean value indicating whether this character represents a number.", type: .bool, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.isNumber
                 return result.value
 })
 
     private static let member221: ImplementedSymbol = ImplementedSymbol.property("isWholeNumber", summary: "A Boolean value indicating whether this character represents a whole number.", type: .bool, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.isWholeNumber
                 return result.value
 })
 
     private static let member222: ImplementedSymbol = ImplementedSymbol.property("wholeNumberValue", summary: "The numeric value this character represents, if it represents a whole number.", type: .optional(.int), get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.wholeNumberValue
                 return (result.map { $0.value } ?? .nothing)
 })
 
     private static let member223: ImplementedSymbol = ImplementedSymbol.property("isHexDigit", summary: "A Boolean value indicating whether this character represents a hexadecimal digit.", type: .bool, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.isHexDigit
                 return result.value
 })
 
     private static let member224: ImplementedSymbol = ImplementedSymbol.property("hexDigitValue", summary: "The numeric value this character represents, if it is a hexadecimal digit.", type: .optional(.int), get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.hexDigitValue
                 return (result.map { $0.value } ?? .nothing)
 })
 
     private static let member225: ImplementedSymbol = ImplementedSymbol.property("isLetter", summary: "A Boolean value indicating whether this character is a letter.", type: .bool, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.isLetter
                 return result.value
 })
 
     private static let member226: ImplementedSymbol = ImplementedSymbol.method("uppercased", summary: "Returns an uppercased version of this character.", signature: Symbol.Signature(parameters: [], returns: .string, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.uppercased()
                 return result.value
 }
 
     private static let member227: ImplementedSymbol = ImplementedSymbol.method("lowercased", summary: "Returns a lowercased version of this character.", signature: Symbol.Signature(parameters: [], returns: .string, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.lowercased()
                 return result.value
 }
 
     private static let member228: ImplementedSymbol = ImplementedSymbol.property("isUppercase", summary: "A Boolean value indicating whether this character is considered uppercase.", type: .bool, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.isUppercase
                 return result.value
 })
 
     private static let member229: ImplementedSymbol = ImplementedSymbol.property("isLowercase", summary: "A Boolean value indicating whether this character is considered lowercase.", type: .bool, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.isLowercase
                 return result.value
 })
 
     private static let member230: ImplementedSymbol = ImplementedSymbol.property("isCased", summary: "A Boolean value indicating whether this character changes under any form of case conversion.", type: .bool, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.isCased
                 return result.value
 })
 
     private static let member231: ImplementedSymbol = ImplementedSymbol.property("isSymbol", summary: "A Boolean value indicating whether this character represents a symbol.", type: .bool, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.isSymbol
                 return result.value
 })
 
     private static let member232: ImplementedSymbol = ImplementedSymbol.property("isMathSymbol", summary: "A Boolean value indicating whether this character represents a symbol that naturally appears in mathematical contexts.", type: .bool, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.isMathSymbol
                 return result.value
 })
 
     private static let member233: ImplementedSymbol = ImplementedSymbol.property("isCurrencySymbol", summary: "A Boolean value indicating whether this character represents a currency symbol.", type: .bool, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.isCurrencySymbol
                 return result.value
 })
 
     private static let member234: ImplementedSymbol = ImplementedSymbol.property("isPunctuation", summary: "A Boolean value indicating whether this character represents punctuation.", type: .bool, get: { selfValue in
-let receiver: Character = try selfValue.unboxing(Character.self)
+let receiver: Character = try Character(selfValue)
                 let result = receiver.isPunctuation
                 return result.value
 })
@@ -1991,7 +1991,7 @@ let receiver: Int = try Int(selfValue)
     }()
 
     private static let member280: ImplementedSymbol = ImplementedSymbol.initializer(summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "text", type: .named(.init(nativeType: "Substring")))], returns: .optional(.double), throwing: .no, isAsync: false, generics: [])) { arguments in
-let result = Double(try arguments[0].unboxing(Substring.self))
+let result = Double(try Substring(arguments[0]))
                 return (result.map { $0.value } ?? .nothing)
 }
 

@@ -84,6 +84,8 @@ extension Value: CustomStringConvertible {
         case .int(let value): String(value)
         case .double(let value): String(value)
         case .string(let value): value
+        case .character(let value): String(value)
+        case .substring(let value): String(value)
         case .list(let values): "[" + values.map(\.description).joined(separator: ", ") + "]"
         case .tuple(let tuple): tuple.description
         case .structure(let structure): structure.description
@@ -124,6 +126,8 @@ extension Value: CustomDebugStringConvertible {
         switch self.storage {
         case .nothing: "nil"
         case .string(let value): Value.quoted(value)
+        case .character(let value): Value.quoted(String(value))
+        case .substring(let value): Value.quoted(String(value))
         case .list(let values): "[" + values.map(\.debugDescription).joined(separator: ", ") + "]"
         case .tuple(let tuple): tuple.debugDescription
         case .structure(let structure): structure.debugDescription

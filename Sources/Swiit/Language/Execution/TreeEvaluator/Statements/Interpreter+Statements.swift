@@ -440,7 +440,7 @@ extension Interpreter {
                     .makeIterator()
             )
         } else if case .string(let text) = value.storage {
-            elements = AnyIterator(text.lazy.map { .string(String($0)) }.makeIterator())
+            elements = AnyIterator(text.lazy.map { Value(.character($0)) }.makeIterator())
         } else if let items = Interpreter.items(of: value) {
             elements = items
         } else if let next = try iterator(of: value, awaiting: awaiting) {

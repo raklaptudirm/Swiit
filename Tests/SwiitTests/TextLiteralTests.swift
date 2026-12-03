@@ -45,3 +45,14 @@ private struct Tag: BridgedValue, Hashable, Sendable, LosslessStringConvertible,
     #expect(try swiit.evaluate("String(describing: Tag(\"a\")!)") == "A")
     #expect(try swiit.evaluate("let t: Tag = \"b\"\nString(describing: t)") == "literal b")
 }
+
+@Test func aHostReadsTextAsATextLiteralOfAType() {
+    let swiit = Interpreter()
+    let character = TypeExpression.named(TypeRef(named: "Character", in: swiit)!)
+    #expect(swiit.textLiteral("a", as: character) == Character("a").value)
+    #expect(swiit.textLiteral("ab", as: character) == nil)
+    #expect(swiit.textLiteral("ab", as: .string) == "ab")
+    #expect(swiit.textLiteral("ab", as: .optional(.string)) == "ab")
+    // Int takes no text literal: `Int("3")` is a conversion, not a literal.
+    #expect(swiit.textLiteral("3", as: .int) == nil)
+}

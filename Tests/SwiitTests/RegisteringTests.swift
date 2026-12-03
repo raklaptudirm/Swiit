@@ -193,11 +193,15 @@ private struct Failure: Encodable { var code: Int }
     #expect(TypeRef(named: "Kind", in: swiit)!.enumCase(named: "nope", in: swiit) == nil)
     #expect(swiit.converted(Value(3), to: .int) == 3)
     #expect(swiit.converted(Value("3"), to: .int) == nil)
-    // A Character is held as a one-letter String. Any other Swift type text is not, as in Swift,
-    // where only a literal is one.
-    #expect(swiit.converted(Value("a"), to: swiit.type("Character")) == "a")
-    #expect(swiit.converted(Value("ab"), to: swiit.type("Character")) == nil)
+    // A String is not a Character or a Substring, as in Swift, where only a literal is one; a
+    // Character and a Substring are each their own.
+    let letter = Character("a").value
+    #expect(swiit.converted(letter, to: swiit.type("Character")) == letter)
+    #expect(swiit.converted(Value("a"), to: swiit.type("Character")) == nil)
     #expect(swiit.converted(Value("x"), to: swiit.type("Substring")) == nil)
+    #expect(swiit.converted(letter, to: .string) == nil)
+    #expect(swiit.typeExpression(of: letter) == swiit.type("Character"))
+    #expect(swiit.typeExpression(of: Substring("ab").value) == swiit.type("Substring"))
     #expect(swiit.typeExpression(of: Value(3)) == .int)
     #expect(swiit.typeExpression(of: [1, 2]) == .list(.int))
 }

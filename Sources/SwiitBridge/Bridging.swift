@@ -27,6 +27,8 @@ nonisolated(unsafe) var leaves: [String: Leaf] = [  // safe: the generator runs 
     "Double": Leaf({ "try Double(\($0))" }, { "\($0).value" }),
     "Bool": Leaf({ "try Bool(\($0))" }, { "\($0).value" }),
     "String": Leaf({ "try String(\($0))" }, { "\($0).value" }),
+    "Character": Leaf({ "try Character(\($0))" }, { "\($0).value" }),
+    "Substring": Leaf({ "try Substring(\($0))" }, { "\($0).value" }),
 ]
 
 // safe: the generator runs on one thread

@@ -11,6 +11,8 @@ extension Value: Hashable {
         case (.int(let a), .int(let b)): a == b
         case (.double(let a), .double(let b)): a == b
         case (.string(let a), .string(let b)): a == b
+        case (.character(let a), .character(let b)): a == b
+        case (.substring(let a), .substring(let b)): a == b
         case (.list(let a), .list(let b)): a == b
         case (.tuple(let a), .tuple(let b)): a.record == b.record
         case (.structure(let a), .structure(let b)):
@@ -36,6 +38,8 @@ extension Value: Hashable {
         case .int(let value): hasher.combine(value)
         case .double(let value): hasher.combine(value)
         case .string(let value): hasher.combine(value)
+        case .character(let value): hasher.combine(value)
+        case .substring(let value): hasher.combine(value)
         case .list(let values): hasher.combine(values)
         case .tuple(let tuple): hasher.combine(tuple.record)
         case .structure(let structure):

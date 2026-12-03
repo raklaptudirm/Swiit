@@ -48,14 +48,17 @@ extension Value {
 
     /// A Swift value kept as it is, as a value of the registered host type `type`
     /// (`TypeRef(nativeType: "FileSize")`): what a member written for a Swift type gives back.
-    /// It compares, hashes and sorts as the Swift value does, when its type can.
+    /// It compares, hashes and sorts as the Swift value does, when its type can. A type Swiit has a
+    /// form of its own for (a `String`, a `Character`) is made with its ``BridgedValue/value``
+    /// instead: boxed, it would be apart from the values scripts make.
     public init<T>(boxing value: T, as type: TypeRef) {
         self = SwiftValue.make(value, as: type.name)
     }
 
     /// The Swift value this holds, which must be one of type `T`; else it throws the error a
-    /// member's argument of the wrong type does. It takes the value, so a body that is the last to
-    /// hold one (`consume`) leaves nothing else holding the Swift value it unwraps.
+    /// member's argument of the wrong type does. A type Swiit has a form of its own for is read
+    /// with its ``BridgedValue`` initializer instead. It takes the value, so a body that is the last
+    /// to hold one (`consume`) leaves nothing else holding the Swift value it unwraps.
     public consuming func unboxing<T>(_: T.Type = T.self) throws -> T {
         try SwiftValue.unbox(T.self, self)
     }

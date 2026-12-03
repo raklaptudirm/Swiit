@@ -16,12 +16,12 @@ extension Value {
         case (.double(let a), .double(let b)):
             return floatingOperation(op, a, b)
         case (.string(let a), .string(let b)):
-            switch op {
-            case .equal: return .bool(a == b)
-            case .notEqual: return .bool(a != b)
-            case .add: return .string(a + b)
-            default: return comparison(op, a, b).map(Value.bool)
-            }
+            if op == .add { return .string(a + b) }
+            return ordered(op, a, b)
+        case (.character(let a), .character(let b)):
+            return ordered(op, a, b)
+        case (.substring(let a), .substring(let b)):
+            return ordered(op, a, b)
         case (.bool(let a), .bool(let b)):
             switch op {
             case .equal: return .bool(a == b)
@@ -96,6 +96,15 @@ extension Value {
         case .subtract: .double(a - b)
         case .multiply: .double(a * b)
         case .divide: .double(a / b)
+        case .equal: .bool(a == b)
+        case .notEqual: .bool(a != b)
+        default: comparison(op, a, b).map(Value.bool)
+        }
+    }
+
+    /// `a op b` for an operator every Comparable type has: `==`, `!=` and the orderings.
+    private static func ordered<T: Comparable>(_ op: BinaryOperator, _ a: T, _ b: T) -> Value? {
+        switch op {
         case .equal: .bool(a == b)
         case .notEqual: .bool(a != b)
         default: comparison(op, a, b).map(Value.bool)

@@ -7,7 +7,7 @@ extension Value {
     /// and the views (`tuple`, `structure`, `enumCase`, `function`) instead, and makes its own
     /// taxonomy of them if it wants one to switch over.
     enum Kind: Sendable {
-        case nothing, bool, int, double, string, list, dictionary
+        case nothing, bool, int, double, string, character, substring, list, dictionary
         case tuple, structure, enumeration, function, object
     }
 
@@ -18,6 +18,8 @@ extension Value {
         case .int: .int
         case .double: .double
         case .string: .string
+        case .character: .character
+        case .substring: .substring
         case .list: .list
         case .dictionary: .dictionary
         case .tuple: .tuple
@@ -52,6 +54,8 @@ extension Value {
         case .named("Int"): return kind == .int
         case .named("Double"): return kind == .double
         case .named("String"): return kind == .string
+        case .named("Character"): return kind == .character
+        case .named("Substring"): return kind == .substring
         case .named("Function"), .function: return kind == .function
         case .named(let named):
             let arguments = named.arguments

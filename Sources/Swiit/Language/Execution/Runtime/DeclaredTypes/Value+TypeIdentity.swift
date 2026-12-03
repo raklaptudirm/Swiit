@@ -15,6 +15,8 @@ extension Value {
         case .int: .int
         case .double: .double
         case .string: .string
+        case .character: .native("Character")
+        case .substring: .native("Substring")
         case .list: .array
         case .dictionary: .dictionary
         case .tuple, .function: nil
@@ -30,6 +32,17 @@ extension Value {
             } else {
                 .native(object.typeName)
             }
+        }
+    }
+
+    /// The Swift type of a value Swiit holds for Swift: `Character` and `Substring`, which have
+    /// forms of Swiit's own, and a boxed value's (`Date`). Nil for the rest.
+    var swiftTypeName: String? {
+        switch storage {
+        case .character: "Character"
+        case .substring: "Substring"
+        case .object(let box as SwiftValue): box.typeName
+        default: nil
         }
     }
 

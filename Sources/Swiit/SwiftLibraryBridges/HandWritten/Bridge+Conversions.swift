@@ -118,10 +118,8 @@ extension Interpreter {
             guard let next = iterator.next() else { return nil }
             if let value = next as? Value { return value }
             // What Swiit has a value of its own for is that, not a box (a host type's lines are
-            // Strings).
-            if next is String || next is Int || next is Double || next is Bool {
-                return Value(reflecting: next)
-            }
+            // Strings, a String's elements Characters).
+            if let convertible = next as? any BridgedValue { return convertible.value }
             // By the name Swiit writes it with, without its module:
             // FilePath.Component, not SystemPackage.FilePath.Component.
             let name = String(reflecting: type(of: next))

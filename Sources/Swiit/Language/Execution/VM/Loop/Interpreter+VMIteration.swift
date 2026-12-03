@@ -97,7 +97,7 @@ extension Interpreter {
         }
         if case .string(let text) = value.storage {
             var characters = text.makeIterator()
-            return IterationBox { characters.next().map { .string(String($0)) } }
+            return IterationBox { characters.next().map { Value(.character($0)) } }
         }
         if var items = Interpreter.items(of: value) { return IterationBox { items.next() } }
         if let next = try iterator(of: value, awaiting: awaiting) { return IterationBox(next) }
