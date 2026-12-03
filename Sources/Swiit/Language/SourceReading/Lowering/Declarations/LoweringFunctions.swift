@@ -197,9 +197,11 @@ extension Lowering {
                 isMutating: mutating,
                 isThrowing: isThrowing,
                 isAsync: effects?.asyncSpecifier != nil,
-                isRethrowing: isRethrowing
+                isRethrowing: isRethrowing,
+                generics: generics
             )
             .withAttributes(attributes(of: node.attributes))
+            .withThrown(thrownType)
         }
         locals.append(Set(parameters.map(\.name)))
         let outer = (tryDepth, leaving)

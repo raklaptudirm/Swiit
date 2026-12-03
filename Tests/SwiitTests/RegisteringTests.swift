@@ -204,6 +204,12 @@ private struct Failure: Encodable { var code: Int }
     #expect(swiit.typeExpression(of: Substring("ab").value) == swiit.type("Substring"))
     #expect(swiit.typeExpression(of: Value(3)) == .int)
     #expect(swiit.typeExpression(of: [1, 2]) == .list(.int))
+    // A type as a value is of its metatype, as `T.self` is given to a host function.
+    #expect(try swiit.typeExpression(of: swiit.evaluate("Int.self")) == .metatype(.init(.int)))
+    #expect(
+        try swiit.typeExpression(of: swiit.evaluate("Kind.self"))
+            == .metatype(.init(swiit.type("Kind")))
+    )
 }
 
 @Test func aHostStartsAndJoinsTasksAndLetsScriptsAwaitThem() throws {

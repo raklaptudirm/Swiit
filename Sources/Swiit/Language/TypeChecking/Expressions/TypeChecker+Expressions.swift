@@ -324,6 +324,9 @@ extension TypeChecker {
             } else {
                 .named(box.typeName)
             }
+        // A type as a value: `Int.self`, or a type a script or the host declared.
+        case .object(let type as NativeTypeName): .metatype(.named(type.name))
+        case .object(let type as any DeclaredType): .metatype(.named(type.typeRef.name))
         case .object: .unknown
         case .function: .callable
         }

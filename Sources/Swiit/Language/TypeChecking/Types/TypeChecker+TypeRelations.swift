@@ -193,12 +193,36 @@ extension TypeChecker {
 extension TypeChecker {
     // MARK: Generics
 
-    /// `type` with its type parameters replaced by what they're bound to;
-    /// one not bound yet isn't known.
+    /// `type` with its type parameters replaced by what they're bound to, and an associated type of
+    /// one (`S.Element`) by what the type it is bound to has; one not bound yet isn't known.
     func substitute(_ type: TypeExpression, _ bindings: [String: TypeExpression]) -> TypeExpression
     {
-        if case .parameter(let parameter) = type { return bindings[parameter.name] ?? .unknown }
+        if case .parameter(let parameter) = type {
+            if let bound = bindings[parameter.name] { return bound }
+            guard let dot = parameter.name.lastIndex(of: ".") else { return .unknown }
+            let base = substitute(.parameter(String(parameter.name[..<dot])), bindings)
+            guard base != .unknown else { return .unknown }
+            return associatedType(
+                String(parameter.name[parameter.name.index(after: dot)...]),
+                of: base
+            )
+                ?? .unknown
+        }
         return type.mapping { substitute($0, bindings) }
+    }
+
+    /// What a type has for an associated type of a protocol it conforms to: a type argument of that
+    /// name (an array's `Element`, a dictionary's `Key`), what a Swift type says it is, or for a
+    /// sequence's `Element`, what iterating it gives.
+    func associatedType(_ name: String, of type: TypeExpression) -> TypeExpression? {
+        if let argument = typeArguments(of: type)[name] { return argument }
+        if let typeName = type.plainName,
+            let associated = interpreter.bridged[typeName]?.checkedAssociatedTypes[name]
+        {
+            return associated
+        }
+        if name == "Element" { return try? elementType(of: type) }
+        return nil
     }
 
     /// Binds the type parameters in `pattern` by matching it with `actual`,

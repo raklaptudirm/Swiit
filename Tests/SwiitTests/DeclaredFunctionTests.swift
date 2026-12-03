@@ -113,3 +113,28 @@ extension Value {
         try swiit.declare("func caller() -> Int { missing() }")
     }
 }
+
+@Test func aDeclaredGenericFunctionIsCheckedAsWritten() throws {
+    let swiit = interpreter()
+    // A function with a Swift body holds its constraints and dependent types as one with a body
+    // does: `S` must be a sequence, and `S.Element` is what the sequence it is bound to gives.
+    try swiit.declare(
+        "func elements<S: Sequence>(of sequence: S) -> [S.Element]",
+        bodies: [
+            "elements": { arguments in Value(Array(try AnySequence<Value>(arguments["sequence"]!)))
+            }
+        ]
+    )
+    #expect(try swiit.typeExpression(ofExpression: "elements(of: [1, 2])") == .list(.int))
+    #expect(try swiit.typeExpression(ofExpression: "elements(of: Set([\"a\"]))") == .list(.string))
+    #expect(try swiit.typeExpression(ofExpression: "elements(of: 1...3)") == .list(.int))
+    let diagnostic = #expect(throws: Diagnostic.self) { try swiit.check("elements(of: 1)") }
+    #expect(diagnostic?.message == "elements needs S to be Sequence, and Int isn't")
+
+    // A function a script declares, the same.
+    #expect(
+        try swiit.evaluate(
+            "func firsts<S: Sequence>(_ s: S) -> [S.Element] { Array(s.prefix(1)) }; let x: [Int] = firsts([7, 8]); x"
+        ) == [7]
+    )
+}
