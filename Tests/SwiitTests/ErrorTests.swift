@@ -171,3 +171,10 @@ private let errors = """
             == "the value must be Int, not S.Element"
     )
 }
+
+@Test func anObserverSeesThePropertyAsItsDefaultTypedIt() throws {
+    #expect(
+        typeError("struct S { var n = 1 { didSet { let s: String = oldValue } } }")
+            == "the value must be String, not Int"
+    )
+}

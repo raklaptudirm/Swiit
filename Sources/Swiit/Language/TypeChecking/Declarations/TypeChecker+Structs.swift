@@ -169,8 +169,17 @@ extension TypeChecker {
     private func checkProperties(of decl: inout StructDecl, self selfType: TypeExpression) throws {
         for index in decl.properties.indices {
             let property = decl.properties[index]
-            // Observers see the property's value, and may change the rest of the struct.
+            // Observers see the property's value, of the type it was given or its default gave it.
             if property.getter == nil {
+                var type = property.type
+                if type == nil,
+                    case .property(let known)? = describe(selfType)?
+                        .instanceMember(
+                            property.name
+                        )
+                {
+                    type = known.type
+                }
                 for (observer, name) in [
                     (property.willSet, property.willSetName),
                     (property.didSet, property.didSetName),
@@ -178,7 +187,7 @@ extension TypeChecker {
                     guard let body = observer else { continue }
                     var function = FunctionDecl(
                         name: property.name,
-                        parameters: [Parameter(name: name, type: property.type ?? .unknown)],
+                        parameters: [Parameter(name: name, type: type ?? .unknown)],
                         returnType: nil,
                         body: body
                     )
