@@ -234,7 +234,9 @@ extension Function {
             documentation: decl.documentation,
             attributes: decl.attributes,
             isThrowing: decl.isThrowing,
+            isRethrowing: decl.isRethrowing,
             effect: decl.effect,
+            generics: decl.generics,
             typeParameters: decl.runtimeTypeParameters,
             isNested: isNested
         )

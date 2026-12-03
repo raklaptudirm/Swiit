@@ -153,6 +153,17 @@ extension TypeExpression {
         }
     }
 
+    /// Whether a type parameter is part of it: `T`, `[T]`, `(T) -> Int`.
+    var mentionsParameters: Bool {
+        if case .parameter = self { return true }
+        var found = false
+        _ = mapping { part in
+            found = found || part.mentionsParameters
+            return part
+        }
+        return found
+    }
+
     /// This type with each type it is made of replaced by `transform`: a named type's arguments, a
     /// function's parameters, result and failure, a tuple's elements, a metatype's instance.
     func mapping(_ transform: (TypeExpression) -> TypeExpression) -> TypeExpression {

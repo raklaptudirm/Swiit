@@ -96,38 +96,89 @@ extension TypeChecker {
         return winners[0].signature
     }
 
-    /// Of overloads that all fit, the one Swift prefers: with fewer generic parameters, or
-    /// constraints that refine the others' (`T: P3` over `T: P1` when P3 takes in P1).
+    /// Of overloads that all fit, the one Swift prefers: the one whose parameters could be passed
+    /// to each other's, when theirs could not be passed to it. `f(_: Int)` is preferred to
+    /// `f<T>(_: T)`, `f<K, V>(_: [K: V])` to `f<S: Sequence>(_: S)`, and `T: P3` to `T: P1` when
+    /// P3 takes in P1.
     func mostSpecific(_ candidates: [Signature]) -> Signature? {
-        func genericCount(_ signature: Signature) -> Int {
-            func count(_ type: TypeExpression) -> Int {
-                if case .parameter = type { return 1 }
-                var total = 0
-                _ = type.mapping { part in
-                    total += count(part)
-                    return part
-                }
-                return total
-            }
-            return signature.parameters.map { count($0.type) }.reduce(0, +)
-        }
-        let fewest = candidates.map(genericCount).min()!
-        let narrowed = candidates.filter { genericCount($0) == fewest }
-        if narrowed.count == 1 { return narrowed[0] }
-        // `a` refines `b` when each of b's constraints is among what a's constraints take in.
-        func refines(_ a: Signature, _ b: Signature) -> Bool {
-            b.generics.allSatisfy { parameter in
-                let have = Set(
-                    (a.generics.first { $0.name == parameter.name }?.constraints ?? [])
-                        .flatMap { protocolClosure($0.refinementKey) }
-                )
-                return parameter.constraints.allSatisfy { have.contains($0.refinementKey) }
+        let best = candidates.filter { a in
+            candidates.allSatisfy { b in
+                a.index == b.index || isPassable(a, to: b) && !isPassable(b, to: a)
             }
         }
-        let best = narrowed.filter { a in narrowed.allSatisfy { b in refines(a, b) } }
         // Equal in every way is no preference.
         guard best.count == 1 else { return nil }
         return best[0]
+    }
+
+    /// Whether every call `a` takes, `b` takes too: `a`'s parameters can be passed as `b`'s, with
+    /// `b`'s type parameters standing for what they are given and `a`'s for any type that meets
+    /// their constraints.
+    private func isPassable(_ a: Signature, to b: Signature) -> Bool {
+        guard a.parameters.count == b.parameters.count else { return false }
+        var bindings: [String: TypeExpression] = [:]
+        let general = Set(b.generics.map(\.name))
+        for (given, wanted) in zip(a.parameters, b.parameters)
+        where !isPassable(given.type, as: wanted.type, general: general, &bindings) {
+            return false
+        }
+
+        // What `b`'s type parameters stand for must meet what they ask.
+        for parameter in b.generics {
+            guard let bound = bindings[parameter.name] else { continue }
+            for constraint in parameter.constraints {
+                if case .parameter(let given) = bound {
+                    // One of `a`'s: what its constraints take in.
+                    let have = (a.generics.first { $0.name == given.name }?.constraints ?? [])
+                        .flatMap { protocolClosure($0.refinementKey) }
+                    guard have.contains(constraint.refinementKey) else { return false }
+                } else if !satisfies(bound, constraint) {
+                    return false
+                }
+            }
+        }
+        return true
+    }
+
+    /// Whether a value of type `given` can be passed where `wanted` is, `general` being the type
+    /// parameters of `wanted`'s, bound in `bindings` as they are met.
+    private func isPassable(
+        _ given: TypeExpression,
+        as wanted: TypeExpression,
+        general: Set<String>,
+        _ bindings: inout [String: TypeExpression]
+    ) -> Bool {
+        if case .parameter(let parameter) = wanted, general.contains(parameter.name) {
+            if let bound = bindings[parameter.name] { return bound == given }
+            bindings[parameter.name] = given
+            return true
+        }
+        if wanted == .any { return true }
+        switch (given, wanted) {
+        case (.parameter, _):
+            // Any type at all can't go where one type is wanted.
+            return given == wanted
+        case (.named(let a), .named(let b)) where a.reference == b.reference:
+            guard a.arguments.count == b.arguments.count else { return false }
+            return zip(a.arguments, b.arguments)
+                .allSatisfy { isPassable($0, as: $1, general: general, &bindings) }
+        case (.metatype(let a), .metatype(let b)):
+            return isPassable(a.instance, as: b.instance, general: general, &bindings)
+        case (.function(let a), .function(let b)):
+            // Matched part by part: `(T) -> Void` goes where `(T) -> U` is wanted.
+            guard a.parameters.count == b.parameters.count, a.isAsync == b.isAsync else {
+                return false
+            }
+            return zip(a.parameters, b.parameters)
+                .allSatisfy { isPassable($0.type, as: $1.type, general: general, &bindings) }
+                && isPassable(a.returns, as: b.returns, general: general, &bindings)
+        case (.tuple(let a), .tuple(let b)):
+            guard a.elements.map(\.label) == b.elements.map(\.label) else { return false }
+            return zip(a.elements, b.elements)
+                .allSatisfy { isPassable($0.type, as: $1.type, general: general, &bindings) }
+        default:
+            return given == wanted || !wanted.mentionsParameters && fits(given, wanted)
+        }
     }
 
     func signatureText(_ signature: Signature) -> String {

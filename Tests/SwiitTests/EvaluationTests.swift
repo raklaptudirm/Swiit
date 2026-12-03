@@ -270,3 +270,29 @@ private func interpreter(
     #expect(try swiit.evaluate("Code.Size.bigger()") == 2)
     #expect(try swiit.evaluate("Code.Kind.a == .a") == true)
 }
+
+@Test func theOverloadCalledIsTheOneWhoseParametersTheOthersTake() throws {
+    // Swift's rule: an overload is preferred when its parameters could be passed to another's
+    // and not the other way round.
+    let sequenceOrDictionary = """
+        func h<S: Sequence>(_ s: S) -> String { "sequence" }
+        func h<K, V>(_ r: [K: V]) -> String { "dictionary" }
+
+        """
+    #expect(try Interpreter().evaluate(sequenceOrDictionary + #"h(["k": 1])"#) == "dictionary")
+    #expect(try Interpreter().evaluate(sequenceOrDictionary + "h([1, 2])") == "sequence")
+
+    let anyOrDictionary = """
+        func h<T>(_ x: T) -> String { "any" }
+        func h<K, V>(_ r: [K: V]) -> String { "dictionary" }
+
+        """
+    #expect(try Interpreter().evaluate(anyOrDictionary + #"h(["k": 1])"#) == "dictionary")
+    #expect(try Interpreter().evaluate(anyOrDictionary + "h(1)") == "any")
+}
+
+@Test func aGenericFunctionDeclaredAgainReplacesItself() throws {
+    let swiit = Interpreter()
+    _ = try swiit.evaluate("func g<K, V>(_ r: [K: V]) -> Int { 1 }")
+    #expect(try swiit.evaluate("func g<K, V>(_ r: [K: V]) -> Int { 2 }; g([1: 1])") == 2)
+}
