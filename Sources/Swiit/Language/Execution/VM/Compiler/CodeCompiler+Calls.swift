@@ -51,10 +51,9 @@ extension CodeCompiler {
         case .variable(let called) where lookup(called) == nil: target = .name(called)
         case .member(let base, _) where isConstant(base): target = .member
         case .local, .variable:
-            // A closure in a variable, or a parameter of function type.
-            let held = try allocate()
-            try expression(named, into: held)
-            target = .value(held)
+            // A closure in a variable, or a parameter of function type: called from the register
+            // it is in, if it is in one.
+            target = .value(try operand(named))
         default: return false
         }
         // The places `&x` names get what the callee leaves in its `inout` parameters.

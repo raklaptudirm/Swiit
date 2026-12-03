@@ -105,6 +105,7 @@ struct CodeCompiler {
         } catch {
             return .failure(Unsupported("\(error)"))
         }
+        compiler.returnEarly()
         compiler.code.seal()
         return .success(compiler.code)
     }

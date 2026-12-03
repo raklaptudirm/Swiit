@@ -3,6 +3,21 @@
 
 let vmClosures: [VMSample] = [
     VMSample(
+        name: "a closure in a local, called, replaced and called again",
+        source: """
+            func run() -> Int {
+                var f: (Int) -> Int = { $0 + 1 }
+                var t = f(1)
+                f = { $0 * 10 }
+                t += f(2)
+                for i in 0..<3 { t += f(i) }
+                return t
+            }
+            run()
+            """,
+        compiles: ["run"]
+    ),
+    VMSample(
         name: "a counter a function makes",
         source: """
             func makeCounter() -> () -> Int { var n = 0; return { n += 1; return n } }

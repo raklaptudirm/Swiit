@@ -241,6 +241,19 @@ let vmControlFlow: [VMSample] = [
 
 let vmMoreControlFlow: [VMSample] = [
     VMSample(
+        name: "a conditional returned from either side, with a defer that runs on each",
+        source: """
+            var log: [Int] = []
+            func pick(_ a: Int, _ b: Int) -> Int { a < b ? a : b }
+            func chosen(_ a: Int, _ b: Int) -> Int {
+                defer { log.append(a) }
+                if a < b { return a } else { return b }
+            }
+            [pick(1, 2), pick(4, 3), chosen(5, 6), chosen(8, 7), log.count]
+            """,
+        compiles: ["pick", "chosen"]
+    ),
+    VMSample(
         name: "an error in a defer is reported and the others still run",
         source: """
             func f(_ z: Int) -> Int {
