@@ -241,6 +241,8 @@ extension Interpreter {
                             ip += Int(exit)
                             continue
                         }
+                        try tick(stop, run)
+                        regs = stack.base + base
                         VMStack.put(.int(next), at: regs + Int(variable))
                         VMStack.put(.int(next + 1), at: regs + Int(counter))
                     case .jumpIfNil(let register, let offset):
@@ -399,6 +401,8 @@ extension Interpreter {
                                 ip += Int(exit)
                                 continue
                             }
+                            try tick(stop, run)
+                            regs = stack.base + base
                             VMStack.put(items[index], at: regs + Int(variable))
                             VMStack.put(.int(index + 1), at: regs + Int(iterator) + 2)
                             continue
@@ -412,6 +416,8 @@ extension Interpreter {
                             ip += Int(exit)
                             continue
                         }
+                        try tick(stop, run)
+                        regs = stack.base + base
                         regs[Int(variable)] = element
                     case .loadMember(let dst, let baseRegister, let name, let siteIndex):
                         if let field = storedField(

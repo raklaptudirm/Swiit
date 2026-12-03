@@ -45,6 +45,8 @@ extension Interpreter {
                 cursor.pc += Int(exit)
                 return
             }
+            try checkInterrupt()
+            regs = stack.base + cursor.base
             regs[Int(iterator) + 2] = .int(index + 1)
             if case .list(let values) = regs[Int(iterator) + 3].storage {
                 for target in cursor.code.destructures[Int(site)].targets {
@@ -65,6 +67,8 @@ extension Interpreter {
             cursor.pc += Int(exit)
             return
         }
+        try checkInterrupt()
+        regs = stack.base + cursor.base
         regs[Int(variable)] = element
     }
 }

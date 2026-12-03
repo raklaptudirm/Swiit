@@ -642,7 +642,6 @@ extension CodeCompiler {
                 continueTarget: head
             )
         )
-        emit(.tick)
         try block(loop.body, entering: entering)
         jump(to: head)
         let context = breakables.removeLast()

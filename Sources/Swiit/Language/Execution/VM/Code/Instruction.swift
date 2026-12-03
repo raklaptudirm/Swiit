@@ -13,7 +13,9 @@ enum Instruction {
     // MARK: Statements
 
     /// One more step (`checkInterrupt`): each pass through a loop's body counts one, as a call does.
-    /// Which statement an instruction is part of is not an instruction: see `Code.statement(at:)`.
+    /// A `while` or `repeat` emits it; the instructions that start a pass of a `for` count it
+    /// themselves. Which statement an instruction is part of is not an instruction: see
+    /// `Code.statement(at:)`.
     case tick
 
     /// Tells the host a statement finished (`Interpreter.Host.didFinishStatement`), with the value it
@@ -93,7 +95,8 @@ enum Instruction {
 
     case jumpIfTrue(condition: Register, offset: Int32)
 
-    /// The next value of a range into `variable`, or a jump out of the loop.
+    /// The next value of a range into `variable`, or a jump out of the loop. A pass it starts is
+    /// one step, as `tick` counts.
     case rangeNext(counter: Register, variable: Register, exit: Int32)
 
     // MARK: Patterns
@@ -110,7 +113,8 @@ enum Instruction {
 
     // MARK: Iteration
 
-    /// The next element into `variable`, or a jump out of the loop.
+    /// The next element into `variable`, or a jump out of the loop. A pass it starts is one step,
+    /// as `tick` counts.
     case iterateNext(iterator: Register, variable: Register, exit: Int32)
 
     // MARK: Calls
@@ -341,7 +345,7 @@ extension Instruction {
         /// `iterateNext` for `iteratePairs`: where the iteration holds a dictionary, its next key and value go
         /// to the registers `Code.destructures[site]` names and the pc moves on by `skip`, over the
         /// destructuring and the match that follow; otherwise the element goes into `variable`, as
-        /// `iterateNext` does.
+        /// `iterateNext` does. A pass it starts is one step, as `tick` counts.
         case iterateNextPair(
             iterator: Register,
             variable: Register,
