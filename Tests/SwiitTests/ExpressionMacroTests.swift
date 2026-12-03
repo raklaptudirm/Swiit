@@ -114,3 +114,14 @@ private final class Seen: @unchecked Sendable {
     var lines: [String] = []
     func add(_ line: String) { lines.append(line) }
 }
+
+@Test func anArgumentWithoutATypeOfItsOwnTakesItFromWhereItGoes() throws {
+    let swiit = Interpreter()
+    swiit.register(first)
+    // `[]` has no type alone; passed to `total`, it is the `[Int]` that takes.
+    #expect(
+        try swiit.evaluate(
+            #"func total(_ xs: [Int]) -> Int { xs.reduce(0, +) }; #first("total", [])"#
+        ) == 0
+    )
+}

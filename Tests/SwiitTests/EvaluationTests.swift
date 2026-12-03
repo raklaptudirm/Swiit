@@ -303,6 +303,13 @@ private func interpreter(
     #expect(try Interpreter().evaluate(kinds + "k(of: 1)") == "any")
     #expect(try Interpreter().evaluate(kinds + #"k(of: "a")"#) == "text")
     #expect(try Interpreter().evaluate(kinds + "let o: Int? = 1; k(of: o)") == "optional")
+
+    // A labeled tuple passes where an unlabeled one is wanted: a dictionary, whose elements are
+    // `(key:value:)`, to `merge`'s dictionary and its sequence of `(Key, Value)`.
+    #expect(
+        try Interpreter().evaluate(#"var d = ["a": 1]; d.merge(["b": 2]) { _, new in new }; d"#)
+            == ["a": 1, "b": 2]
+    )
 }
 
 @Test func aGenericFunctionDeclaredAgainReplacesItself() throws {

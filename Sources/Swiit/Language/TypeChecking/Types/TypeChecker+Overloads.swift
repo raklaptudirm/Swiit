@@ -174,7 +174,10 @@ extension TypeChecker {
                 .allSatisfy { isPassable($0.type, as: $1.type, general: general, &bindings) }
                 && isPassable(a.returns, as: b.returns, general: general, &bindings)
         case (.tuple(let a), .tuple(let b)):
-            guard a.elements.map(\.label) == b.elements.map(\.label) else { return false }
+            // Labels go where they are wanted, or where none are: `(key:value:)` as `(K, V)`.
+            guard a.elements.count == b.elements.count,
+                zip(a.elements, b.elements).allSatisfy({ $1.label == nil || $0.label == $1.label })
+            else { return false }
             return zip(a.elements, b.elements)
                 .allSatisfy { isPassable($0.type, as: $1.type, general: general, &bindings) }
         case (_, _) where isProtocol(wanted):
@@ -224,7 +227,7 @@ extension TypeChecker {
             }
             try prepare(&arguments[index], for: parameter)
             let natural =
-                TypeChecker.hasNaturalType(arguments[index].value)
+                hasNaturalType(arguments[index].value)
                 ? try typeOf(&arguments[index].value) : nil
             let isLiteral = if case .literal = arguments[index].value { true } else { false }
             let wanted = substitute(parameter.type, bindings)
@@ -408,5 +411,13 @@ extension TypeChecker {
         case .ifExpression(let node): branches(of: node).allSatisfy(hasNaturalType)
         default: true
         }
+    }
+
+    /// As `hasNaturalType(_:)`, a macro argument's placeholder being the argument's code.
+    func hasNaturalType(_ expr: Expr) -> Bool {
+        if case .variable(let name) = expr, let argument = macroArguments[name] {
+            return Self.hasNaturalType(argument)
+        }
+        return Self.hasNaturalType(expr)
     }
 }

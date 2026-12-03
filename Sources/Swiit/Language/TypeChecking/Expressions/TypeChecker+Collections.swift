@@ -110,7 +110,7 @@ extension TypeChecker {
     func elementTypes(_ items: inout [Expr]) throws -> [TypeExpression] {
         var types = [TypeExpression?](repeating: nil, count: items.count)
         for index in items.indices
-        where TypeChecker.hasNaturalType(items[index]) || !TypeChecker.isContextual(items[index]) {
+        where hasNaturalType(items[index]) || !TypeChecker.isContextual(items[index]) {
             if case .literal(.nothing) = items[index] { continue }
             types[index] = try typeOf(&items[index])
         }
