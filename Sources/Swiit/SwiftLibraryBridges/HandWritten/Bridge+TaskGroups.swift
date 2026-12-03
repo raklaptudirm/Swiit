@@ -176,12 +176,16 @@ extension Bridge {
         return Function(
             name: name,
             parameters: [
-                Parameter(label: "of", name: "childType", type: .any),
+                Parameter(
+                    label: "of",
+                    name: "childType",
+                    type: .metatype(.parameter("ChildTaskResult"))
+                ),
                 Parameter(
                     label: nil,
                     name: "body",
                     type: .function(
-                        parameters: [.named(typeName, [.unknown])],
+                        parameters: [.named(typeName, [.parameter("ChildTaskResult")])],
                         returns: .parameter("Result"),
                         isThrowing: isThrowing,
                         isAsync: true
@@ -209,7 +213,10 @@ extension Bridge {
             ),
             isThrowing: isThrowing,
             effect: .async,
-            generics: [Symbol.GenericParameter(name: "Result")]
+            generics: [
+                Symbol.GenericParameter(name: "ChildTaskResult"),
+                Symbol.GenericParameter(name: "Result"),
+            ]
         )
     }
 }

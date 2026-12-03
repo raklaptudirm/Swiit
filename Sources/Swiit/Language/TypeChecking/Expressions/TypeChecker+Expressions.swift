@@ -135,12 +135,10 @@ extension TypeChecker {
                 return type
             case .functions(let overloads):
                 return functionValue(name, overloads, expected: expected, expr: &expr)
-            case .structType(let info):
-                return .metatype(.named(info.name))
-            case .enumType(let info):
-                return .metatype(.named(info.name))
-            case .protocolType(let info):
-                return .metatype(.named(info.name))
+            // A type's name is the type as a value, spelled as the type is everywhere (`Void` is
+            // `()`).
+            case .structType(let info), .enumType(let info), .protocolType(let info):
+                return .metatype(TypeExpression.spelled(info.name) ?? .named(info.name))
             case .swiftType(let typeName):
                 return .metatype(TypeExpression.spelled(typeName) ?? .named(typeName))
             case .asyncLet:

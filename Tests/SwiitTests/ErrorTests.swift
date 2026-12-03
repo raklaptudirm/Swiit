@@ -178,3 +178,11 @@ private let errors = """
             == "the value must be String, not Int"
     )
 }
+
+@Test func aTaskGroupHasTheTypeOfItsChildren() throws {
+    #expect(
+        typeError(
+            "await withTaskGroup(of: Int.self) { g in for await v in g { let s: String = v } }"
+        ) == "the value must be String, not Int"
+    )
+}
