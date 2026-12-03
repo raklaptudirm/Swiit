@@ -3,6 +3,21 @@
 
 let vmClosures: [VMSample] = [
     VMSample(
+        name: "locals passed beside computed arguments and an inout one",
+        source: """
+            func add(_ a: inout Int, _ b: Int, _ c: Int) -> Int { a += b; return a * c }
+            func run() -> [Int] {
+                var x = 1
+                let y = 2
+                var out: [Int] = []
+                for i in 0..<3 { out.append(add(&x, y, i + y)) }
+                return out + [x]
+            }
+            run()
+            """,
+        compiles: ["add", "run"]
+    ),
+    VMSample(
         name: "a closure in a local, called, replaced and called again",
         source: """
             func run() -> Int {
