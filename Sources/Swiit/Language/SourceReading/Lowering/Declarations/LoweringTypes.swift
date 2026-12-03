@@ -8,6 +8,10 @@ extension Lowering {
             return try type(named: identifier)
         }
 
+        // An associated type of a type parameter: `Seq.Element`.
+        if let name = Lowering.dependentName(node, among: typeParameters) {
+            return .parameter(name)
+        }
         // A nested type: `FilePath.Component`.
         if let member = node.as(MemberTypeSyntax.self), member.genericArgumentClause == nil,
             let base = dottedName(member.baseType)
@@ -184,5 +188,24 @@ extension Lowering {
             return base + "." + member.name.text
         }
         return nil
+    }
+}
+
+extension Lowering {
+    /// The name of an associated type of a type parameter among `parameters`, as a type parameter of
+    /// its own: `Seq.Element`, which `Seq.Iterator.Element` also names, as in Swift.
+    static func dependentName(_ node: TypeSyntax, among parameters: Set<String>) -> String? {
+        guard let member = node.as(MemberTypeSyntax.self), member.genericArgumentClause == nil
+        else { return nil }
+        var components = [member.name.text]
+        var base = member.baseType
+        while let inner = base.as(MemberTypeSyntax.self) {
+            components.insert(inner.name.text, at: 0)
+            base = inner.baseType
+        }
+        guard let root = base.as(IdentifierTypeSyntax.self)?.name.text, parameters.contains(root)
+        else { return nil }
+        if components == ["Iterator", "Element"] { components = ["Element"] }
+        return ([root] + components).joined(separator: ".")
     }
 }

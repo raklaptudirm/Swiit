@@ -61,6 +61,13 @@ extension Lowering {
         return .member(try expression(base), name)
     }
 
+    /// The type a name written as an expression's type means: a type parameter in scope, or the
+    /// type of that name.
+    func typeNamed(_ name: String) -> TypeExpression {
+        if typeParameters.contains(name) { return .parameter(.init(name)) }
+        return TypeExpression.spelled(name) ?? .named(name)
+    }
+
     mutating func arguments(_ list: LabeledExprListSyntax) throws -> [Argument] {
         try list.map { Argument(label: $0.label?.text, value: try expression($0.expression)) }
     }
@@ -79,7 +86,7 @@ extension Lowering {
             return .annotated(
                 made,
                 .list(
-                    TypeExpression.spelled(element.baseName.text) ?? .named(element.baseName.text)
+                    typeNamed(element.baseName.text)
                 )
             )
         }
@@ -92,8 +99,8 @@ extension Lowering {
             return .annotated(
                 made,
                 .dictionary(
-                    TypeExpression.spelled(key.baseName.text) ?? .named(key.baseName.text),
-                    TypeExpression.spelled(value.baseName.text) ?? .named(value.baseName.text)
+                    typeNamed(key.baseName.text),
+                    typeNamed(value.baseName.text)
                 )
             )
         }

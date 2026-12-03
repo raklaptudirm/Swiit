@@ -293,6 +293,17 @@ extension TypeChecker {
     }
 
     func memberType(of written: TypeExpression, _ name: String) throws -> TypeExpression {
+        // A value of a type parameter has what its constraints give it.
+        if case .parameter(let parameter) = written {
+            for constraint in constraints(of: parameter.name) {
+                switch constraint {
+                case .equals(let type): return try memberType(of: type, name)
+                case .conforms(to: let type):
+                    if let found = try? memberType(of: type, name) { return found }
+                }
+            }
+            throw TypeError("\(parameter.name) has no member '\(name)'")
+        }
         let base = erased(written)
         // What the type declares, or an extension (or a protocol's default) adds.
         let description = describe(base)

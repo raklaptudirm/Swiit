@@ -69,7 +69,9 @@ extension TypeChecker {
                             && fits(x.type, y.type)
                     }
         }
-        if case .parameter = actual { return true }
+        if case .parameter(let parameter) = actual {
+            return parameterFits(parameter.name, expected)
+        }
         if case .parameter = expected { return true }
         if let (ar, av) = actual.keyPathTypes, let (br, bv) = expected.keyPathTypes {
             return fits(br, ar) && fits(av, bv)
@@ -270,6 +272,12 @@ extension TypeChecker {
     }
 
     func elementType(of type: TypeExpression, async: Bool = false) throws -> TypeExpression {
+        // A type parameter that is a sequence has the elements its `Element` says.
+        if case .parameter(let parameter) = type, !async,
+            constraints(of: parameter.name).contains(where: isSequenceConstraint)
+        {
+            return resolvedParameter(parameter.name + ".Element")
+        }
         if let name = type.plainName,
             let element = interpreter.bridged[name]?.checkedAssociatedTypes["Element"]
         {
@@ -296,5 +304,53 @@ extension TypeChecker {
         }
         if type == .unknown || type == .any { return .unknown }
         throw TypeError("can't iterate over \(type)")
+    }
+}
+
+extension TypeChecker {
+    /// What the innermost generic declaration that has the type parameter `name` asks of it.
+    func constraints(of name: String) -> [Symbol.Constraint] {
+        for context in genericContexts.reversed() {
+            if let parameter = context.first(where: { $0.name == name }) {
+                return parameter.constraints
+            }
+        }
+        return []
+    }
+
+    /// Whether a value of the type parameter `name` can be used where `expected` is. One of the
+    /// declaration being checked is what its constraints say; one of a signature being matched is
+    /// unbound yet, and fits.
+    func parameterFits(_ name: String, _ expected: TypeExpression) -> Bool {
+        guard isInGenericContext(name) else { return true }
+        return constraints(of: name)
+            .contains {
+                switch $0 {
+                case .equals(let type), .conforms(to: let type): fits(type, expected)
+                }
+            }
+    }
+
+    /// Whether `name` is a type parameter of a generic declaration being checked.
+    func isInGenericContext(_ name: String) -> Bool {
+        let root = name.split(separator: ".").first.map(String.init) ?? name
+        return genericContexts.contains { $0.contains { $0.name == root } }
+    }
+
+    /// The type parameter `name`, or the type a same-type requirement makes it (`where Seq.Element
+    /// == Int`).
+    func resolvedParameter(_ name: String) -> TypeExpression {
+        for case .equals(let type) in constraints(of: name) { return type }
+        return .parameter(.init(name))
+    }
+
+    /// Whether a constraint makes a type parameter a sequence: it conforms to `Sequence`, or to a
+    /// protocol that refines it.
+    func isSequenceConstraint(_ constraint: Symbol.Constraint) -> Bool {
+        guard case .conforms(to: let type) = constraint, let name = type.plainName else {
+            return false
+        }
+        return ["Sequence", "Collection", "BidirectionalCollection", "RandomAccessCollection"]
+            .contains(name)
     }
 }

@@ -91,7 +91,8 @@ extension Lowering {
     }
 
     /// `<T, U: Comparable>` and `where T: Equatable`: each type parameter, and the protocols it has
-    /// to conform to. Anything else a `where` says (same-type requirements) is left unchecked.
+    /// to conform to. An associated type a `where` names (`Seq.Element: Hashable`,
+    /// `Seq.Element == T`) is a type parameter of its own (`Seq.Element`), with what it says of it.
     func genericParameters(
         _ clause: GenericParameterClauseSyntax?,
         where whereClause: GenericWhereClauseSyntax? = nil
@@ -105,17 +106,43 @@ extension Lowering {
                 )
             )
         }
+        let names = Set(generics.map(\.name))
         for requirement in whereClause?.requirements ?? [] {
-            guard case .conformanceRequirement(let conformance) = requirement.requirement,
-                let left = conformance.leftType.as(IdentifierTypeSyntax.self),
-                let index = generics.firstIndex(where: { $0.name == left.name.text })
-            else { continue }
-            generics[index] = Symbol.GenericParameter(
-                name: generics[index].name,
-                constraints: generics[index].constraints + constraints(of: conformance.rightType)
-            )
+            let left: TypeSyntax
+            let added: [Symbol.Constraint]
+            switch requirement.requirement {
+            case .conformanceRequirement(let conformance):
+                left = conformance.leftType
+                added = constraints(of: conformance.rightType)
+            case .sameTypeRequirement(let sameType):
+                guard let leftType = sameType.leftType.as(TypeSyntax.self),
+                    let rightType = sameType.rightType.as(TypeSyntax.self)
+                else { continue }
+                left = leftType
+                added = [.equals(requiredType(rightType, among: names))]
+            default: continue
+            }
+            let name =
+                left.as(IdentifierTypeSyntax.self)?.name.text
+                ?? Lowering.dependentName(left, among: names)
+            guard let name, names.contains(name) || name.contains(".") else { continue }
+            if let index = generics.firstIndex(where: { $0.name == name }) {
+                generics[index].constraints += added
+            } else {
+                generics.append(Symbol.GenericParameter(name: name, constraints: added))
+            }
         }
         return generics
+    }
+
+    /// The type a same-type requirement gives: one of the type parameters `names`, an associated type
+    /// of one, or a type written as elsewhere.
+    private func requiredType(_ node: TypeSyntax, among names: Set<String>) -> TypeExpression {
+        if let name = node.as(IdentifierTypeSyntax.self)?.name.text, names.contains(name) {
+            return .parameter(name)
+        }
+        if let name = Lowering.dependentName(node, among: names) { return .parameter(name) }
+        return (try? type(node)) ?? .named(node.trimmedDescription)
     }
 
     /// What `Comparable` or `Comparable & Hashable` asks of a type: it conforms to each.

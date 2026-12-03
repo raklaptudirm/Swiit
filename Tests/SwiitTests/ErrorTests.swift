@@ -142,3 +142,32 @@ private let errors = """
             == .string("int 3")
     )
 }
+
+// A value of a type parameter has what its constraints say, and no more, as in Swift.
+
+@Test func aTypeParameterHasTheMembersOfItsConstraints() throws {
+    #expect(typeError("func f<T>(_ x: T) -> Int { x.count }") == "T has no member 'count'")
+    let scored = """
+        protocol Scored { var score: Int { get } }
+        struct A: Scored { var score: Int }
+        func best<T: Scored>(_ x: T) -> Int { x.score }
+        best(A(score: 3))
+        """
+    #expect(try eval(scored) == .int(3))
+}
+
+@Test func anAssociatedTypeIsWhatItsRequirementSays() throws {
+    let sum = """
+        func sum<S: Sequence>(_ s: S) -> Int where S.Iterator.Element == Int {
+            var t = 0
+            for x in s { t += x }
+            return t
+        }
+        sum([1, 2, 3])
+        """
+    #expect(try eval(sum) == .int(6))
+    #expect(
+        typeError("func f<S: Sequence>(_ s: S) { for x in s { let n: Int = x } }")
+            == "the value must be Int, not S.Element"
+    )
+}

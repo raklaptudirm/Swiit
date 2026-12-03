@@ -84,7 +84,7 @@ extension TypeChecker {
                 )
             }
             // A type parameter isn't known in the body: values of it can be used as any.
-            let known = substitute(parameter.type, [:])
+            let known = parameter.type
             names[parameter.name] = .variable(
                 parameter.variadic ? .list(known) : known,
                 mutable: parameter.isInout
@@ -118,10 +118,12 @@ extension TypeChecker {
             )
         )
         scopes.append(names)
+        genericContexts.append(decl.generics)
         defer {
             returns.removeLast()
             errorContexts.removeLast()
             scopes.removeLast()
+            genericContexts.removeLast()
         }
 
         // `await` only in an `async` function.
