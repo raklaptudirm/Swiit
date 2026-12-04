@@ -36,9 +36,19 @@ public indirect enum TypeExpression: Sendable, Hashable, CustomStringConvertible
     /// `func first() -> Element`. It stands where a type would be, with nothing declared under it.
     public struct GenericParameter: Sendable, Hashable, ExpressibleByStringLiteral {
         public var name: String
+        /// Whose it is: the declaration's, or a variable the checker solves while it checks one
+        /// call, which stands for what that call binds the parameter to.
+        var role = Role.declared
 
         public init(_ name: String) { self.name = name }
         public init(stringLiteral name: String) { self.name = name }
+
+        enum Role: Sendable, Hashable {
+            case declared
+            /// The variable for the parameter in one call the checker is matching: never the
+            /// declaration's parameter of the same name, nor another call's.
+            case solved(call: Int)
+        }
     }
 
     /// A tuple type: `(Int, String)` or `(x: Int, y: Int)`. `.void` is the empty one.

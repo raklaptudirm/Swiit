@@ -106,7 +106,7 @@ extension TypeChecker {
         let result =
             decl.isFailable
             ? TypeExpression.optional(.void)
-            : substitute(decl.returnType ?? .void, [:], keepingUnbound: true)
+            : substitute(decl.returnType ?? .void, [:], unbound: .kept)
         try checkBecomingAsync(decl)
         let topLevel = effectContexts.count == 1
         returns.append(ReturnContext(declared: result))
@@ -136,7 +136,7 @@ extension TypeChecker {
                 return
             }
             try checkBlock(&decl.body)
-            if result != .void && result != .unknown && !decl.isFailable
+            if result != .void && !result.isHole && !decl.isFailable
                 && !definitelyReturns(decl.body)
             {
                 throw TypeError("\(decl.name) must return \(result) on every path")

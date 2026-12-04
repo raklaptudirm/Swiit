@@ -21,7 +21,7 @@ extension Interpreter {
         func signature() -> Symbol.Signature {
             Symbol.Signature(
                 parameters: member.parameters.map {
-                    let substituted = checker.substitute($0.type, bindings, keepingUnbound: true)
+                    let substituted = checker.substitute($0.type, bindings, unbound: .kept)
                     return Symbol.Parameter(
                         label: $0.label,
                         name: $0.name,
@@ -34,7 +34,7 @@ extension Interpreter {
                     )
                 },
                 returns: byReference(
-                    checker.substitute(member.returns, bindings, keepingUnbound: true)
+                    checker.substitute(member.returns, bindings, unbound: .kept)
                 ),
                 throwing: throwing(),
                 isAsync: member.effect != .sync,
@@ -68,7 +68,7 @@ extension Interpreter {
                     summary: summary,
                     attributes: member.attributes,
                     type: byReference(
-                        checker.substitute(member.returns, bindings, keepingUnbound: true)
+                        checker.substitute(member.returns, bindings, unbound: .kept)
                     ),
                     isSettable: isSettable,
                     isStatic: member.isStatic,
@@ -308,13 +308,13 @@ extension Interpreter {
             for var made in checker.sequenceSignatures(set) {
                 made.parameters = made.parameters.map {
                     var p = $0
-                    p.type = checker.substitute(p.type, ["Element": element], keepingUnbound: true)
+                    p.type = checker.substitute(p.type, ["Element": element], unbound: .kept)
                     return p
                 }
                 made.returns = checker.substitute(
                     made.returns,
                     ["Element": element],
-                    keepingUnbound: true
+                    unbound: .kept
                 )
                 found.append(methodSymbol(made, dropping: true))
             }

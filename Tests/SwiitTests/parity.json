@@ -2482,5 +2482,11 @@
   "source": "enum E { case a\n static let n = 3\n func f() -> Int { E.n * 2 } }\nextension E { static let m = E.n + 1; func g() -> Int { E.m } }\nprint(E.a.f(), E.a.g(), S().f())\nstruct S { static let n = 3\n func f() -> Int { S.n * 2 } }\nclass Base {\n    var id: Int\n    lazy var heavy = id * 100\n    lazy var tag = \"t\\(id)\"\n    init(id: Int) { self.id = id }\n    func show() -> String { \"\\(heavy) \\(tag)\" }\n}\nprint(Base(id: 2).show(), Base(id: 3).heavy + 1)\n",
   "expected": "6 4 6\n200 t2 301\n",
   "status": "ok"
+ },
+ {
+  "name": "a generic function calling generic ones whose parameters have the same names",
+  "source": "func wrap<T>(_ xs: [T]) -> [[T]] { xs.map { [$0] } }\nfunc firsts<T, U>(_ pairs: [(T, U)]) -> [T] { pairs.map { $0.0 } }\nfunc apply<T>(_ x: T, _ f: (T) -> T) -> T { f(x) }\nfunc twice<T>(_ x: T) -> [T] { apply([x]) { $0 + $0 } }\nprint(wrap([1, 2]), firsts([(1, \"x\"), (2, \"y\")]), apply(3) { $0 * 2 }, twice(\"a\"))\n",
+  "expected": "[[1], [2]] [1, 2] 6 [\"a\", \"a\"]\n",
+  "status": "ok"
  }
 ]

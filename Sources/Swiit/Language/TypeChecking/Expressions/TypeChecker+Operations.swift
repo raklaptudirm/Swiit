@@ -14,9 +14,12 @@ extension TypeChecker {
             let type = try typeOf(&operand, expecting: op == .not ? .bool : expected)
             expr = .unary(op, operand)
             switch (op, type) {
-            case (.not, .bool), (.not, .unknown): return .bool
-            case (.negate, .int), (.negate, .double), (.negate, .unknown): return type
-            case (.bitNot, .int), (.bitNot, .unknown): return .int
+            case (.not, .bool): return .bool
+            case (.negate, .int), (.negate, .double): return type
+            case (.bitNot, .int): return .int
+            case (.not, _) where type.isHole: return .bool
+            case (.negate, _) where type.isHole: return type
+            case (.bitNot, _) where type.isHole: return .int
             default:
                 if type.plainName != nil,
                     let result = userOperatorType("prefix " + op.rawValue, [type])
@@ -113,7 +116,7 @@ extension TypeChecker {
             let type = try typeOf(&inner)
             expr = .forceUnwrap(inner)
             if let wrapped = type.optionalWrapped { return wrapped }
-            if type == .unknown { return .unknown }
+            if type.isHole { return .unknown }
             throw TypeError("'!' unwraps an optional, but this is \(type)")
         case .optionalMember(var base, let name):
             let wrapped = try optionalBase(&base)
@@ -133,12 +136,12 @@ extension TypeChecker {
                 let type = chosen.type
                 expr = Expr.optionalSubscripted(base, arguments).choosing(chosen.overload)
                 if type.optionalWrapped != nil { return type }
-                return type == .unknown ? .unknown : .optional(type)
+                return type.isHole ? .unknown : .optional(type)
             }
             expr = .optionalMember(base, name)
             let member = try memberType(of: wrapped, name)
             if member.optionalWrapped != nil { return member }
-            return member == .unknown ? .unknown : .optional(member)
+            return member.isHole ? .unknown : .optional(member)
         case .optionalSubscripted(var base, var arguments):
             let wrapped = try optionalBase(&base)
             guard let structName = erasedName(wrapped), let info = structInfo(named: structName)
@@ -149,7 +152,7 @@ extension TypeChecker {
             let element = found.type
             expr = Expr.optionalSubscripted(base, arguments).choosing(found.overload)
             if element.optionalWrapped != nil { return element }
-            return element == .unknown ? .unknown : .optional(element)
+            return element.isHole ? .unknown : .optional(element)
         case .optionalIndex(var base, var index):
             let wrapped = try optionalBase(&base)
             // Typed as `base![index]` would be, then made optional.
@@ -157,7 +160,7 @@ extension TypeChecker {
             let element = try found?.type ?? indexType(of: wrapped, &index)
             expr = Expr.optionalIndex(base, index).choosing(found?.overload)
             if element.optionalWrapped != nil { return element }
-            return element == .unknown ? .unknown : .optional(element)
+            return element.isHole ? .unknown : .optional(element)
         case .chosen(var inner, let overload):
             let type = try typeOf(&inner, expecting: expected)
             // A subscript checked again names its overload itself.
@@ -228,7 +231,7 @@ extension TypeChecker {
     func optionalBase(_ base: inout Expr) throws -> TypeExpression {
         let type = try typeOf(&base)
         if let wrapped = type.optionalWrapped { return wrapped }
-        if type == .unknown { return .unknown }
+        if type.isHole { return .unknown }
         throw TypeError("'?.' is for optionals; \(type) isn't one: use '.'")
     }
 }

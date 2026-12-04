@@ -183,7 +183,7 @@ extension TypeChecker {
             return element
         }
 
-        if type == .unknown || type == .any {
+        if type.isHole || type == .any {
             return .unknown
         }
 
@@ -234,7 +234,7 @@ extension TypeChecker {
             // Assigning nil removes the entry.
             return last ? .optional(value) : value
         }
-        if type == .unknown || type == .any {
+        if type.isHole || type == .any {
             _ = try typeOf(&indexExpr)
             return .unknown
         }

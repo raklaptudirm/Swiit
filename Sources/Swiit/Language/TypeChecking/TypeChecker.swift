@@ -165,6 +165,8 @@ final class TypeChecker {
     /// Places that can throw, so far: how a `try` or a closure knows it
     /// covers one.
     var throwingSites = 0
+    /// How many calls have been matched, which numbers each one's type variables.
+    var matchedCalls = 0
     /// Above zero while checking what an `await` covers.
     var awaitDepth = 0
     /// Calls to `async` functions so far: how an `await` knows it covers one.

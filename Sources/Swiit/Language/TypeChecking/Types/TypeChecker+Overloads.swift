@@ -223,6 +223,9 @@ extension TypeChecker {
         // say from those (`where Failure == Error`, `where S.Element == Element`).
         var bindings = initial
         solveSameTypeRequirements(of: signature, &bindings)
+        // A type parameter not bound yet is a variable of this call's, which an argument binds.
+        matchedCalls += 1
+        let call = matchedCalls
         var argumentsThrow = false
         func take(_ parameter: Parameter) throws {
             let passed = if case .inoutArgument = arguments[index].value { true } else { false }
@@ -241,7 +244,7 @@ extension TypeChecker {
                 hasNaturalType(arguments[index].value)
                 ? try typeOf(&arguments[index].value) : nil
             let isLiteral = if case .literal = arguments[index].value { true } else { false }
-            let wanted = substitute(parameter.type, bindings)
+            let wanted = substitute(parameter.type, bindings, unbound: .opened(call: call))
             let written = arguments[index].value
             let actual = try typeOf(&arguments[index].value, expecting: wanted)
             guard fits(actual, wanted) else {
@@ -263,7 +266,7 @@ extension TypeChecker {
             // is no conversion.
             let (extra, isUncertain) = conversionCost(
                 natural: natural,
-                wanted: substitute(parameter.type, bindings),
+                wanted: substitute(parameter.type, bindings, unbound: .opened(call: call)),
                 actual: actual,
                 isLiteral: isLiteral
             )
@@ -301,18 +304,8 @@ extension TypeChecker {
             error.isArity = true
             throw error
         }
-        if let expected, !expected.mentionsUnknown {
-            var used = bindings
-            unify(signature.returns, expected, &used)
-            for (name, type) in used where bindings[name] == nil { bindings[name] = type }
-            solveSameTypeRequirements(of: signature, &bindings)
-        }
-        // Every type parameter is bound by the arguments or the context, as in Swift.
-        for generic in signature.generics
-        where substitute(.parameter(.init(generic.name)), bindings).mentionsUnknown {
-            throw TypeError("\(name): generic parameter '\(generic.name)' could not be inferred")
-        }
-        try checkConstraints(of: signature, bindings: bindings)
+        if let expected { bindResult(of: signature, to: expected, &bindings) }
+        try checkBindings(of: signature, bindings: bindings)
         let throwing = signature.isThrowing || signature.isRethrowing && argumentsThrow
         return OverloadMatch(
             cost: cost,
@@ -321,6 +314,20 @@ extension TypeChecker {
             throwing: throwing,
             solved: bindings
         )
+    }
+
+    /// Binds the type parameters the arguments left open by what the call is used as: `Stack<Int>`
+    /// for `Stack()` in `let s: Stack<Int> = Stack()`.
+    private func bindResult(
+        of signature: Signature,
+        to expected: TypeExpression,
+        _ bindings: inout [String: TypeExpression]
+    ) {
+        guard !expected.mentionsHoles else { return }
+        var used = bindings
+        unify(signature.returns, expected, &used)
+        for (name, type) in used where bindings[name] == nil { bindings[name] = type }
+        solveSameTypeRequirements(of: signature, &bindings)
     }
 
     /// Binds what `signature`'s same-type requirements say from what is bound already, each side
@@ -343,8 +350,8 @@ extension TypeChecker {
                 let before = bindings
                 let left = substitute(.parameter(.init(name)), bindings)
                 let right = substitute(type, bindings)
-                if !left.mentionsUnknown { unify(type, left, &bindings) }
-                if !right.mentionsUnknown, bindings[name] == nil { bindings[name] = right }
+                if !left.mentionsHoles { unify(type, left, &bindings) }
+                if !right.mentionsHoles, bindings[name] == nil { bindings[name] = right }
                 if bindings != before { learned = true }
             }
         }
@@ -389,8 +396,9 @@ extension TypeChecker {
     ) -> (cost: Int, uncertain: Bool) {
         var cost = 0
         switch (natural, wanted) {
-        case (.unknown?, _): break
-        case (_, .any), (_, .unknown): cost += 3
+        case (let natural?, _) where natural.isHole: break
+        case (_, .any): cost += 3
+        case (_, let wanted) where wanted.isHole: cost += 3
         // A literal made into another type than its own (`"x"` as a
         // Character) ranks below one taken as it is, as in Swift:
         // `String("x")` takes the String.
@@ -398,7 +406,7 @@ extension TypeChecker {
         // A value made optional is a conversion, which binding a type parameter is not: `f<T>(_: T)`
         // takes an Int before `f<T>(_: T?)` does.
         case (_, let wanted)
-        where wanted.optionalWrapped != nil && actual.optionalWrapped == nil && actual != .unknown:
+        where wanted.optionalWrapped != nil && actual.optionalWrapped == nil && !actual.isHole:
             cost += 2
         // A protocol's type (`some Sequence<Character>`) is bound to the argument's type as a type
         // parameter is: no conversion.
@@ -417,12 +425,12 @@ extension TypeChecker {
             // drops it.
             if case .function(let given) = actual,
                 case .function(let accepted) = wanted, accepted.returns == .void,
-                given.returns != .void, given.returns != .unknown
+                given.returns != .void, !given.returns.isHole
             {
                 cost += 1
             }
         }
-        return (cost, natural == .unknown)
+        return (cost, natural?.isHole == true)
     }
 
     /// Whether a type is a protocol's, which any type conforming to it is: a declared protocol, or
@@ -431,18 +439,23 @@ extension TypeChecker {
         type.sequenceElement != nil || describe(type)?.kind == .protocol
     }
 
-    /// A type parameter bound to what an argument shows must meet what the signature asks of it.
-    private func checkConstraints(
+    /// Each type parameter is bound, and what it is bound to meets what the signature asks of it.
+    private func checkBindings(
         of signature: Signature,
         bindings: [String: TypeExpression]
     ) throws {
         let name = signature.name
+        // Every type parameter is bound by the arguments or the context, as in Swift.
+        for generic in signature.generics
+        where substitute(.parameter(.init(generic.name)), bindings).mentionsHoles {
+            throw TypeError("\(name): generic parameter '\(generic.name)' could not be inferred")
+        }
         for parameter in signature.generics {
-            guard let bound = bindings[parameter.name], bound != .unknown else { continue }
+            guard let bound = bindings[parameter.name], !bound.isHole else { continue }
             // A same-type requirement is met by what the other side is bound to.
             let constraints = parameter.constraints.map { constraint in
                 guard case .equals(let type) = constraint else { return constraint }
-                return .equals(substitute(type, bindings, keepingUnbound: true))
+                return .equals(substitute(type, bindings, unbound: .kept))
             }
             for constraint in constraints where !satisfies(bound, constraint) {
                 let wanted: String =

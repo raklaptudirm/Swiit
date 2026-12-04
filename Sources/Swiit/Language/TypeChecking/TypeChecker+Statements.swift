@@ -321,7 +321,7 @@ extension TypeChecker {
             } else {
                 context.seen.append(try typeOf(&value!))
             }
-        } else if let declared = context.declared, declared != .void, declared != .unknown,
+        } else if let declared = context.declared, declared != .void, !declared.isHole,
             declared != .optional(.void)
         {
             throw TypeError("this function must return \(declared)")
@@ -343,7 +343,7 @@ extension TypeChecker {
             try throwingSite("'for try await'")
             return
         }
-        if sequence != .unknown {
+        if !sequence.isHole {
             guard let (bridgedType, bindings) = bridged(sequence),
                 bridgedConforms(bridgedType, bindings, to: "AsyncSequence")
             else {
@@ -363,7 +363,7 @@ extension TypeChecker {
     /// A condition, which is a Bool.
     func checkCondition(_ condition: inout Expr) throws {
         let type = try typeOf(&condition, expecting: .bool)
-        guard type == .bool || type == .unknown else {
+        guard type == .bool || type.isHole else {
             throw TypeError("a condition must be a Bool, not \(type)")
         }
     }
@@ -420,7 +420,7 @@ extension TypeChecker {
             let type = try typeOf(&value)
             if let wrapped = type.optionalWrapped {
                 bound[name] = .variable(wrapped, mutable: mutable)
-            } else if type == .unknown {
+            } else if type.isHole {
                 bound[name] = .variable(.unknown, mutable: mutable)
             } else {
                 throw TypeError("'let' in a condition unwraps an optional, but this is \(type)")
@@ -501,7 +501,7 @@ extension TypeChecker {
                 }
                 subject = .named(typeName)
             }
-            if subject == .unknown {
+            if subject.isHole {
                 for index in (arguments ?? []).indices {
                     try checkPattern(&arguments![index].pattern, against: .unknown, binding: &bound)
                 }
@@ -555,7 +555,7 @@ extension TypeChecker {
             var wrapped = TypeExpression.unknown
             if let held = type.optionalWrapped {
                 wrapped = held
-            } else if type != .unknown && type != .any {
+            } else if !type.isHole && type != .any {
                 throw TypeError("'?' in a pattern matches an optional, not \(type)")
             }
             try checkPattern(&inner, against: wrapped, binding: &bound)
@@ -580,7 +580,7 @@ extension TypeChecker {
                         binding: &bound
                     )
                 }
-            } else if type == .unknown || type == .any {
+            } else if type.isHole || type == .any {
                 for index in patterns.indices {
                     try checkPattern(&patterns[index], against: .unknown, binding: &bound)
                 }

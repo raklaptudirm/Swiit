@@ -21,8 +21,8 @@ extension TypeChecker {
                 _ = try typeOf(&rhs, expecting: left)
                 return left
             }
-            let right = try typeOf(&rhs, expecting: wrapped == .unknown ? expected : wrapped)
-            if wrapped == .unknown { return right }
+            let right = try typeOf(&rhs, expecting: wrapped.isHole ? expected : wrapped)
+            if wrapped.isHole { return right }
             if fits(right, wrapped) { return wrapped }
             if fits(right, left) { return left }
             throw TypeError("'??' needs a \(wrapped) on its right, not \(right)")
@@ -38,7 +38,7 @@ extension TypeChecker {
             // Anything optional compares with a `nil` literal, as in Swift.
             if case .literal(.nothing) = rhs { return .bool }
             if case .literal(.nothing) = lhs { return .bool }
-            let compared = left == .unknown ? right : left
+            let compared = left.isHole ? right : left
             guard conforms(compared, to: "Equatable") else {
                 throw TypeError(
                     "'\(op.rawValue)' needs Equatable values, and \(compared) isn't: declare it, as in struct \(compared): Equatable"
@@ -132,15 +132,15 @@ extension TypeChecker {
     ) throws -> TypeExpression {
         if left.plainName != nil, let type = declaredOperatorType(op, left, right) { return type }
         if right.plainName != nil, let type = declaredOperatorType(op, left, right) { return type }
-        if left == .unknown || right == .unknown {
+        if left.isHole || right.isHole {
             switch op {
             case .less, .lessEqual, .greater, .greaterEqual: return .bool
             case .closedRange, .halfOpenRange:
                 return .named(
                     op == .closedRange ? "ClosedRange" : "Range",
-                    [left == .unknown ? right : left]
+                    [left.isHole ? right : left]
                 )
-            default: return left == .unknown ? right : left
+            default: return left.isHole ? right : left
             }
         }
         let fail = TypeError("'\(op.rawValue)' can't be applied to \(left) and \(right)")

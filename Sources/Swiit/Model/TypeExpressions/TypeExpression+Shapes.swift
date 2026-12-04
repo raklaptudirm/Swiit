@@ -161,18 +161,33 @@ extension TypeExpression {
         return names
     }
 
-    /// This type with each type it is made of replaced by `transform`: a named type's arguments, a
-    /// function's parameters, result and failure, a tuple's elements, a metatype's instance.
-    /// Whether the type is not known, or has a part that is not (`[_]`, `_?`).
-    var mentionsUnknown: Bool {
-        var found = self == .unknown
+    /// A type variable the checker is solving for a call.
+    static func variable(_ name: String, call: Int) -> TypeExpression {
+        var parameter = GenericParameter(name)
+        parameter.role = .solved(call: call)
+        return .parameter(parameter)
+    }
+
+    /// Whether the type is not known yet while a call is checked: a type variable the checker is
+    /// solving, or `_`.
+    var isHole: Bool {
+        if self == .unknown { return true }
+        if case .parameter(let parameter) = self, parameter.role != .declared { return true }
+        return false
+    }
+
+    /// Whether the type is not known yet, or has a part that is not (`[T]` with `T` being solved).
+    var mentionsHoles: Bool {
+        var found = isHole
         _ = mapping { part in
-            if part.mentionsUnknown { found = true }
+            if part.mentionsHoles { found = true }
             return part
         }
         return found
     }
 
+    /// This type with each type it is made of replaced by `transform`: a named type's arguments, a
+    /// function's parameters, result and failure, a tuple's elements, a metatype's instance.
     func mapping(_ transform: (TypeExpression) -> TypeExpression) -> TypeExpression {
         switch self {
         case .named(let named):

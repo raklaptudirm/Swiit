@@ -73,7 +73,7 @@ extension TypeChecker {
             let type: TypeExpression
             if parameter.type != .any {
                 type = parameter.type
-            } else if let wanted, wanted.type != .unknown {
+            } else if let wanted, !wanted.type.isHole {
                 type = wanted.type
             } else if index < ignored {
                 type = .void
@@ -89,10 +89,10 @@ extension TypeChecker {
             if changes { closure.parameters[index].isInout = true }
             names[parameter.name] = .variable(type, mutable: changes)
         }
-        let declared = closure.returnType ?? (expectedResult == .unknown ? nil : expectedResult)
+        let declared = closure.returnType ?? (expectedResult?.isHole == true ? nil : expectedResult)
         // What the closure gives, if that is settled before its body is read: a result wanted with
         // a part not known yet (`T?`, T not bound) is what the body gives, which binds the part.
-        let settled = declared.flatMap { $0.mentionsUnknown ? nil : $0 }
+        let settled = declared.flatMap { $0.mentionsHoles ? nil : $0 }
         let context = ReturnContext(declared: declared == .void ? nil : declared)
         let sitesBefore = throwingSites
         let tryBefore = tryDepth
@@ -135,7 +135,7 @@ extension TypeChecker {
                 ?? (context.seen.isEmpty ? .void : .unknown)
         }
         // The function it makes says what it gives, as one written with `->` does.
-        if closure.returnType == nil, !result.mentionsUnknown { closure.returnType = result }
+        if closure.returnType == nil, !result.mentionsHoles { closure.returnType = result }
         return .function(
             .init(
                 parameters: parameterTypes,

@@ -318,7 +318,7 @@ extension TypeChecker {
     func hasMember(_ type: TypeExpression, named name: String) -> Bool {
         // A value of no type known yet (`self` in an extension of `Collection`) has the members the
         // collections share, which `Array` has all of.
-        if type == .unknown { return hasMember(.list(.unknown), named: name) }
+        if type.isHole { return hasMember(.list(.unknown), named: name) }
         if describe(type)?.instanceMember(name) != nil { return true }
         if type.plainName != nil { return false }
         if let (bridgedType, _) = bridged(type) {

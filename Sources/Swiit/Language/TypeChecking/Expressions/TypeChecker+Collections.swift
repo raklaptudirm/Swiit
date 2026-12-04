@@ -60,7 +60,7 @@ extension TypeChecker {
                         type: try typeOf(
                             &elements[index].value,
                             expecting: wanted?[index].type
-                                ?? (expected == .any || expected == .unknown ? .unknown : nil)
+                                ?? (expected == .any || expected?.isHole == true ? .unknown : nil)
                         )
                     )
                 )
@@ -76,7 +76,7 @@ extension TypeChecker {
         // A generic parameter not yet bound (`[Element]` before the call says) asks nothing of the
         // elements: they say what it is. A list is a sequence too (`some Sequence<Any>`).
         if let element = expected?.arrayElement ?? expected?.sequenceElement,
-            element != .unknown || items.isEmpty
+            !element.isHole || items.isEmpty
         {
             var types: [TypeExpression] = []
             for index in items.indices {
@@ -105,7 +105,7 @@ extension TypeChecker {
             _ = try elementTypes(&items)
             return .list(.any)
         }
-        if expected == .unknown, !items.isEmpty {
+        if expected?.isHole == true, !items.isEmpty {
             // Wherever it goes takes anything: it is of its own type, as with nothing expected.
             return try listType(&items, expected: nil)
         }
@@ -152,7 +152,7 @@ extension TypeChecker {
         expected: TypeExpression?
     ) throws -> TypeExpression {
         if let (key, value) = expected?.dictionaryTypes,
-            key != .unknown && value != .unknown || entries.isEmpty
+            !key.isHole && !value.isHole || entries.isEmpty
         {
             for index in entries.indices {
                 try expect(&entries[index].key, key, "a key")
@@ -192,7 +192,7 @@ extension TypeChecker {
                 common = filling(type, from: common)
                 continue
             }
-            if common == .unknown || type == .unknown { common = .unknown; continue }
+            if common.isHole || type.isHole { common = .unknown; continue }
             return nil
         }
         return common
@@ -201,8 +201,8 @@ extension TypeChecker {
     /// `type` with each part not known yet taken from `known`, a type that fits it: `Int?` for `_?`
     /// and `Int`, as the branches `$0` and `nil` make it.
     func filling(_ type: TypeExpression, from known: TypeExpression) -> TypeExpression {
-        guard type.mentionsUnknown else { return type }
-        if type == .unknown { return known }
+        guard type.mentionsHoles else { return type }
+        if type.isHole { return known }
         if let wrapped = type.optionalWrapped {
             return .optional(filling(wrapped, from: known.optionalWrapped ?? known))
         }

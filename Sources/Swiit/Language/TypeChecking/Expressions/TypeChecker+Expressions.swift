@@ -270,8 +270,8 @@ extension TypeChecker {
             error.isArity = true
             throw error
         }
-        guard var type = root, type != .unknown else {
-            if expected == .unknown || expected == .any || root == .unknown {
+        guard var type = root, !type.isHole else {
+            if expected?.isHole == true || expected == .any || root?.isHole == true {
                 return .keyPath(.unknown, .unknown)
             }
             throw TypeError(

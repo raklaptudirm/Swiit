@@ -50,7 +50,7 @@ extension TypeChecker {
         }
         if type.genericParts != nil { return bridgedElement(type) }
         if let element = type.arrayElement { return element }
-        return type == .unknown ? .unknown : nil
+        return type.isHole ? .unknown : nil
     }
 }
 
@@ -65,7 +65,7 @@ extension TypeChecker {
             return nil
         }
         for (name, associated) in bridgedType.checkedAssociatedTypes where bindings[name] == nil {
-            bindings[name] = substitute(associated, bindings, keepingUnbound: true)
+            bindings[name] = substitute(associated, bindings, unbound: .kept)
         }
         return (bridgedType, bindings)
     }
@@ -107,7 +107,7 @@ extension TypeChecker {
     /// What a Swift parameter taking any sequence gets from a value of
     /// `type`: a String's Characters, a dictionary's (key, value) pairs.
     func anySequenceElement(_ type: TypeExpression) -> TypeExpression? {
-        type == .unknown ? .unknown : bridgedElement(type) ?? (try? elementType(of: type)) ?? nil
+        type.isHole ? .unknown : bridgedElement(type) ?? (try? elementType(of: type)) ?? nil
     }
 
     /// A bridged property, `"abc".count` or `Int.max`, as a lookup the
@@ -304,7 +304,7 @@ extension TypeChecker {
 
     func memberType(of written: TypeExpression, _ name: String) throws -> TypeExpression {
         // A value of a type parameter has what its constraints give it.
-        if case .parameter(let parameter) = written {
+        if case .parameter(let parameter) = written, parameter.role == .declared {
             for constraint in constraints(of: parameter.name) {
                 switch constraint {
                 case .equals(let type): return try memberType(of: type, name)
@@ -336,7 +336,7 @@ extension TypeChecker {
         {
             return substitute(property.returns, bindings)
         }
-        if base == .unknown { return .unknown }
+        if base.isHole { return .unknown }
         if case .metatype(let metatype) = base {
             throw TypeError("type '\(metatype.instance)' has no member '\(name)'")
         }
@@ -411,7 +411,7 @@ extension TypeChecker {
     ) throws -> TypeExpression {
         var requested = expected
         if let wrapped = requested?.optionalWrapped { requested = wrapped }
-        guard let found = requested, found != .unknown, found != .any else {
+        guard let found = requested, !found.isHole, found != .any else {
             if requested == nil {
                 throw TypeError(
                     ".\(name) needs a type here; write the enum's name too, as in Kind.\(name)"
@@ -566,7 +566,7 @@ extension TypeChecker {
             {
                 return .named("Substring")
             }
-            if written == .unknown { return .unknown }
+            if written.isHole { return .unknown }
             throw TypeError(
                 "a String is indexed by String.Index, not \(written): write s.index(s.startIndex, offsetBy: n)"
             )
@@ -583,7 +583,7 @@ extension TypeChecker {
             try expect(&index, key, "the key")
             return .optional(value)
         }
-        if base == .unknown {
+        if base.isHole {
             _ = try typeOf(&index)
             return .unknown
         }

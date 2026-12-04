@@ -26,7 +26,7 @@ extension TypeChecker {
     /// Whether a value of type `actual` can be used where `expected` is.
     func fits(_ actual: TypeExpression, _ expected: TypeExpression) -> Bool {
         let actual = erased(fixingParameters(actual)), expected = erased(fixingParameters(expected))
-        if actual == expected || actual == .unknown || expected == .unknown || expected == .any {
+        if actual == expected || actual.isHole || expected.isHole || expected == .any {
             return true
         }
         // A protocol's type is any type that conforms to it.
@@ -73,7 +73,7 @@ extension TypeChecker {
                             && fits(x.type, y.type)
                     }
         }
-        if case .parameter(let parameter) = actual {
+        if case .parameter(let parameter) = actual, parameter.role == .declared {
             return parameterFits(parameter.name, expected)
         }
         if case .parameter = expected { return true }
@@ -122,7 +122,7 @@ extension TypeChecker {
     func satisfies(_ type: TypeExpression, _ constraint: Swiit.Symbol.Constraint) -> Bool {
         switch constraint {
         case .conforms(let proto): conforms(type, to: proto.description)
-        case .equals(let exact): type == .unknown || type.description == exact.description
+        case .equals(let exact): type.isHole || type.description == exact.description
         }
     }
 
@@ -134,7 +134,7 @@ extension TypeChecker {
             return proto.components(separatedBy: " & ").allSatisfy { conforms(type, to: $0) }
         }
         if proto.hasPrefix("=") {
-            return type == .unknown || type.description == String(proto.dropFirst())
+            return type.isHole || type.description == String(proto.dropFirst())
         }
         // A Swift type conforms as it declares: Int, [T] where T does,
         // ClosedRange<Int>.
@@ -149,7 +149,7 @@ extension TypeChecker {
         if proto == "CustomStringConvertible" { return true }
         // Swiit's own kinds, which aren't Swift types yet (foundations
         // step 4 makes them so, and these rules go).
-        if type == .unknown { return true }
+        if type.isHole { return true }
         if case .parameter = type { return true }
         if type.keyPathTypes != nil { return proto == "Equatable" || proto == "Hashable" }
         if case .metatype = type { return proto == "Equatable" || proto == "Hashable" }
@@ -185,29 +185,43 @@ extension TypeChecker {
 extension TypeChecker {
     // MARK: Generics
 
-    /// `type` with its type parameters replaced by what they're bound to, and an associated type of
-    /// one (`S.Element`) by what the type it is bound to has; one not bound yet isn't known.
-    /// `type` with its type parameters replaced by what `bindings` binds them to. One not bound is
-    /// not known, or with `keepingUnbound` stays the parameter it is (`Result` of a method on
-    /// `[Int]`, whose `Element` alone is bound).
+    /// What `substitute` makes of a type parameter that nothing binds.
+    enum Unbound {
+        /// The parameter it is: `Result` of a method on `[Int]`, whose `Element` alone is bound.
+        case kept
+        /// A variable for it, solved while one call is checked.
+        case opened(call: Int)
+        /// Not known.
+        case unknown
+    }
+
+    /// `type` with its type parameters replaced by what `bindings` binds them to, and an associated
+    /// type of one (`S.Element`) by what the type it is bound to has. A type variable is left as it
+    /// is: it is no declaration's parameter.
     func substitute(
         _ type: TypeExpression,
         _ bindings: [String: TypeExpression],
-        keepingUnbound: Bool = false
+        unbound: Unbound = .unknown
     ) -> TypeExpression {
         if case .parameter(let parameter) = type {
+            guard parameter.role == .declared else { return type }
             if let bound = bindings[parameter.name] { return bound }
-            let unbound = keepingUnbound ? type : .unknown
-            guard let dot = parameter.name.lastIndex(of: ".") else { return unbound }
+            let left: TypeExpression =
+                switch unbound {
+                case .kept: type
+                case .opened(let call): .variable(parameter.name, call: call)
+                case .unknown: .unknown
+                }
+            guard let dot = parameter.name.lastIndex(of: ".") else { return left }
             let base = substitute(.parameter(String(parameter.name[..<dot])), bindings)
-            guard base != .unknown else { return unbound }
+            guard !base.isHole else { return left }
             return associatedType(
                 String(parameter.name[parameter.name.index(after: dot)...]),
                 of: base
             )
-                ?? unbound
+                ?? left
         }
-        return type.mapping { substitute($0, bindings, keepingUnbound: keepingUnbound) }
+        return type.mapping { substitute($0, bindings, unbound: unbound) }
     }
 
     /// What a type has for an associated type of a protocol it conforms to: a type argument of that
@@ -231,10 +245,10 @@ extension TypeChecker {
         _ actual: TypeExpression,
         _ bindings: inout [String: TypeExpression]
     ) {
-        if actual == .unknown { return }
-        if case .parameter(let parameter) = pattern {
+        if actual.isHole { return }
+        if case .parameter(let parameter) = pattern, parameter.role == .declared {
             let name = parameter.name
-            if bindings[name] == nil || bindings[name] == .unknown { bindings[name] = actual }
+            if bindings[name]?.isHole ?? true { bindings[name] = actual }
             return
         }
         if let p = pattern.arrayElement {
@@ -305,7 +319,7 @@ extension TypeChecker {
     func elementType(of type: TypeExpression, async: Bool = false) throws -> TypeExpression {
         if let element = type.sequenceElement, !async { return element }
         // A type parameter that is a sequence has the elements its `Element` says.
-        if case .parameter(let parameter) = type, !async,
+        if case .parameter(let parameter) = type, parameter.role == .declared, !async,
             constraints(of: parameter.name).contains(where: isSequenceConstraint)
         {
             return resolvedParameter(parameter.name + ".Element")
@@ -334,7 +348,7 @@ extension TypeChecker {
         if let (key, value) = type.dictionaryTypes {
             return .tuple([.init(label: "key", type: key), .init(label: "value", type: value)])
         }
-        if type == .unknown || type == .any { return .unknown }
+        if type.isHole || type == .any { return .unknown }
         throw TypeError("can't iterate over \(type)")
     }
 }
@@ -374,7 +388,9 @@ extension TypeChecker {
     /// `Element == Int`.
     func fixingParameters(_ type: TypeExpression) -> TypeExpression {
         if genericContexts.allSatisfy(\.isEmpty) { return type }
-        if case .parameter(let parameter) = type { return resolvedParameter(parameter.name) }
+        if case .parameter(let parameter) = type, parameter.role == .declared {
+            return resolvedParameter(parameter.name)
+        }
         return type.mapping(fixingParameters)
     }
 

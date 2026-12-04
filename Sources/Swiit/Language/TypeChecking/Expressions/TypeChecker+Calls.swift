@@ -35,7 +35,7 @@ extension TypeChecker {
                 callee = .optionalMember(baseExpr, name)
             }
             if result.optionalWrapped != nil { return result }
-            return result == .unknown || result == .void ? result : .optional(result)
+            return result.isHole || result == .void ? result : .optional(result)
         }
 
         if case .member(var baseExpr, let name) = callee {
@@ -279,7 +279,7 @@ extension TypeChecker {
         let types = chosen.typeParameters.sorted()
             .compactMap { parameter in
                 solved[parameter]
-                    .flatMap { $0 == .unknown ? nil : TypeArgument(name: parameter, type: $0) }
+                    .flatMap { $0.isHole ? nil : TypeArgument(name: parameter, type: $0) }
             }
         if !types.isEmpty { callee = .specialized(callee, types) }
         if chosen.isThrowing { try throwingSite("'\(name)'") }
@@ -434,7 +434,7 @@ extension TypeChecker {
             if function.isThrowing { try throwingSite(name) }
             try effectSite(effect, name)
             return function.returns
-        case .unknown:
+        case _ where type.isHole:
             for index in arguments.indices {
                 _ = try typeOf(&arguments[index].value, expecting: .unknown)
             }
