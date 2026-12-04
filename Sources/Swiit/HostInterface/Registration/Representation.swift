@@ -41,15 +41,16 @@ extension ImplementedType {
             self = found
         }
 
-        /// The type, with what it holds not known, for the kinds the interpreter stores itself.
+        /// The type, generic over what it holds as Swift declares it, for the kinds the interpreter
+        /// stores itself.
         var type: TypeExpression? {
             switch self {
             case .bool: .bool
             case .int: .int
             case .double: .double
             case .string: .string
-            case .list: .list(.unknown)
-            case .dictionary: .dictionary(.unknown, .unknown)
+            case .list: .list(.parameter("Element"))
+            case .dictionary: .dictionary(.parameter("Key"), .parameter("Value"))
             case .held, .record, .enumeration, .reference, .requirements: nil
             }
         }

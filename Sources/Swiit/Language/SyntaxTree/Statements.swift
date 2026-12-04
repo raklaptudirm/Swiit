@@ -30,12 +30,12 @@ struct Program: Equatable, Sendable {
     /// it declares, and those it begins with (parameters, a loop's variables, an `if let`'s names).
     var types: [String: TypeExpression] = [:]
 
-    /// A local, the slot of its frame it lives in, and its type as the checker gave it (`unknown` for
-    /// a block the checker did not check, and for a local that is not a variable).
+    /// A local, the slot of its frame it lives in, and its type as the checker gave it (none for a
+    /// block the checker did not check, and for an unnamed parameter, which nothing reads).
     struct Local: Equatable, Sendable {
         var name: String
         var slot: Int
-        var type: TypeExpression = .unknown
+        var type: TypeExpression?
     }
 
     /// Programs are equal by what they say, wherever it was written.

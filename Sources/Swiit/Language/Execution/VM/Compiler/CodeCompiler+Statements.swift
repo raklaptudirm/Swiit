@@ -71,7 +71,7 @@ extension CodeCompiler {
     /// its register holds the cell.
     func mayHoldReference(_ local: Program.Local) -> Bool {
         guard !capturedSlots.contains(local.slot) else { return true }
-        let type = local.type.optionalWrapped ?? local.type
+        guard let type = local.type.map({ $0.optionalWrapped ?? $0 }) else { return true }
         return type != .int && type != .double && type != .bool
     }
 

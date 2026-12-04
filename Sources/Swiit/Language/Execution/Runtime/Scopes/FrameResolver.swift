@@ -288,7 +288,7 @@ extension FrameResolver {
             name.isEmpty || blockTypes[name] != nil,
             "the checker gave the local \(name) no type"
         )
-        return Program.Local(name: name, slot: slot(), type: blockTypes[name] ?? .unknown)
+        return Program.Local(name: name, slot: slot(), type: blockTypes[name])
     }
 
     fileprivate mutating func slot() -> Int {

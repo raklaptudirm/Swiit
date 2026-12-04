@@ -33,9 +33,12 @@ extension Interpreter {
                 guard let actual = byName(argument.type), let written = byName(parameter.type)
                 else { return nil }
                 checker.unify(written, actual, &bindings)
-                let expected = checker.substitute(written, bindings)
+                let expected = checker.substitute(written, bindings, unbound: .kept)
                 guard checker.fits(actual, expected) else { return nil }
-                if expected == .any || expected == .unknown { cost += 1 }
+                // A parameter that takes any value is a worse match than one of the argument's type.
+                let takesAny: Bool =
+                    if case .parameter = expected { true } else { expected == .any }
+                if takesAny { cost += 1 }
                 given.insert(parameter.name)
                 next = parameter.arity == .variadic ? index : index + 1
             }

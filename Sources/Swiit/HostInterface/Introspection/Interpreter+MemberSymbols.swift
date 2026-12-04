@@ -128,7 +128,7 @@ extension Interpreter {
         if let element = type.arrayElement {
             holder = element
         } else if type.plainName == "Sequence" {
-            holder = .unknown
+            holder = .parameter("Element")
         }
         if let element = holder {
             found += sequenceMemberSymbols(of: element, named: name, checker: checker)

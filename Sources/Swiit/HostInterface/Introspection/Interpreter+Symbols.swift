@@ -34,12 +34,13 @@ extension Interpreter {
         }
         return inCurrentTask {
             guard var checked = self.byName(type) else { return [] }
-            // A generic Swift type by its bare name has members whatever it holds: `Array`, `Set`.
+            // A generic Swift type by its bare name is generic over what it holds, as its
+            // declaration says: `Array<Element>`, `Set<Element>`.
             if let typeName = checked.plainName,
                 let generic = bridged[typeName]?.genericParameters,
                 !generic.isEmpty
             {
-                checked = .named(typeName, generic.map { _ in .unknown })
+                checked = .named(typeName, generic.map { .parameter(.init($0.name)) })
             }
             return memberSymbols(named: name, of: checked, checker: checker)
         }
