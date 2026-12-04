@@ -22,13 +22,17 @@ private final class Log: @unchecked Sendable {
             })
         )
     )
-    swiit["described"] = .function(
-        Function(
-            name: "described",
-            parameters: [Parameter(label: nil, name: "x", type: .int)],
-            returnType: .int,
-            body: .native { _, _, arguments in arguments[0] },
-            isThrowing: true
+    swiit.register(
+        constant: "described",
+        type: .function(parameters: [.int], returns: .int, isThrowing: true),
+        .function(
+            Function(
+                name: "described",
+                parameters: [Parameter(label: nil, name: "x", type: .int)],
+                returnType: .int,
+                body: .native { _, _, arguments in arguments[0] },
+                isThrowing: true
+            )
         )
     )
     #expect(try swiit.evaluate("try described(1)") == .int(1))

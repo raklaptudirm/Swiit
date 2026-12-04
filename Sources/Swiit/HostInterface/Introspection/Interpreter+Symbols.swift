@@ -64,12 +64,14 @@ extension Interpreter {
             return candidates.map { .function(symbol(of: $0, named: name)) }
         case .object(let type as any DeclaredType): return [.type(typeSymbol(named: name, type))]
         default:
-            let checker = TypeChecker(interpreter: self)
+            let type =
+                checkerMemory.globalTypes[name]
+                ?? TypeChecker(interpreter: self).type(of: binding.value)
             return [
                 .variable(
                     Symbol.Variable(
                         name: name,
-                        type: byReference(checker.type(of: binding.value)),
+                        type: byReference(type),
                         isSettable: binding.mutable
                     )
                 )

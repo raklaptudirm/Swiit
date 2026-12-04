@@ -120,7 +120,7 @@ private struct Point: Encodable { var x: Int }
     try swiit.evaluate("struct Point { var x = 0; var twice: Int { x * 2 } }")
     let old = try swiit.evaluate("Point(x: 2)")
     try swiit.evaluate("struct Point { var x = 0; var twice: Int { x * 3 } }")
-    swiit["old"] = old
+    swiit.register(constant: "old", type: .named(try #require(old.typeRef)), old)
     // The old value still has the old type's members, and is not an instance of the new one.
     #expect(try swiit.evaluate("old.twice") == 4)
     #expect(try swiit.evaluate("Point(x: 2).twice") == 6)

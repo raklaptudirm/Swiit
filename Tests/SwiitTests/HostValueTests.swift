@@ -56,7 +56,8 @@ private struct Point: Encodable { var x: Int }
 @Test func aValueIsReflectedAsAnySwiftValueIs() throws {
     struct Row: Encodable { var name = "a"; var size = 3; var kind = "file" }
     let swiit = interpreter()
-    swiit["row"] = try Value(encoding: Row())
+    let encoded = try Value(encoding: Row())
+    swiit.register(constant: "row", type: .named(try #require(encoded.typeRef)), encoded)
     // A script reads the fields by name; a host reads them in order, through a mirror.
     #expect(try swiit.evaluate("row.size + 1") == 4)
     let row = try swiit.evaluate("row").mirror
@@ -123,7 +124,7 @@ private struct Point: Encodable { var x: Int }
     #expect(swiit.globals(named: "Point").first?.nominal?.kind == .structure)
     #expect(swiit.globals(named: "Level").first?.nominal?.kind == .enumeration)
     #expect(swiit.globals(named: "twice").first?.function != nil)
-    swiit["limit"] = 3
+    swiit.register(constant: "limit", type: .int, 3)
     #expect(
         swiit.globals(named: "limit").first
             == .variable(Symbol.Variable(name: "limit", type: .int))
@@ -484,7 +485,7 @@ private struct Point: Encodable { var x: Int }
 @Test func aHostBuildsAValueWhoseFieldsAreKnownOnlyToIt() throws {
     let swiit = interpreter()
     let row = Value(fields: [("city", Value("x")), ("age", Value(4))], typeName: "Row")
-    swiit["row"] = row
+    swiit.register(constant: "row", type: .named(try #require(row.typeRef)), row)
 
     #expect(try swiit.evaluate("row.age + 1") == Value(5))
     #expect(try swiit.evaluate("row.city") == Value("x"))

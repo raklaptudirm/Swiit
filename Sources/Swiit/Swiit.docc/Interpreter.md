@@ -27,7 +27,9 @@
 - ``register(_:)-(E.Type)``
 - ``register(_:labels:throwing:_:)-(_,_,_,(Argument)->Result)``
 - ``register(_:labels:throwing:_:)-(_,_,_,(Argument)->Void)``
+- ``register(constant:type:_:)``
 - ``register(computed:type:_:)``
+- ``removeGlobal(named:)``
 - ``register(_:)-(ExpressionMacro)``
 - ``declare(_:bodies:)``
 - ``subscript(_:)``

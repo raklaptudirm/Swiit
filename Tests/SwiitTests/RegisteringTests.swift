@@ -90,8 +90,9 @@ private struct Failure: Encodable { var code: Int }
 @Test func valuesSetByTheHostAreReadByTheScript() throws {
     struct Config: Encodable { var volume = 7; var name = "main" }
     let swiit = interpreter()
-    swiit["config"] = try Value(encoding: Config())
-    swiit["limit"] = 10
+    let config = try Value(encoding: Config())
+    swiit.register(constant: "config", type: .named(try #require(config.typeRef)), config)
+    swiit.register(constant: "limit", type: .int, 10)
     #expect(try swiit.evaluate("config.volume * 2") == 14)
     #expect(try swiit.evaluate("limit + 1") == 11)
     #expect(swiit["limit"] == 10)
@@ -99,9 +100,9 @@ private struct Failure: Encodable { var code: Int }
 
 @Test func removingAGlobalRemovesIt() throws {
     let swiit = interpreter()
-    swiit["answer"] = Value(42)
+    swiit.register(constant: "answer", type: .int, Value(42))
     #expect(try swiit.evaluate("answer") == 42)
-    swiit["answer"] = nil
+    swiit.removeGlobal(named: "answer")
     #expect(throws: Diagnostic.self) { try swiit.evaluate("answer") }
 }
 

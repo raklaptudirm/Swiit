@@ -89,7 +89,11 @@ private struct DataPair: BridgedValue, Hashable, CustomStringConvertible,
 @Test func aHostObjectIsTypedByTheTypeThatIsRegisteredForIt() throws {
     let log = Log()
     let swiit = interpreter(log: log)
-    swiit["nodes"] = [Value(Node("a")), Value(Node("b"))]
+    swiit.register(
+        constant: "nodes",
+        type: .list(.named(Node.typeRef)),
+        [Value(Node("a")), Value(Node("b"))]
+    )
     swiit.register(Node.type)
     // It is used as the protocol says, and passes where one is asked for.
     #expect(try swiit.evaluate("nodes.map { $0.shout() }") == ["A", "B"])
@@ -114,7 +118,7 @@ private struct DataPair: BridgedValue, Hashable, CustomStringConvertible,
 @Test func aHostObjectsMembersAreTheRegisteredOnes() throws {
     let swiit = interpreter()
     let node = Node("a")
-    swiit["node"] = Value(node)
+    swiit.register(constant: "node", type: .named(Node.typeRef), Value(node))
     swiit.register(Node.type)
     #expect(
         Set(TypeExpression.named(Node.typeRef).members(in: swiit).map(\.name))
@@ -155,7 +159,11 @@ private struct DataPair: BridgedValue, Hashable, CustomStringConvertible,
             .property("shade", \.shade)
             .method("flipped", Swatch.flipped)
     )
-    swiit["swatch"] = Value(Swatch(shade: .dark))
+    swiit.register(
+        constant: "swatch",
+        type: .named(TypeRef(nativeType: "Swatch")),
+        Value(Swatch(shade: .dark))
+    )
 
     #expect(try swiit.evaluate("swatch.shade == .dark") == true)
     #expect(try swiit.evaluate("swatch.flipped() == Shade.light") == true)
@@ -388,7 +396,11 @@ private struct Hamper: Sendable { var size = 3 }
     let id = swiit.register(
         BridgedType<Hamper>(named: "Hamper").generic(over: "Item").property("size", \.size)
     )
-    swiit["crate"] = Value(boxing: Hamper(), as: id)
+    swiit.register(
+        constant: "crate",
+        type: .named(.init(id, arguments: [.int])),
+        Value(boxing: Hamper(), as: id)
+    )
 
     #expect(
         try swiit.evaluate("func size(_ c: Hamper<Int>) -> Int { c.size }\nsize(crate)") == Value(3)
@@ -406,7 +418,8 @@ private struct Gizmo: BridgedValue, Hashable, Sendable {}
             BridgedType<Gizmo>(named: "Gizmo")
                 .member(.property("tag", type: .string) { _ in Value(tag) })
         )
-        swiit["gizmo"] = Value(boxing: Gizmo(), as: TypeRef(nativeType: "Gizmo"))
+        let gizmo = TypeRef(nativeType: "Gizmo")
+        swiit.register(constant: "gizmo", type: .named(gizmo), Value(boxing: Gizmo(), as: gizmo))
         return swiit
     }
     let first = interpreter(tag: "first")

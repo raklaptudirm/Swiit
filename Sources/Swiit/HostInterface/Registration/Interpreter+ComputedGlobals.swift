@@ -1,4 +1,21 @@
 extension Interpreter {
+    /// Makes `name` a constant global for scripts to read, of the type given: a host's `args`. Binding
+    /// it again replaces it.
+    public func register(constant name: String, type: TypeExpression, _ value: Value) {
+        inCurrentTask {
+            scopes[1].bindings[name] = Binding(value: value, mutable: false)
+            checkerMemory.globalTypes[name] = type.byText
+        }
+    }
+
+    /// Unbinds a global the host or a script bound, so that scripts no longer see it.
+    public func removeGlobal(named name: String) {
+        inCurrentTask {
+            scopes[1].bindings[name] = nil
+            checkerMemory.globalTypes[name] = nil
+        }
+    }
+
     /// Makes `name` a global worked out each time it is read, of the type given: a host's `jobs`.
     public func register(
         computed name: String,

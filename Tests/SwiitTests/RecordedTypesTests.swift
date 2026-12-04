@@ -103,10 +103,11 @@ private func recordedType(of name: String, in source: String) throws -> [TypeExp
     )
 }
 
-@Test func aStructValueTheHostGivesIsOfItsType() throws {
+@Test func aGlobalTheHostBindsIsOfTheTypeItGives() throws {
     struct Size: Encodable { var width: Int }
     let swiit = Interpreter()
-    swiit["size"] = try Value(encoding: Size(width: 2))
+    let size = try Value(encoding: Size(width: 2))
+    swiit.register(constant: "size", type: .named(try #require(size.typeRef)), size)
     let checked = try TypeChecker(interpreter: swiit)
         .check(try swiit.parse("let s = size").get())
     let recorded = recordedTypes(in: checked).filter { $0.0 == "s" }.map(\.1)

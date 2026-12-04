@@ -5,19 +5,10 @@ import Synchronization
 // Reading a script's globals and members, making its values and calling its functions.
 
 extension Interpreter {
-    /// A global of the script: what `name` is bound to, if anything. Setting one makes it a
-    /// constant for scripts to read.
+    /// A global of the script: what `name` is bound to, if anything. A host binds one with
+    /// ``register(constant:type:_:)``.
     public subscript(name: String) -> Value? {
-        get { inCurrentTask { lookup(name)?.value } }
-        set {
-            inCurrentTask {
-                guard let newValue else {
-                    scopes[1].bindings[name] = nil
-                    return
-                }
-                scopes[1].bindings[name] = Binding(value: newValue, mutable: false)
-            }
-        }
+        inCurrentTask { lookup(name)?.value }
     }
 
     /// A member of a value as a script reads it: `value(of: "columns", in: type)` is
