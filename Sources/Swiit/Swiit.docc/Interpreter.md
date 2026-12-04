@@ -25,6 +25,7 @@
 - ``register(_:)-(ImplementedSymbol)``
 - ``register(_:)-(BridgedType<T>)``
 - ``register(_:)-(E.Type)``
+- ``register(record:)``
 - ``register(_:labels:throwing:_:)-(_,_,_,(Argument)->Result)``
 - ``register(_:labels:throwing:_:)-(_,_,_,(Argument)->Void)``
 - ``register(constant:type:_:)``

@@ -88,8 +88,9 @@ private struct Failure: Encodable { var code: Int }
 }
 
 @Test func valuesSetByTheHostAreReadByTheScript() throws {
-    struct Config: Encodable { var volume = 7; var name = "main" }
+    struct Config: Codable { var volume = 7; var name = "main" }
     let swiit = interpreter()
+    try swiit.register(record: Config.self)
     let config = try Value(encoding: Config())
     swiit.register(constant: "config", type: .named(try #require(config.typeRef)), config)
     swiit.register(constant: "limit", type: .int, 10)
@@ -292,4 +293,45 @@ private struct Failure: Encodable { var code: Int }
         return
     }
     #expect(shape.kind == .protocol)
+}
+
+@Test func aRecordTypeIsDeclaredFromItsSwiftType() throws {
+    enum Kind: String, Codable, CaseIterable { case file, folder }
+    struct Owner: Codable { var name: String }
+    struct Entry: Codable {
+        var name: String
+        var size: Int
+        var kind: Kind
+        var owner: Owner?
+        var children: [Entry]
+        var modified: Date
+    }
+    let swiit = interpreter()
+    try swiit.register(record: Entry.self)
+    let entry = Entry(
+        name: "a",
+        size: 3,
+        kind: .folder,
+        owner: Owner(name: "me"),
+        children: [Entry(name: "b", size: 1, kind: .file, children: [], modified: .now)],
+        modified: .now
+    )
+    let value = try Value(encoding: entry)
+    swiit.register(constant: "entry", type: .named(try #require(value.typeRef)), value)
+
+    let types = try [
+        "entry.size", "entry.kind", "entry.owner", "entry.owner?.name", "entry.children",
+        "entry.children[0].name", "entry.modified",
+    ]
+    .map { try swiit.typeExpression(ofExpression: $0).description }
+    #expect(types == ["Int", "String", "Owner?", "String?", "[Entry]", "String", "Date"])
+    #expect(try swiit.evaluate("entry.children[0].size + entry.size") == 4)
+    #expect(try swiit.evaluate("entry.owner?.name ?? \"\"") == "me")
+    // An undeclared field is an error before anything runs.
+    #expect(throws: Diagnostic.self) { try swiit.check("entry.missing") }
+}
+
+@Test func aRecordTypeWithADictionaryIsNotDeclared() {
+    struct Tags: Codable { var tags: [String: Int] }
+    #expect(throws: (any Error).self) { try interpreter().register(record: Tags.self) }
 }

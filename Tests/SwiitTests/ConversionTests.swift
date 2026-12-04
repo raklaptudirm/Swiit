@@ -28,9 +28,10 @@ private struct FileEntry: Encodable {
         return
     }
     #expect(record.typeName == "FileEntry")
-    // Field order follows the declaration; a nil optional is left out, as
-    // synthesized Encodable does.
-    #expect(record.keys == ["name", "size", "tags", "owner"])
+    // Field order follows the declaration; a nil optional is a field holding nil, as a struct's
+    // is, so the record has every field its declared type has.
+    #expect(record.keys == ["name", "size", "tags", "owner", "note"])
+    #expect(record["note"] == .nothing)
     #expect(record["size"] == .int(1200))
     #expect(record["tags"] == .list([.string("x")]))
     guard let owner = record["owner"]?.record else {

@@ -364,11 +364,9 @@ extension TypeChecker {
             default:
                 break
             }
-            if interpreter.bridged[typeName] != nil {
-                throw TypeError("\(typeName) has no member '\(name)'")
-            }
-            // A host record (`Value(encoding:)`): nothing declares its fields.
-            return .unknown
+            // A host record nothing declares (`Interpreter.register(record:)`) has no fields to
+            // name.
+            throw TypeError("\(typeName) has no member '\(name)'")
         }
         // A host type's instance with what it holds (`Job<Int>`): the members the host described.
         if let (typeName, _) = base.genericParts, isProtocolType(typeName) {

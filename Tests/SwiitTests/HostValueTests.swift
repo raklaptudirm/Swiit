@@ -54,8 +54,9 @@ private struct Point: Encodable { var x: Int }
 }
 
 @Test func aValueIsReflectedAsAnySwiftValueIs() throws {
-    struct Row: Encodable { var name = "a"; var size = 3; var kind = "file" }
+    struct Row: Codable { var name = "a"; var size = 3; var kind = "file" }
     let swiit = interpreter()
+    try swiit.register(record: Row.self)
     let encoded = try Value(encoding: Row())
     swiit.register(constant: "row", type: .named(try #require(encoded.typeRef)), encoded)
     // A script reads the fields by name; a host reads them in order, through a mirror.
@@ -482,8 +483,9 @@ private struct Point: Encodable { var x: Int }
     )
 }
 
-@Test func aHostBuildsAValueWhoseFieldsAreKnownOnlyToIt() throws {
+@Test func aHostBuildsAValueOfATypeAProgramDeclares() throws {
     let swiit = interpreter()
+    _ = try swiit.evaluate("struct Row { var city: String; var age: Int }")
     let row = Value(fields: [("city", Value("x")), ("age", Value(4))], typeName: "Row")
     swiit.register(constant: "row", type: .named(try #require(row.typeRef)), row)
 
