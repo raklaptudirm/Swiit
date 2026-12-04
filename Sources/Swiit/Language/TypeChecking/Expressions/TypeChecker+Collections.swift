@@ -93,7 +93,9 @@ extension TypeChecker {
             // A part of the element not known yet (`(_, _)`) is what the items give.
             return .list(commonType(types).map { filling(element, from: $0) } ?? element)
         }
-        if expected == .any {
+        // Any type, or a protocol's (`any Collection`), which holds a value of any type that
+        // conforms.
+        if expected == .any || expected?.plainName.flatMap(protocolInfo(named:)) != nil {
             // A list of its elements' type, as with nothing expected (`[3, 1.5]` is a [Double]);
             // of Any where they have none in common, each by its own type, a `.case` taking its
             // from the others, as in `[Level.high, .low]`.

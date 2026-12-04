@@ -355,6 +355,7 @@ extension TypeChecker {
         // gives, or one an extension adds to any type (`self` is the receiver, and a collection's
         // items are known).
         // A value of a type parameter has the methods its constraints ask for.
+        var describedError: TypeError?
         if let description = describedTypes(of: base)
             .first(where: {
                 if case .methods? = $0.instanceMember(name) { true } else { false }
@@ -366,16 +367,30 @@ extension TypeChecker {
             let ofAValue =
                 !(description.kind == .protocol
                 || origin == .declaration && description.isClass)
-            let result = try callMember(
-                methods,
-                name,
-                bindings: typeArguments(of: written),
-                callee: &callee,
-                &arguments,
-                narrowing: ofAValue,
-                mutating: ofAValue ? baseExpr : nil
-            )
-            return description.kind == .protocol ? substitute(result, [:]) : result
+            var bindings = typeArguments(of: written)
+            if description.kind == .protocol {
+                bindings.merge(protocolBindings(of: base, description)) { own, _ in own }
+            }
+            var attempt = arguments
+            var attemptCallee = callee
+            do {
+                let result = try callMember(
+                    methods,
+                    name,
+                    bindings: bindings,
+                    callee: &attemptCallee,
+                    &attempt,
+                    narrowing: ofAValue,
+                    mutating: ofAValue ? baseExpr : nil
+                )
+                arguments = attempt
+                callee = attemptCallee
+                return description.kind == .protocol ? substitute(result, bindings) : result
+            } catch let error as TypeError where description.kind == .protocol {
+                // What Swift's protocol says may not be all a sequence has: the prelude's methods
+                // come next.
+                describedError = error
+            }
         }
         // Swift's own methods first; then what the prelude adds for sequences,
         // like `sorted(by: \.size)`.
@@ -410,9 +425,29 @@ extension TypeChecker {
         } catch let error as TypeError {
             throw TypeChecker.preferred(prelude: error, swift: bridgedError)
         }
-        if let bridgedError { throw bridgedError }
+        if let error = bridgedError ?? describedError { throw error }
         let member = try memberType(of: base, name)
         return try apply(member, &arguments, name: name)
+    }
+
+    /// What a member of the protocol `description` says for `Self` and the associated types of the
+    /// protocols it takes in, called on a value of `base`: for a type parameter `S`, `S` and
+    /// `S.Element`; for a concrete type, what it has for them.
+    func protocolBindings(
+        of base: TypeExpression,
+        _ description: TypeProfile
+    ) -> [String: TypeExpression] {
+        var bindings = ["Self": base]
+        let associated = protocolClosure(description.name)
+            .flatMap { protocolInfo(named: $0)?.associatedTypes ?? [] }
+        for name in associated {
+            if case .parameter(let parameter) = base, parameter.role == .declared {
+                bindings[name] = resolvedParameter(parameter.name + "." + name)
+            } else if let type = associatedType(name, of: base) {
+                bindings[name] = type
+            }
+        }
+        return bindings
     }
 
     /// What says the members of a value of `type`: its type's description, or for a type parameter,

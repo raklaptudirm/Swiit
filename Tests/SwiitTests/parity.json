@@ -396,6 +396,12 @@
   "status": "ok"
  },
  {
+  "name": "Swift's protocols' members on a generic value",
+  "source": "func firstOf<C: Collection>(_ c: C) -> C.Element? { c.first }\nfunc shuffledCount<S: Sequence>(_ s: S) -> Int { let all: [S.Element] = s.shuffled(); return all.count }\nfunc ends<C: Collection>(_ c: C) -> [C.Element] { Array(c.prefix(1)) }\nprint(firstOf([4, 5]) ?? 0, shuffledCount(1...3), ends([7, 8]), [1, 2] is Collection, 3 is Collection)",
+  "expected": "4 3 [7] true false\n",
+  "status": "ok"
+ },
+ {
   "name": "Hashable",
   "source": "struct S: Hashable { var a: Int }; print(Set([S(a: 1), S(a: 1)]).count)",
   "expected": "1\n",

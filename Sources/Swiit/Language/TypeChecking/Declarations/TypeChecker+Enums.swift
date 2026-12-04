@@ -57,7 +57,7 @@ extension TypeChecker {
 
     func checkEnum(_ decl: inout EnumDecl) throws {
         for proto in decl.conformances where !TypeChecker.askNothingOfMembers.contains(proto) {
-            if protocolInfo(named: proto) != nil {
+            if protocolInfo(named: proto) != nil, !hasOwnConformanceRules(proto) {
                 try checkConformance(of: decl.name, to: proto); continue
             }
             // Iterating needs a `makeIterator` of its own, which nothing declared in Swiit has yet.

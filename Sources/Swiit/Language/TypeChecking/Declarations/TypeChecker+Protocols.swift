@@ -125,6 +125,13 @@ extension TypeChecker {
         protocolClosure(name).compactMap(protocolInfo(named:))
     }
 
+    /// Whether `name` is one of Swift's protocols that Swiit has rules of its own for
+    /// (`Lowering.protocols`: Equatable from the fields, Collection on trust), which say whether a
+    /// type conforms in place of what the protocol requires.
+    func hasOwnConformanceRules(_ name: String) -> Bool {
+        Bridge.protocols[name] != nil && Lowering.protocols.contains(name)
+    }
+
     /// Whether a value of `type` may be used as the protocol: it conforms.
     func conformsToProtocol(_ type: TypeExpression, _ name: String) -> Bool {
         guard protocolInfo(named: name) != nil else { return false }
@@ -149,7 +156,7 @@ extension TypeChecker {
             }
             return settable ? property.isSettable : true
         }
-        for required in requirements(protocolName) {
+        for required in requirements(protocolName) where !hasOwnConformanceRules(required.name) {
             for (name, signatures) in required.declared.methods.sorted(by: { $0.key < $1.key }) {
                 for signature in signatures
                 where !has(method: name, labels: signature.parameters.map(\.label)) {

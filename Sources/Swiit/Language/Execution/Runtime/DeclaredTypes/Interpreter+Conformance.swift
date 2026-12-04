@@ -48,7 +48,7 @@ extension Interpreter {
             }
             // A generic protocol of the program's (`Job<Int>`): a value whose type conforms; what it
             // holds is the checker's to say, since a value does not carry it.
-            if protocolType(named: name) != nil { return conform(value, to: .named(name)) }
+            if isProtocol(named: name) { return conform(value, to: .named(name)) }
             return nil
         }
         guard let name = type.plainName else {
@@ -74,8 +74,8 @@ extension Interpreter {
             }
             return value
         }
-        // A protocol of the program's: any value whose type conforms.
-        if protocolType(named: name) != nil {
+        // A protocol, the program's or Swift's: any value whose type conforms.
+        if isProtocol(named: name) {
             return self.value(value, conformsTo: name) ? value : nil
         }
         // A Swift value, boxed or in a form of Swiit's own, is of its Swift type.
@@ -109,7 +109,7 @@ extension Interpreter {
                 {
                     return object.isSubclass(of: above) ? value : nil
                 }
-                if protocolType(named: name) != nil || name == "Error" {
+                if isProtocol(named: name) || name == "Error" {
                     return typeValue(value, conformsTo: name) ? value : nil
                 }
             }

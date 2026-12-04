@@ -96,7 +96,10 @@ func describedProtocol(
                 associated: associatedNames,
                 described: described
             )
-            guard seen.insert(code).inserted else { continue }
+            // A requirement and the default an extension gives for it are declared alike: one is
+            // enough.
+            let declaration = (symbol.declarationFragments ?? []).map(\.spelling).joined()
+            guard seen.insert(declaration).inserted else { continue }
             members.append(declare(code))
         } catch let unsupported as Unsupported {
             leftOut.append(LeftOut(reason: unsupported.reason, owner: name, member: title))
@@ -141,6 +144,12 @@ private func describedRequirement(
         case .named(let name, let arguments):
             let arguments = try arguments.map(written)
             if parameterNames.contains(name), arguments.isEmpty { return type }
+            // A lazy sequence Swift gives back (`PrefixSequence<Self>`), as the array it would
+            // give, as for a type's members.
+            if let held = heldSequences[name], held.parameters.count == arguments.count {
+                let bindings = Dictionary(uniqueKeysWithValues: zip(held.parameters, arguments))
+                return .held(try written(substitute(held.element, bindings)))
+            }
             if ["Int", "Double", "Bool", "String"].contains(name) || leaves[name] != nil
                 || types[name] != nil && !arguments.isEmpty
             {

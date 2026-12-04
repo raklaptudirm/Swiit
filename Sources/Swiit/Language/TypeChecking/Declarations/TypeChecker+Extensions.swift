@@ -46,7 +46,9 @@ extension TypeChecker {
         let declared =
             (structInfo(named: key)?.conformances ?? enumInfo(named: key)?.conformances ?? [])
             + (info?.conformances ?? []) + bridgedProtocols(named: key)
-        for proto in declared.flatMap(protocolClosure) where proto != key {
+        // Each protocol once, though several it conforms to take it in.
+        var seen: Set<String> = [key]
+        for proto in declared.flatMap(protocolClosure) where seen.insert(proto).inserted {
             guard let defaults = ownExtensionLayer(forKey: proto) else { continue }
             if var existing = info {
                 existing.merge(defaults); info = existing

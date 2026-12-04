@@ -45,7 +45,7 @@ public final class Interpreter: @unchecked Sendable {
     var bridged: [String: ImplementedType] = Bridge.core
     /// The protocols of Swift's that scripts can name, by name: what they ask of the types that
     /// conform to them.
-    var bridgedProtocols: [String: ImplementedType] = [:]
+    var bridgedProtocols = Bridge.protocols
 
     /// Whether a call has bound a type argument yet. Until one has, no scope holds one, and a
     /// type parameter is conformed to without looking for it.

@@ -241,7 +241,15 @@ extension TypeChecker {
                 members.properties[property] = requirement
             }
             for (method, signatures) in required.declared.methods {
-                members.methods[method, default: []] += signatures
+                // A protocol restates what one it takes in asks, more precisely (`Collection`'s
+                // `prefix(_:)` gives a SubSequence): the closer one is the member.
+                let found = members.methods[method] ?? []
+                members.methods[method, default: []] += signatures.filter { signature in
+                    !found.contains {
+                        $0.parameters.map(\.label) == signature.parameters.map(\.label)
+                            && $0.parameters.map(\.type) == signature.parameters.map(\.type)
+                    }
+                }
             }
             for (property, requirement) in required.declared.staticProperties
             where members.staticProperties[property] == nil {

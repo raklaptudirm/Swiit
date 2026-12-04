@@ -113,9 +113,19 @@ extension Interpreter {
             let name = queue.removeFirst()
             guard !result.contains(name) else { continue }
             result.append(name)
-            if let proto = protocolType(named: name) { queue += proto.inherited }
+            queue += inheritedProtocols(of: name)
         }
         return result
+    }
+
+    /// Whether `name` names a protocol: one the program declares, or one of Swift's.
+    func isProtocol(named name: String) -> Bool {
+        protocolType(named: name) != nil || bridgedProtocols[name] != nil
+    }
+
+    /// The protocols the protocol named takes in.
+    func inheritedProtocols(of name: String) -> [String] {
+        protocolType(named: name)?.inherited ?? bridgedProtocols[name]?.conformanceNames ?? []
     }
 
     /// Whether the type a type value stands for conforms to the protocol named.

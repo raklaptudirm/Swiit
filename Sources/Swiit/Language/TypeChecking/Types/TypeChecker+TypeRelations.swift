@@ -349,6 +349,13 @@ extension TypeChecker {
             return .tuple([.init(label: "key", type: key), .init(label: "value", type: value)])
         }
         if type.isHole { return type }
+        // A value of a protocol that takes in Sequence (`any Collection`) holds a value of any type
+        // that conforms, so its elements are of any type.
+        if !async, let name = type.plainName, protocolInfo(named: name) != nil,
+            protocolClosure(name).contains("Sequence")
+        {
+            return .any
+        }
         throw TypeError("can't iterate over \(type)")
     }
 }

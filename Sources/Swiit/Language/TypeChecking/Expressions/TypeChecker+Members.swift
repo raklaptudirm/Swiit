@@ -43,6 +43,10 @@ extension TypeChecker {
 
     /// The type of a sequence's items, for its methods; nil if it isn't one.
     func sequenceElement(_ type: TypeExpression) -> TypeExpression? {
+        if case .parameter(let parameter) = type, parameter.role == .declared {
+            return constraints(of: parameter.name).contains(where: isSequenceConstraint)
+                ? resolvedParameter(parameter.name + ".Element") : nil
+        }
         if let name = type.plainName,
             let element = interpreter.bridged[name]?.checkedAssociatedTypes["Element"]
         {

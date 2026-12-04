@@ -32,6 +32,14 @@ enum Bridge {
         $0.lowering(ofTheCore: true)
     }
 
+    /// Swift's protocols the core describes, by name: what every interpreter starts with. Their
+    /// members are requirements, which a call on a value meets with the value's own.
+    static let protocols: [String: ImplementedType] = Dictionary(
+        uniqueKeysWithValues: (StandardLibraryBridge.protocols + SystemBridge.protocols
+            + FoundationBridge.protocols)
+            .map { ($0.name, $0.lowering()) }
+    )
+
     /// The types the core bridges, by the name Swiit writes them with: what every interpreter starts
     /// with, and the same for all of them.
     static let core: [String: ImplementedType] = Dictionary(

@@ -140,8 +140,8 @@ extension TypeChecker {
         // Equatable, Hashable and Encodable come from the fields, which must
         // have them too; Comparable would need a `<` of its own.
         for proto in decl.conformances {
-            // A protocol of the program's asks what it says.
-            if protocolInfo(named: proto) != nil {
+            // A protocol asks what it says, unless Swiit has rules of its own for it.
+            if protocolInfo(named: proto) != nil, !hasOwnConformanceRules(proto) {
                 try checkConformance(of: decl.name, to: proto)
                 continue
             }
