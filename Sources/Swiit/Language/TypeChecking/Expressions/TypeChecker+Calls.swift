@@ -269,7 +269,7 @@ extension TypeChecker {
         guard let chosen = try resolve(overloads, &arguments, name: name, expected: expected)
         else {
             // Which one isn't known until it runs (an argument isn't typed yet).
-            return commonReturn(overloads)
+            return try commonReturn(overloads, name: name)
         }
         if overloads.count > 1 { callee = .chosen(callee, overload: chosen.index) }
         // A body that names its type parameters is told what they are here, what the call is used
@@ -305,7 +305,7 @@ extension TypeChecker {
         mutating receiver: Expr? = nil
     ) throws -> TypeExpression {
         guard let chosen = try resolve(methods, &arguments, name: name, bindings: bindings) else {
-            return commonReturn(methods)
+            return try commonReturn(methods, name: name)
         }
         if narrowing, methods.count > 1 { callee = .chosen(callee, overload: chosen.index) }
         if let receiver, chosen.isMutating { try checkMutable(receiver, method: name) }
@@ -314,9 +314,12 @@ extension TypeChecker {
         return chosen.returns
     }
 
-    func commonReturn(_ overloads: [Signature]) -> TypeExpression {
-        overloads.allSatisfy { $0.returns == overloads[0].returns }
-            ? overloads[0].returns : .unknown
+    /// What overloads that could each be the one called give, when they all give the same.
+    func commonReturn(_ overloads: [Signature], name: String) throws -> TypeExpression {
+        guard overloads.allSatisfy({ $0.returns == overloads[0].returns }) else {
+            throw ambiguousUse(name)
+        }
+        return overloads[0].returns
     }
 
     /// `base.name(arguments)` for a receiver of type `base`; `baseExpr` is

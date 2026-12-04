@@ -22,7 +22,7 @@ extension TypeChecker {
                 bindings: ["Element": element]
             )
         else {
-            return commonReturn(candidates)
+            return try commonReturn(candidates, name: name)
         }
         if candidates.count > 1 { callee = .chosen(callee, overload: chosen.index) }
         if chosen.isThrowing { try throwingSite("'\(name)'") }
@@ -510,7 +510,7 @@ extension TypeChecker {
             )
         else {
             return ChosenSubscript(
-                type: commonReturn(info.subscripts),
+                type: try commonReturn(info.subscripts, name: "\(info.name)'s subscript"),
                 settable: info.subscriptSettable.contains(true),
                 overload: nil
             )

@@ -30,7 +30,7 @@ final class ClassType: LanguageObject, DeclaredType, @unchecked Sendable {
     /// The protocols it names itself.
     let conformances: [String]
     /// What it was declared as in source, which the checker reads again for a later program.
-    var source: ClassDecl?
+    let source: ClassDecl
     /// What is said of the type, apart from its conformances, which `Interpreter.typeSymbol` adds
     /// because extensions give them too.
     let symbol: Symbol.Nominal
@@ -42,8 +42,10 @@ final class ClassType: LanguageObject, DeclaredType, @unchecked Sendable {
         stored: [PropertyDecl],
         staticProperties: [PropertyDecl],
         conformances: [String],
+        source: ClassDecl,
         typeRef: TypeRef? = nil
     ) {
+        self.source = source
         self.name = name
         self.typeRef = typeRef ?? .declare(name)
         self.superclass = superclass

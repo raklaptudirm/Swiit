@@ -15,7 +15,7 @@ struct Binding {
     }
     let mutable: Bool
     /// Its value is worked out on each read; looking at its type reads nothing.
-    var isComputed: Bool { cell.isComputed }
+    var isComputed: Bool { cell.computedType != nil }
     /// Declared with `func`.
     var isFunction = false
     var special: Special?
@@ -37,10 +37,10 @@ struct Binding {
         self.special = special
     }
 
-    /// A name whose value is worked out each time it is read, like the host's
+    /// A name whose value, of the type given, is worked out each time it is read, like the host's
     /// `jobs`, and can't be assigned.
-    init(computed value: @escaping () -> Value) {
-        cell = Cell(compute: value)
+    init(computed value: @escaping () -> Value, type: TypeExpression) {
+        cell = Cell(compute: value, type: type)
         mutable = false
     }
 
@@ -50,24 +50,24 @@ struct Binding {
         /// The value of a cell that is not computed, read and changed where it is. Every cell the VM's
         /// loop reaches is one: a captured local's, and a global's it found (`GlobalSite`).
         @exclusivity(unchecked) var stored: Value
-        private let compute: (() -> Value)?
+        private let computed: (read: () -> Value, type: TypeExpression)?
 
         var value: Value {
-            get { compute?() ?? stored }
+            get { computed?.read() ?? stored }
             set { stored = newValue }
         }
 
         init(_ value: Value) {
             stored = value
-            compute = nil
+            computed = nil
         }
 
-        /// Worked out on each read, not stored.
-        var isComputed: Bool { compute != nil }
+        /// The type of a value worked out on each read, not stored.
+        var computedType: TypeExpression? { computed?.type }
 
-        init(compute: @escaping () -> Value) {
+        init(compute: @escaping () -> Value, type: TypeExpression) {
             stored = .nothing
-            self.compute = compute
+            computed = (compute, type)
         }
     }
 }

@@ -125,7 +125,9 @@ extension TypeChecker {
                 return .named(name)
             case .nothing:
                 if let expected, expected.optionalWrapped != nil { return expected }
-                return .optional(.unknown)
+                // Something of any type may be nothing, as `[1, "x", nil]` is an `[Any]`'s.
+                if expected == .any { return .optional(.any) }
+                throw TypeError("'nil' needs a type from where it is, as in let x: Int? = nil")
             default:
                 return type(of: value)
             }
@@ -271,9 +273,6 @@ extension TypeChecker {
             throw error
         }
         guard var type = root, !type.isHole else {
-            if expected?.isHole == true || expected == .any || root?.isHole == true {
-                return .keyPath(.unknown, .unknown)
-            }
             throw TypeError(
                 "\(written) needs a type here; write its root, as in \\Type.\(path[0].name)"
             )

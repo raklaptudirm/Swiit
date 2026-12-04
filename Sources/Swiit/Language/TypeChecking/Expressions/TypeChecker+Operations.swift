@@ -22,7 +22,7 @@ extension TypeChecker {
             case (.bitNot, _) where type.isHole: return .int
             default:
                 if type.plainName != nil,
-                    let result = userOperatorType("prefix " + op.rawValue, [type])
+                    let result = try userOperatorType("prefix " + op.rawValue, [type])
                 {
                     return result
                 }

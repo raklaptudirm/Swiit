@@ -23,7 +23,7 @@ extension TypeChecker {
                 implicitTryAwait: true
             )
         else {
-            return (.unknown, true)
+            preconditionFailure("a closure's type is a function's")
         }
         return (function.returns, function.isThrowing)
     }
@@ -131,8 +131,15 @@ extension TypeChecker {
             }
             try checkBlock(&closure.body)
             if let settled { return settled }
-            return commonType(context.seen) ?? declared
-                ?? (context.seen.isEmpty ? .void : .unknown)
+            if let common = commonType(context.seen) ?? declared { return common }
+            guard context.seen.isEmpty else {
+                throw TypeError(
+                    "can't tell what the closure returns: its returns give "
+                        + context.seen.map(\.description).joined(separator: ", ")
+                        + "; write it, as in { () -> T in … }"
+                )
+            }
+            return .void
         }
         // The function it makes says what it gives, as one written with `->` does.
         if closure.returnType == nil, !result.mentionsHoles { closure.returnType = result }

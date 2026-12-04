@@ -140,9 +140,6 @@ extension TypeChecker {
         switch statement {
         case .declare(let name, let mutable, var value):
             var type = try typeOf(&value)
-            if type == .optional(.unknown), case .literal(.nothing) = value {
-                throw TypeError("'nil' needs a type: let \(name): T? = nil")
-            }
             if case .tuple([]) = type { type = .void }
             // `let _ = f()` binds nothing.
             if case .childTask = value {
@@ -421,7 +418,7 @@ extension TypeChecker {
             if let wrapped = type.optionalWrapped {
                 bound[name] = .variable(wrapped, mutable: mutable)
             } else if type.isHole {
-                bound[name] = .variable(.unknown, mutable: mutable)
+                bound[name] = .variable(type, mutable: mutable)
             } else {
                 throw TypeError("'let' in a condition unwraps an optional, but this is \(type)")
             }
@@ -503,7 +500,7 @@ extension TypeChecker {
             }
             if subject.isHole {
                 for index in (arguments ?? []).indices {
-                    try checkPattern(&arguments![index].pattern, against: .unknown, binding: &bound)
+                    try checkPattern(&arguments![index].pattern, against: subject, binding: &bound)
                 }
                 pattern = .enumCase(type: typeName, name: name, arguments: arguments)
                 return
@@ -552,7 +549,7 @@ extension TypeChecker {
         case .isType:
             break
         case .some(var inner):
-            var wrapped = TypeExpression.unknown
+            var wrapped = type
             if let held = type.optionalWrapped {
                 wrapped = held
             } else if !type.isHole && type != .any {
@@ -582,7 +579,7 @@ extension TypeChecker {
                 }
             } else if type.isHole || type == .any {
                 for index in patterns.indices {
-                    try checkPattern(&patterns[index], against: .unknown, binding: &bound)
+                    try checkPattern(&patterns[index], against: type, binding: &bound)
                 }
             } else {
                 throw TypeError("a tuple pattern matches a tuple, not \(type)")

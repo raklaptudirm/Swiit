@@ -284,3 +284,16 @@ private let errors = """
         ) == "the value must be String, not Int"
     )
 }
+
+@Test func whatNothingGivesATypeToIsAnError() throws {
+    // `nil` takes its type from where it is: a declaration's, the other side of `??` or `==`.
+    #expect(typeError("let x = nil")?.hasPrefix("'nil' needs a type") == true)
+    #expect(try eval("nil ?? nil ?? 3") == .int(3))
+    #expect(try eval("let x: Int? = 2; nil == x") == .bool(false))
+    #expect(typeError(#"let k = \.count"#)?.contains("needs a type here") == true)
+    // A closure whose returns give different types says which it returns.
+    #expect(
+        typeError(#"let f = { (b: Bool) in if b { return 1 }; return "x" }"#)?
+            .hasPrefix("can't tell what the closure returns") == true
+    )
+}

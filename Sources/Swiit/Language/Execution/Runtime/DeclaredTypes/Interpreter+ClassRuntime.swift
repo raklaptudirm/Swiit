@@ -36,9 +36,9 @@ extension Interpreter {
             stored: members.properties.filter { $0.getter == nil },
             staticProperties: members.staticProperties,
             conformances: conformances,
+            source: decl,
             typeRef: takeReservedRef(decl.name)
         )
-        type.source = decl
         func adopt(_ function: Function) -> Function {
             function.owner = type
             return function

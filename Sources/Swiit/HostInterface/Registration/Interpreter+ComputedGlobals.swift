@@ -23,8 +23,7 @@ extension Interpreter {
         _ read: @escaping @Sendable () -> Value
     ) {
         inCurrentTask {
-            scopes[0].bindings[name] = Binding(computed: read)
-            checkerMemory.globalTypes[name] = type.byText
+            scopes[0].bindings[name] = Binding(computed: read, type: type.byText)
         }
     }
 

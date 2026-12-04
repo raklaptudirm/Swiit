@@ -8,12 +8,7 @@ extension TypeChecker {
             if let symbol = scope[name] { return symbol }
         }
         guard let binding = interpreter.lookup(name) else { return nil }
-        if binding.isComputed {
-            return .variable(
-                interpreter.checkerMemory.globalTypes[name] ?? .unknown,
-                mutable: false
-            )
-        }
+        if let type = binding.cell.computedType { return .variable(type, mutable: false) }
         switch binding.value.storage {
         case .object(let type as StructType):
             let key = ObjectIdentifier(type)
@@ -23,9 +18,6 @@ extension TypeChecker {
             return .structType(profile)
         case .object(let type as ClassType):
             // What an earlier program declared is read as it was declared.
-            guard let declaration = type.source else {
-                return .variable(.unknown, mutable: false)
-            }
             var parent: TypeProfile?
             if let superclass = type.superclass,
                 case .structType(let info)? = lookup(superclass.name)
@@ -36,11 +28,12 @@ extension TypeChecker {
             if let profile = typeProfiles[key] { return .structType(profile) }
             guard
                 let info = try? classInfo(
-                    declaration,
+                    type.source,
                     superclass: parent,
                     conformances: type.conformances
                 )
-            else { return .variable(.unknown, mutable: false) }
+                // One that no longer checks (a superclass declared again since) is still a type.
+            else { return .variable(.metatype(.named(type.typeRef.name)), mutable: false) }
             typeProfiles[key] = info
             return .structType(info)
         case .object(let type as Value.EnumCase.Enumeration):
@@ -88,10 +81,8 @@ extension TypeChecker {
     }
 
     func signature(_ function: Function) -> Signature {
-        // A builtin made in code that hasn't declared its result isn't known; a function written
-        // as Swift without `->` returns nothing, a declaration a host gives a body to included.
-        let returns =
-            function.returnType ?? (function.isBuiltin && !function.isPrelude ? .unknown : .void)
+        // A function without `->` returns nothing, as in Swift: one a host gives a body to, too.
+        let returns = function.returnType ?? .void
         var made = Signature(
             name: function.name ?? "closure",
             parameters: function.parameters,

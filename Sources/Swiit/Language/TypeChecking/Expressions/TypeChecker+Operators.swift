@@ -15,6 +15,12 @@ extension TypeChecker {
             try expect(&rhs, .bool, "'\(op.rawValue)''s right side")
             return .bool
         case .coalesce:
+            // `nil ?? 3`: the right side says what the left is an optional of, as in Swift.
+            if case .literal(.nothing) = lhs {
+                let right = try typeOf(&rhs, expecting: expected)
+                _ = try typeOf(&lhs, expecting: .optional(right))
+                return right
+            }
             let left = try typeOf(&lhs)
             guard let wrapped = left.optionalWrapped else {
                 // Never nil, so the right side is never used; Swift allows it too.
@@ -27,8 +33,8 @@ extension TypeChecker {
             if fits(right, left) { return left }
             throw TypeError("'??' needs a \(wrapped) on its right, not \(right)")
         case .equal, .notEqual:
-            // A `.case` on one side takes the other side's type.
-            let (left, right) = try operandTypes(&lhs, &rhs)
+            // A `.case` on one side takes the other side's type, and a `nil` an optional of it.
+            let (left, right) = try comparedTypes(&lhs, &rhs)
             guard
                 fits(left, right) || fits(right, left)
                     || bridgedOperatorType(op.rawValue, [left, right]) != nil
@@ -48,6 +54,27 @@ extension TypeChecker {
         default:
             let (left, right) = try operandTypes(&lhs, &rhs)
             return try binaryType(op, left, right)
+        }
+    }
+
+    /// Both sides' types for `==` and `!=`: a `nil` on one side is an optional of the other's type,
+    /// as Swift makes it to compare anything with `nil`.
+    private func comparedTypes(
+        _ lhs: inout Expr,
+        _ rhs: inout Expr
+    ) throws -> (TypeExpression, TypeExpression) {
+        if case .literal(.nothing) = rhs {
+            let left = try typeOf(&lhs)
+            return (left, try typeOf(&rhs, expecting: optional(left)))
+        }
+        if case .literal(.nothing) = lhs {
+            let right = try typeOf(&rhs)
+            return (try typeOf(&lhs, expecting: optional(right)), right)
+        }
+        return try operandTypes(&lhs, &rhs)
+
+        func optional(_ type: TypeExpression) -> TypeExpression {
+            type.optionalWrapped != nil ? type : .optional(type)
         }
     }
 
@@ -95,7 +122,7 @@ extension TypeChecker {
 
     /// What an operator a program defines gives for these operands: a static method of one of their
     /// types, or a function of that name.
-    func userOperatorType(_ name: String, _ operands: [TypeExpression]) -> TypeExpression? {
+    func userOperatorType(_ name: String, _ operands: [TypeExpression]) throws -> TypeExpression? {
         var candidates: [Signature] = []
         for typeName in operands.compactMap(\.plainName) {
             candidates += describe(named: typeName)?.staticMethods(named: name) ?? []
@@ -106,7 +133,9 @@ extension TypeChecker {
                 && zip(candidate.parameters, operands).allSatisfy { fits($1, $0.type) }
         }
         guard let first = fitting.first else { return nil }
-        return fitting.allSatisfy { $0.returns == first.returns } ? first.returns : .unknown
+        if fitting.allSatisfy({ $0.returns == first.returns }) { return first.returns }
+        guard let chosen = mostSpecific(fitting) else { throw ambiguousUse(name) }
+        return chosen.returns
     }
 
     /// The type of `a op b` where an operand is of a type the program declared: through an
@@ -115,12 +144,12 @@ extension TypeChecker {
         _ op: BinaryOperator,
         _ left: TypeExpression,
         _ right: TypeExpression
-    ) -> TypeExpression? {
-        if let type = userOperatorType(op.rawValue, [left, right]) { return type }
+    ) throws -> TypeExpression? {
+        if let type = try userOperatorType(op.rawValue, [left, right]) { return type }
         switch op {
-        case .notEqual: return userOperatorType("==", [left, right]) != nil ? .bool : nil
+        case .notEqual: return try userOperatorType("==", [left, right]) != nil ? .bool : nil
         case .greater, .lessEqual, .greaterEqual:
-            return userOperatorType("<", [right, left]) != nil ? .bool : nil
+            return try userOperatorType("<", [right, left]) != nil ? .bool : nil
         default: return nil
         }
     }
@@ -130,8 +159,12 @@ extension TypeChecker {
         _ left: TypeExpression,
         _ right: TypeExpression
     ) throws -> TypeExpression {
-        if left.plainName != nil, let type = declaredOperatorType(op, left, right) { return type }
-        if right.plainName != nil, let type = declaredOperatorType(op, left, right) { return type }
+        if left.plainName != nil, let type = try declaredOperatorType(op, left, right) {
+            return type
+        }
+        if right.plainName != nil, let type = try declaredOperatorType(op, left, right) {
+            return type
+        }
         if left.isHole || right.isHole {
             switch op {
             case .less, .lessEqual, .greater, .greaterEqual: return .bool
