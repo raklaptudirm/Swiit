@@ -58,3 +58,37 @@ private func recordedTypes(in program: Program) -> [(String, TypeExpression)] {
         #expect(recorded.map(\.1) == [type], "\(source)")
     }
 }
+
+/// The type `name` is recorded as in `source`, checked.
+private func recordedType(of name: String, in source: String) throws -> [TypeExpression] {
+    let swiit = Interpreter()
+    let checked = try TypeChecker(interpreter: swiit).check(try swiit.parse(source).get())
+    return recordedTypes(in: checked).filter { $0.0 == name }.map(\.1)
+}
+
+@Test func aClosuresResultBindsAGenericParameterThroughAnOptional() throws {
+    // `compactMap` wants `(Element) -> T?`: a closure that gives a String makes T a String.
+    let wanting = "func cm<T>(_ f: (Int) throws -> T?) -> [T] { [] }; "
+    #expect(try recordedType(of: "t", in: wanting + "let t = cm { $0 + 1 }") == [.list(.int)])
+    #expect(
+        try recordedType(of: "t", in: wanting + #"let t = cm { _ in "s" }"#) == [.list(.string)]
+    )
+    #expect(
+        try recordedType(of: "t", in: #"let t = [1].compactMap { "\($0)" }"#) == [.list(.string)]
+    )
+}
+
+@Test func aClosuresParameterHasTheTypeItsContextGivesIt() throws {
+    // Nothing says what `$0` or `a` is: an error, as in Swift.
+    for source in ["let double = { $0 * 2 }", "let add = { a, b in a + b }"] {
+        #expect(throws: Diagnostic.self, "\(source)") { try Interpreter().check(source) }
+    }
+    // `{ () }` where a function of a value is wanted takes `()`, which binds T, as Swift's does.
+    #expect(
+        try recordedType(
+            of: "t",
+            in: "func f<T>(_ g: (T) -> Void) -> [T] { [] }; let t = f({ () })"
+        )
+            == [.list(.void)]
+    )
+}

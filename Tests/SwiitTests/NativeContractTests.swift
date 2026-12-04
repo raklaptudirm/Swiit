@@ -66,7 +66,9 @@ private struct Boom: Error, CustomStringConvertible {
     swiit.register(
         ImplementedSymbol.function(
             name: "twice",
-            parameters: [.init(label: nil, name: "f", type: .callable)],
+            parameters: [
+                .init(label: nil, name: "f", type: .function(parameters: [.int], returns: .int))
+            ],
             returns: .int
         ) { arguments in
             let once = try running.call(arguments[0], with: [Value(1)])
@@ -110,7 +112,9 @@ private struct Boom: Error, CustomStringConvertible {
     swiit.register(
         ImplementedSymbol.function(
             name: "twiceViaRunning",
-            parameters: [.init(label: nil, name: "f", type: .callable)],
+            parameters: [
+                .init(label: nil, name: "f", type: .function(parameters: [.int], returns: .int))
+            ],
             returns: .int
         ) { arguments in
             let running = try #require(Interpreter.running)
@@ -128,7 +132,9 @@ private struct Boom: Error, CustomStringConvertible {
     swiit.register(
         ImplementedSymbol.function(
             name: "recovering",
-            parameters: [.init(label: nil, name: "f", type: .callable)],
+            parameters: [
+                .init(label: nil, name: "f", type: .function(parameters: [], returns: .void))
+            ],
             returns: .string
         ) { arguments in
             do throws(Diagnostic) {
@@ -142,7 +148,13 @@ private struct Boom: Error, CustomStringConvertible {
     swiit.register(
         ImplementedSymbol.function(
             name: "passing",
-            parameters: [.init(label: nil, name: "f", type: .callable)],
+            parameters: [
+                .init(
+                    label: nil,
+                    name: "f",
+                    type: .function(parameters: [], returns: .void, isThrowing: true)
+                )
+            ],
             isThrowing: true
         ) { arguments in
             try running.call(arguments[0], with: [])
@@ -167,7 +179,9 @@ private struct Boom: Error, CustomStringConvertible {
     swiit.register(
         ImplementedSymbol.function(
             name: "bump",
-            parameters: [.init(label: nil, name: "f", type: .callable)]
+            parameters: [
+                .init(label: nil, name: "f", type: .function(parameters: [], returns: .void))
+            ]
         ) { arguments in
             _ = try running.call(arguments[0], with: [])
             _ = try running.call(arguments[0], with: [])
@@ -304,7 +318,9 @@ private struct Boom: Error, CustomStringConvertible {
     swiit.register(
         ImplementedSymbol.function(
             name: "each",
-            parameters: [.init(label: nil, name: "f", type: .callable)],
+            parameters: [
+                .init(label: nil, name: "f", type: .function(parameters: [], returns: .int))
+            ],
             returns: .int
         ) { arguments in try running.call(arguments[0], with: []) }
     )
@@ -335,7 +351,9 @@ private struct Boom: Error, CustomStringConvertible {
     swiit.register(
         ImplementedSymbol.function(
             name: "around",
-            parameters: [.init(label: nil, name: "f", type: .callable)],
+            parameters: [
+                .init(label: nil, name: "f", type: .function(parameters: [], returns: .void))
+            ],
             returns: .bool
         ) { arguments in
             let before = pthread_self()
@@ -461,7 +479,9 @@ private struct ContractTally: Hashable, Sendable, BridgedValue {
     swiit.register(
         ImplementedSymbol.function(
             name: "twice",
-            parameters: [.init(label: nil, name: "f", type: .callable)],
+            parameters: [
+                .init(label: nil, name: "f", type: .function(parameters: [.int], returns: .int))
+            ],
             returns: .int
         ) { arguments in
             _ = try running.call(arguments[0], with: [Value(1)])

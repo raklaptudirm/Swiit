@@ -38,13 +38,15 @@ extension TypeChecker {
         implicitTryAwait: Bool = false
     ) throws -> TypeExpression {
         // `{ () }` where a function of one value is wanted: Swift takes the value and leaves it
-        // unused.
+        // unused. Where nothing says what the value is, the closure takes `()`, as Swift's does.
+        var ignored = 0
         if closure.parameters.isEmpty, case .function(let wanted)? = expected,
             !wanted.parameters.isEmpty
         {
             closure.parameters = wanted.parameters.indices.map {
                 Parameter(name: "$ignored\($0)")
             }
+            ignored = closure.parameters.count
         }
         var expectedParameters: [TypeExpression.FunctionType.Parameter]?
         var expectedResult: TypeExpression?
@@ -66,7 +68,21 @@ extension TypeChecker {
         var parameterTypes: [TypeExpression.FunctionType.Parameter] = []
         for (index, parameter) in closure.parameters.enumerated() {
             let wanted = parameter.type == .any ? expectedParameters?[index] : nil
-            let type = parameter.type == .any ? wanted?.type ?? .unknown : parameter.type
+            // A parameter without a type takes the one its context wants, as in Swift: with no
+            // context, there is none to take.
+            let type: TypeExpression
+            if parameter.type != .any {
+                type = parameter.type
+            } else if let wanted, wanted.type != .unknown {
+                type = wanted.type
+            } else if index < ignored {
+                type = .void
+            } else {
+                throw TypeError(
+                    "can't tell the type of the closure's parameter '\(parameter.name)': write it, "
+                        + "as in { (\(parameter.name): Int) in … }"
+                )
+            }
             // `(inout R, E) -> Void` is wanted: the closure changes its first.
             let changes = wanted?.isInout == true
             parameterTypes.append(.init(type, isInout: changes))
@@ -74,6 +90,9 @@ extension TypeChecker {
             names[parameter.name] = .variable(type, mutable: changes)
         }
         let declared = closure.returnType ?? (expectedResult == .unknown ? nil : expectedResult)
+        // What the closure gives, if that is settled before its body is read: a result wanted with
+        // a part not known yet (`T?`, T not bound) is what the body gives, which binds the part.
+        let settled = declared.flatMap { $0.mentionsUnknown ? nil : $0 }
         let context = ReturnContext(declared: declared == .void ? nil : declared)
         let sitesBefore = throwingSites
         let tryBefore = tryDepth
@@ -103,10 +122,12 @@ extension TypeChecker {
                 if let declared, declared != .void, !fits(type, declared) {
                     throw TypeError("the closure must return \(declared), not \(type)")
                 }
-                return closure.returnType ?? declared ?? type
+                return closure.returnType ?? settled ?? type
             }
             try checkBlock(&closure.body)
-            return declared ?? commonType(context.seen) ?? (context.seen.isEmpty ? .void : .unknown)
+            if let settled { return settled }
+            return commonType(context.seen) ?? declared
+                ?? (context.seen.isEmpty ? .void : .unknown)
         }
         return .function(
             .init(

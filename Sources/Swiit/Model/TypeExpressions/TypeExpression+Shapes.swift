@@ -169,6 +169,16 @@ extension TypeExpression {
 
     /// This type with each type it is made of replaced by `transform`: a named type's arguments, a
     /// function's parameters, result and failure, a tuple's elements, a metatype's instance.
+    /// Whether the type is not known, or has a part that is not (`[_]`, `_?`).
+    var mentionsUnknown: Bool {
+        var found = self == .unknown
+        _ = mapping { part in
+            if part.mentionsUnknown { found = true }
+            return part
+        }
+        return found
+    }
+
     func mapping(_ transform: (TypeExpression) -> TypeExpression) -> TypeExpression {
         switch self {
         case .named(let named):

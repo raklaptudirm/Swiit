@@ -166,14 +166,16 @@ private struct Point: Encodable { var x: Int }
         try swiit.call(
             "count",
             on: [1, 2, 3],
-            arguments: [("where", try swiit.evaluate("{ $0 > 1 }"))]
+            arguments: [("where", try swiit.evaluate("{ (n: Int) in n > 1 }"))]
         ) == 2
     )
     #expect(
         try swiit.call(
             "reduce",
             on: [1, 2, 3],
-            arguments: [(nil, Value(0)), (nil, try swiit.evaluate("{ $0 + $1 }"))]
+            arguments: [
+                (nil, Value(0)), (nil, try swiit.evaluate("{ (a: Int, b: Int) in a + b }")),
+            ]
         ) == 6
     )
     let reduce = TypeExpression.list(.int).members(named: "reduce", in: swiit)
