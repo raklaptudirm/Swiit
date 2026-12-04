@@ -146,7 +146,12 @@ extension TypeChecker {
             return chosen?.returns ?? .named(name)
 
         case .enumType(let info):
-            return try typeOfEnumConstruction(info, &callee, &arguments)
+            // What an extension adds goes after the type's own.
+            return try typeOfEnumConstruction(
+                describe(named: name) ?? info,
+                &callee,
+                &arguments
+            )
 
         case .functions(let overloads):
             return try call(overloads, callee: &callee, &arguments, name: name, expected: expected)
@@ -181,8 +186,15 @@ extension TypeChecker {
         if !info.initializers.isEmpty,
             !(arguments.count == 1 && arguments[0].label == "rawValue")
         {
-            let chosen = try resolve(info.initializers, &arguments, name: name)
-            if let chosen, info.initializers.count > 1 {
+            // Numbered as the interpreter keeps them: the enum's own, then what extensions add.
+            let initializers = info.initializers.enumerated()
+                .map { position, signature in
+                    var numbered = signature
+                    numbered.index = position
+                    return numbered
+                }
+            let chosen = try resolve(initializers, &arguments, name: name)
+            if let chosen, initializers.count > 1 {
                 callee = .chosen(callee, overload: chosen.index)
             }
             if let chosen, chosen.isThrowing { try throwingSite("\(name).init") }

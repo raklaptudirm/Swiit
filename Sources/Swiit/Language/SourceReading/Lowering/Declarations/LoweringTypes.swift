@@ -118,11 +118,12 @@ extension Lowering {
         if let nested = nestedNames[name] { return .named(nested) }
         if let spelled = TypeExpression.spelled(name) { return spelled }
         if name == "Void" { return .void }
-        // `any Collection`, `any Numeric`: Swift's protocols as types hold any value.
+        // `any Collection`, `any Numeric`: Swift's protocols as types hold any value of a type
+        // that conforms; a sequence's, any sequence, of elements of any type.
         if Lowering.protocols.contains(name), bound[name] != .type,
             !declaredTypes.contains(name)
         {
-            return .any
+            return Bridge.sequenceProtocols.contains(name) ? .someSequence(.any) : .any
         }
         guard declaredTypes.contains(name) || bound[name] == .type else {
             throw SyntaxError("unknown type '\(name)'")

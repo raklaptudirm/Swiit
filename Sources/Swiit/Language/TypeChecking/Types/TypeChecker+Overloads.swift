@@ -210,8 +210,14 @@ extension TypeChecker {
         var cost = 0
         var uncertain = false
         var index = 0
-        // Type parameters, bound as arguments show what they are.
+        // Type parameters, bound as arguments show what they are; one a requirement fixes
+        // (`where Failure == Error`) is that type.
         var bindings = initial
+        for parameter in signature.generics where bindings[parameter.name] == nil {
+            for case .equals(let type) in parameter.constraints {
+                bindings[parameter.name] = type
+            }
+        }
         var argumentsThrow = false
         func take(_ parameter: Parameter) throws {
             let passed = if case .inoutArgument = arguments[index].value { true } else { false }

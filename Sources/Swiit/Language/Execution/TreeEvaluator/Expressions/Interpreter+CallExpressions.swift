@@ -285,7 +285,7 @@ extension Interpreter {
         case .object(let type as Value.EnumCase.Enumeration):
             // The case with that raw value, or nil.
             if !(arguments.count == 1 && arguments[0].label == "rawValue"),
-                let initializers = enumMembers(of: type)?.initializers
+                let initializers = enumInitializers(of: type)
             {
                 return try constructEnum(type, initializers, arguments, overload: overload)
             }

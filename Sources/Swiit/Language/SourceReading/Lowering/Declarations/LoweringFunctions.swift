@@ -269,11 +269,12 @@ extension Lowering {
         guard node.optionalMark?.tokenKind != .exclamationMark else {
             throw unsupported("this initializer", node)
         }
-        let outerParameters = typeParameters
-        typeParameters.formUnion(
-            genericParameters(node.genericParameterClause, where: node.genericWhereClause)
-                .map(\.name)
+        let generics = genericParameters(
+            node.genericParameterClause,
+            where: node.genericWhereClause
         )
+        let outerParameters = typeParameters
+        typeParameters.formUnion(generics.map(\.name))
         defer { typeParameters = outerParameters }
         let parameters = try parameters(node.signature.parameterClause)
         let throwing = try throwing(node.signature.effectSpecifiers?.throwsClause)
@@ -296,6 +297,7 @@ extension Lowering {
             names: NamesUsed(names: names(in: body))
         )
         .withThrown(throwing.thrown)
+        declaration.generics = generics
         declaration.isFailable = node.optionalMark != nil
         declaration.isConvenience = node.modifiers.contains {
             $0.name.tokenKind == .keyword(.convenience)

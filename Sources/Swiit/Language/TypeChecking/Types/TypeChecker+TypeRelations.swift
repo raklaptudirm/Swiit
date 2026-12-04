@@ -299,6 +299,7 @@ extension TypeChecker {
     }
 
     func elementType(of type: TypeExpression, async: Bool = false) throws -> TypeExpression {
+        if let element = type.sequenceElement, !async { return element }
         // A type parameter that is a sequence has the elements its `Element` says.
         if case .parameter(let parameter) = type, !async,
             constraints(of: parameter.name).contains(where: isSequenceConstraint)

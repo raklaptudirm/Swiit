@@ -16,10 +16,6 @@ enum Result<Success, Failure: Error> {
     case success(Success)
     case failure(Failure)
 
-    init(catching body: () throws -> Success) {
-        do { self = Result.success(try body()) } catch { self = Result.failure(error) }
-    }
-
     /// The value, or throws the error.
     func get() throws -> Success {
         switch self {
@@ -51,6 +47,13 @@ enum Result<Success, Failure: Error> {
         case .success(let value): return transform(value)
         case .failure(let error): return .failure(error)
         }
+    }
+}
+
+extension Result where Failure == Error {
+    /// The value `body` gives, or the error it throws.
+    init(catching body: () throws -> Success) {
+        do { self = Result.success(try body()) } catch { self = Result.failure(error) }
     }
 }
 

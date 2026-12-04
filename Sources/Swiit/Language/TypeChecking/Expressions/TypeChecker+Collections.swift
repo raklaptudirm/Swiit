@@ -70,8 +70,10 @@ extension TypeChecker {
 
     func listType(_ items: inout [Expr], expected: TypeExpression?) throws -> TypeExpression {
         // A generic parameter not yet bound (`[Element]` before the call says) asks nothing of the
-        // elements: they say what it is.
-        if let element = expected?.arrayElement, element != .unknown || items.isEmpty {
+        // elements: they say what it is. A list is a sequence too (`some Sequence<Any>`).
+        if let element = expected?.arrayElement ?? expected?.sequenceElement,
+            element != .unknown || items.isEmpty
+        {
             for index in items.indices { try expect(&items[index], element, "a list element") }
             return .list(element)
         }

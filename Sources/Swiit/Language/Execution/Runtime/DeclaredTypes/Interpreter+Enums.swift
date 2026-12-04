@@ -84,6 +84,15 @@ extension Interpreter {
         enumTypes[ObjectIdentifier(type)]?.members
     }
 
+    /// The initializers an enum is made through: its own, then those extensions add, numbered so
+    /// as the checker names the one it chose.
+    func enumInitializers(of type: Value.EnumCase.Enumeration) -> OverloadSet? {
+        let own = enumMembers(of: type)?.initializers?.candidates ?? []
+        let added = typeExtensions[type.name]?.initializers?.candidates ?? []
+        if own.isEmpty && added.isEmpty { return nil }
+        return OverloadSet(name: "\(type.name).init", candidates: own + added)
+    }
+
     /// `Direction(code: "N")`: through an `init` the enum declares, which sets `self` to a case.
     func constructEnum(
         _ type: Value.EnumCase.Enumeration,

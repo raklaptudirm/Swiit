@@ -20,6 +20,7 @@ extension Interpreter {
                     documentation: initializer.documentation,
                     isMutating: true,
                     isThrowing: initializer.isThrowing,
+                    generics: initializer.generics,
                     isFailable: initializer.isFailable,
                     isConvenience: initializer.isConvenience
                 )

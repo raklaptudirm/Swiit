@@ -90,10 +90,9 @@ extension TypeChecker {
                 mutable: parameter.isInout
             )
         }
-        // A type parameter is a value in the body too (`T()`, `T.self`), of a type that isn't known
-        // there.
+        // A type parameter is a value in the body too (`T()`, `T.self`): its metatype.
         for parameter in decl.generics.map(\.name) where names[parameter] == nil {
-            names[parameter] = .variable(.unknown, mutable: false)
+            names[parameter] = .variable(.metatype(.parameter(.init(parameter))), mutable: false)
         }
         if let selfType { names["self"] = .variable(selfType, mutable: mutating || initializing) }
         // `super` is the class above, as `self`.
@@ -106,7 +105,8 @@ extension TypeChecker {
         // `init?` may `return nil`.
         let result =
             decl.isFailable
-            ? TypeExpression.optional(.void) : substitute(decl.returnType ?? .void, [:])
+            ? TypeExpression.optional(.void)
+            : substitute(decl.returnType ?? .void, [:], keepingUnbound: true)
         try checkBecomingAsync(decl)
         let topLevel = effectContexts.count == 1
         returns.append(ReturnContext(declared: result))

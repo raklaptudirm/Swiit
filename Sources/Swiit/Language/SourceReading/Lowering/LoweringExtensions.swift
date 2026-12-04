@@ -4,8 +4,8 @@ extension Lowering {
     // MARK: Extensions
 
     /// `extension Int { … }`, `extension Point: Equatable { … }`: members added to a type,
-    /// whichever the type is. A `where` clause says what the type's parameters are in its bodies;
-    /// whether a value's type meets it is not checked. Inside, a name that
+    /// whichever the type is. A `where` clause says what the type's parameters are in its bodies,
+    /// and is asked of each call to its methods and initializers. Inside, a name that
     /// isn't local is the type's own member if it has one; the checker finds which
     /// (`TypeChecker.variable`).
     mutating func typeExtension(_ node: ExtensionDeclSyntax) throws -> [Statement] {
@@ -49,6 +49,20 @@ extension Lowering {
             staticMembers: staticMembers,
             into: &declaration
         )
+        // What the `where` asks of the type's parameters, each method and initializer asks too.
+        let required = generics.filter { !declared.contains($0) }
+        func requiring(_ function: inout FunctionDecl) {
+            let own = Set(function.generics.map(\.name))
+            function.generics += required.filter { !own.contains($0.name) }
+        }
+        for index in declaration.methods.indices { requiring(&declaration.methods[index]) }
+        for index in declaration.staticMethods.indices {
+            requiring(&declaration.staticMethods[index])
+        }
+        for index in declaration.initializers.indices {
+            requiring(&declaration.initializers[index])
+        }
+
         for property in declaration.properties where property.getter == nil {
             throw SyntaxError(
                 "an extension can't add a stored property: '\(property.name)' (line \(line(of: node)))"

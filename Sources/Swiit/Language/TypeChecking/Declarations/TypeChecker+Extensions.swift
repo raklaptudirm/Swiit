@@ -105,6 +105,15 @@ extension TypeChecker {
                 )
             }
             runtime.members.staticMethods = signatures(members.staticMethods)
+            if let initializers = members.initializers {
+                runtime.members.initializers = initializers.candidates.enumerated()
+                    .map { index, function in
+                        var made = signature(function)
+                        made.returns = initializedType(key, failable: function.isFailable)
+                        made.index = index
+                        return made
+                    }
+            }
             for (index, getter) in members.subscriptGetters.enumerated() {
                 runtime.members.subscripts.append(
                     Signature(
@@ -176,10 +185,10 @@ extension TypeChecker {
             Signature(
                 name: "\(decl.typeName).init",
                 parameters: initializer.parameters,
-                returns: initializer.isFailable
-                    ? .optional(.named(decl.typeName)) : .named(decl.typeName),
+                returns: initializedType(decl.typeName, failable: initializer.isFailable),
                 isMutating: true,
-                isThrowing: initializer.isThrowing
+                isThrowing: initializer.isThrowing,
+                generics: initializer.generics
             )
         }
         if var existing = localExtensions[decl.typeName] {
@@ -209,6 +218,16 @@ extension TypeChecker {
         // is asked of it is looked up when it runs (see `hasMember`).
         if Bridge.sequenceProtocols.contains(key) { return .unknown }
         throw TypeError("can't extend '\(key)': it isn't a type Swiit knows")
+    }
+
+    /// What an initializer an extension adds to the type named `key` makes: the type, over its
+    /// own type parameters (`Result<Success, Failure>`), which a call binds.
+    private func initializedType(_ key: String, failable: Bool) -> TypeExpression {
+        let made = TypeExpression.declared(
+            key,
+            generic: (structInfo(named: key) ?? enumInfo(named: key))?.typeParameters ?? []
+        )
+        return failable ? .optional(made) : made
     }
 
     func checkExtension(_ decl: inout ExtensionDecl) throws {

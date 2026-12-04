@@ -113,3 +113,21 @@ private func recordedType(of name: String, in source: String) throws -> [TypeExp
     // Swift's value is of the Swift type, not of a record whose fields aren't known.
     #expect(recorded.map(\.description) == ["Size"])
 }
+
+@Test func whatAGenericDeclarationLeavesOpenIsStillKnown() throws {
+    let cases: [(String, String, String)] = [
+        // `init(catching:)` is where Failure == Error, which fixes Failure for the call.
+        ("let b = Result { 1 }", "b", "Result<Int, Error>"),
+        ("let b = Result { 1 }; if case .failure(let e) = b { print(e) }", "e", "Error"),
+        // A closure a generic function gives back has its own T.
+        (
+            "func f<T>(_ g: (T) -> Void) -> (T?) -> Void { { x in if let y = x { g(y) } } }",
+            "y", "T"
+        ),
+        // What `any Collection` holds is of any type.
+        ("func f(_ c: any Collection) { for v in c { print(v) } }", "v", "Any"),
+    ]
+    for (source, name, type) in cases {
+        #expect(try recordedType(of: name, in: source).map(\.description) == [type], "\(source)")
+    }
+}
