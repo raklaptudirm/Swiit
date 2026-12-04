@@ -460,7 +460,7 @@ extension Interpreter {
         return Function(
             name: name,
             parameters: parameters,
-            returnType: signature.returns == .void ? nil : signature.returns.byText,
+            returnType: signature.returns.byText,
             body: .native { interpreter, _, arguments in
                 do {
                     return try call(arguments)

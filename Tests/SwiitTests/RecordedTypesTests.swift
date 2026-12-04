@@ -37,3 +37,24 @@ private func recordedTypes(in program: Program) -> [(String, TypeExpression)] {
     #expect(!parameters.isEmpty)
     #expect(parameters.allSatisfy { $0.1 == .int }, "\(parameters)")
 }
+
+@Test func aHostFunctionThatGivesNothingGivesVoid() throws {
+    // `print` is the host's, and gives nothing: a closure that ends with it gives Void, and so binds
+    // a generic parameter to Void.
+    let cases: [(String, String, TypeExpression)] = [
+        (
+            #"let u = { (x: Int) in print("m") }"#, "u",
+            .function(parameters: [.int], returns: .void)
+        ),
+        (
+            #"func start<T>(_ body: () -> T) -> [T] { [] }; let t = start { print("m") }"#, "t",
+            .list(.void)
+        ),
+    ]
+    for (source, name, type) in cases {
+        let swiit = Interpreter()
+        let checked = try TypeChecker(interpreter: swiit).check(try swiit.parse(source).get())
+        let recorded = recordedTypes(in: checked).filter { $0.0 == name }
+        #expect(recorded.map(\.1) == [type], "\(source)")
+    }
+}

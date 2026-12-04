@@ -188,12 +188,9 @@ extension TypeChecker {
         case .switchStatement(let node):
             // A switch always matches (or fails), so every case returning is enough.
             return !node.cases.isEmpty && node.cases.allSatisfy { leaves($0.body) }
-        // What never comes back.
-        case .expression(.call(.variable("fatalError"), _)),
-            .expression(.call(.variable("preconditionFailure"), _)):
-            return true
         case .expression(.call(.variable(let name), _)):
-            // Any function declared to return `Never`: the host's `exit`.
+            // What never comes back: a function declared to return `Never` (`fatalError`, the
+            // host's `exit`).
             guard case .functions(let overloads)? = lookup(name) else { return false }
             return overloads.allSatisfy { $0.returns == .named("Never") }
         default:

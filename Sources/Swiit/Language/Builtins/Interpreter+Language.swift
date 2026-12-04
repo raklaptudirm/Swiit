@@ -44,6 +44,7 @@ extension Interpreter {
                     name: name,
                     summary: "Stops with the message.",
                     parameters: [message],
+                    returns: .named("Never"),
                     body: { arguments in
                         let text = "\(arguments[0])"
                         throw RuntimeError(
