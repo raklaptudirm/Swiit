@@ -167,7 +167,9 @@ private func typeError(_ source: String) -> String? {
 
 /// A Swift `async` function, bridged as the generator bridges one: it calls
 /// back into Swiit through an `async` closure.
-@Test func aBridgedAsyncFunctionRunsWhileOthersWaitAndCallsBack() throws {
+// The time limit only guards against a hang: tests that wait hold the threads of the pool this one
+// needs, so on CI's slow machines it may wait for the rest of the suite.
+@Test(.timeLimit(.minutes(5))) func aBridgedAsyncFunctionRunsWhileOthersWaitAndCallsBack() throws {
     let swiit = interpreter()
     let twice = Function(
         name: "twice",
@@ -192,11 +194,7 @@ private func typeError(_ source: String) -> String? {
     swiit.scopes[0].declare(twice, named: "twice")
     let source =
         "let t = Task { await twice { $0 + 1 } }; let u = Task { await twice { $0 * 2 } }; [await t.value, await u.value]"
-    let start = Date()
     #expect(try onLargeStack { try swiit.evaluate(source) } == .list([.int(12), .int(40)]))
-    // Only a guard against a hang: tests that wait hold the threads of the pool this one needs, and
-    // CI's machines are slow to start threads and tasks.
-    #expect(Date().timeIntervalSince(start) < 60)
     #expect(typeError("func g() -> Int { 1 }; g()") == nil)
 }
 
