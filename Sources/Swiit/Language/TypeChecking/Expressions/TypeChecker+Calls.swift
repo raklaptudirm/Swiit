@@ -354,7 +354,11 @@ extension TypeChecker {
         // A method the type declares, a requirement of a protocol or the default an extension of it
         // gives, or one an extension adds to any type (`self` is the receiver, and a collection's
         // items are known).
-        if let description = describe(base),
+        // A value of a type parameter has the methods its constraints ask for.
+        if let description = describedTypes(of: base)
+            .first(where: {
+                if case .methods? = $0.instanceMember(name) { true } else { false }
+            }),
             case .methods(let methods, let origin)? = description.instanceMember(name)
         {
             // A class's method is shared by every reference and a protocol's is any type's: no
@@ -411,6 +415,18 @@ extension TypeChecker {
         return try apply(member, &arguments, name: name)
     }
 
+    /// What says the members of a value of `type`: its type's description, or for a type parameter,
+    /// those of the protocols its constraints name.
+    func describedTypes(of type: TypeExpression) -> [TypeProfile] {
+        guard case .parameter(let parameter) = type, parameter.role == .declared else {
+            return describe(type).map { [$0] } ?? []
+        }
+        return constraints(of: parameter.name)
+            .compactMap {
+                if case .conforms(to: let proto) = $0 { describe(proto) } else { nil }
+            }
+    }
+
     /// `t.init(…)` or `t.make(…)` for a type `t` held in a value: the initializers or static methods
     /// of that name its type declares, or for a type parameter, that its constraints require. An
     /// initializer makes a `t`.
@@ -419,17 +435,10 @@ extension TypeChecker {
         _ name: String,
         _ arguments: inout [Argument]
     ) throws -> TypeExpression {
-        var profiles: [TypeProfile] = []
-        if case .parameter(let parameter) = instance, parameter.role == .declared {
-            for case .conforms(to: let type) in constraints(of: parameter.name) {
-                if let profile = describe(type) { profiles.append(profile) }
+        let candidates = describedTypes(of: instance)
+            .flatMap {
+                name == "init" ? $0.initializers : $0.staticMethods(named: name)
             }
-        } else if let profile = describe(instance) {
-            profiles.append(profile)
-        }
-        let candidates = profiles.flatMap {
-            name == "init" ? $0.initializers : $0.staticMethods(named: name)
-        }
         // A type of Swift's: its initializers and static methods as bridged. The call still goes
         // through the value when it runs.
         if candidates.isEmpty, case .named(let named) = instance,

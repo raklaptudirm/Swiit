@@ -38,6 +38,19 @@ public struct ImplementedType: Sendable {
         symbol = Symbol.Nominal(name: name, kind: .structure, typeRef: .native(name))
         self.members = members
     }
+
+    /// A protocol of Swift's: the protocols it takes in, and what it asks of the types that conform
+    /// to it, as ``ImplementedSymbol/requirement(_:)`` and
+    /// ``ImplementedSymbol/associatedType(_:summary:constraints:)`` write it.
+    public init(protocol name: String, inheriting: [String] = [], members: [ImplementedSymbol]) {
+        symbol = Symbol.Nominal(
+            name: name,
+            kind: .protocol,
+            typeRef: .native(name),
+            conformances: Dictionary(uniqueKeysWithValues: inheriting.map { (.native($0), []) })
+        )
+        self.members = members
+    }
 }
 
 extension Value {
@@ -89,6 +102,16 @@ extension Interpreter {
 
     @discardableResult
     public func register(_ type: ImplementedType) -> TypeRef {
+        if type.symbol.kind == .protocol {
+            inCurrentTask {
+                bridgedProtocols[type.name] = type.lowering()
+                scopes[0].bindings[type.name] = Binding(
+                    value: .object(NativeTypeName(type.name)),
+                    mutable: false
+                )
+            }
+            return .native(type.name)
+        }
         var lowered = type.lowering()
         // A sequence has what a list has, over its items: `sorted`, `map`, `max`, `joined`
         // (`Output`'s lines).

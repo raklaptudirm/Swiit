@@ -54,6 +54,48 @@ extension TypeChecker {
         return info
     }
 
+    /// A protocol of Swift's, from what it asks as a host or the bridge describes it.
+    func protocolInfo(_ type: ImplementedType) -> TypeProfile {
+        var info = TypeProfile(name: type.name, kind: .protocol)
+        info.inherited = type.conformanceNames.sorted()
+        info.associatedTypes = type.members.compactMap {
+            if case .associatedType = $0.symbol { $0.name } else { nil }
+        }
+        let settable = Set(type.lowered.filter { $0.kind == .setter }.map(\.name))
+        for member in type.lowered {
+            var signature = Signature(
+                name: member.kind == .initializer ? "init" : member.name,
+                parameters: member.parameters,
+                returns: member.returns,
+                isMutating: member.isMutating,
+                isThrowing: member.isThrowing,
+                isRethrowing: member.isRethrowing,
+                effect: member.effect,
+                generics: member.generics
+            )
+            let property = MemberProperty(
+                type: member.returns,
+                isSettable: settable.contains(member.name),
+                stored: nil
+            )
+            switch (member.kind, member.isStatic) {
+            case (.method, false):
+                signature.index = info.declared.methods[member.name]?.count ?? 0
+                info.declared.methods[member.name, default: []].append(signature)
+            case (.method, true):
+                signature.index = info.declared.staticMethods[member.name]?.count ?? 0
+                info.declared.staticMethods[member.name, default: []].append(signature)
+            case (.property, false): info.declared.properties[member.name] = property
+            case (.property, true): info.declared.staticProperties[member.name] = property
+            case (.initializer, _):
+                signature.index = info.declared.initializers.count
+                info.declared.initializers.append(signature)
+            case (.setter, _): break
+            }
+        }
+        return info
+    }
+
     func protocolInfo(named name: String) -> TypeProfile? {
         if case .protocolType(let info)? = lookup(name) { return info }
         // `A & B`: what both ask.

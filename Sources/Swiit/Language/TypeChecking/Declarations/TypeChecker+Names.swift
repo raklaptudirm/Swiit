@@ -49,7 +49,14 @@ extension TypeChecker {
             typeProfiles[key] = profile
             return .protocolType(profile)
         case .object(let type as NativeTypeName):
-            return .swiftType(type.name)
+            guard let bridged = interpreter.bridgedProtocols[type.name] else {
+                return .swiftType(type.name)
+            }
+            let key = ObjectIdentifier(type)
+            if let profile = typeProfiles[key] { return .protocolType(profile) }
+            let profile = protocolInfo(bridged)
+            typeProfiles[key] = profile
+            return .protocolType(profile)
         // Declared with `func`: a `let` that holds a function is a value, whose type has no labels.
         case .function(let set as OverloadSet) where binding.isFunction:
             return .functions(

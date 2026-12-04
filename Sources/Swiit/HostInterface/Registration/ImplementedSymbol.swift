@@ -12,7 +12,7 @@ import Foundation
 public struct ImplementedSymbol: Sendable {
     /// The symbol a script sees.
     public let symbol: Symbol
-    let body: Body
+    var body: Body
     /// The enums its parameters and result use, which registering it makes known to scripts.
     var enums: [Value.EnumCase.Enumeration] = []
 
@@ -39,6 +39,9 @@ public struct ImplementedSymbol: Sendable {
         case initializer(@Sendable (_ arguments: [Value]) throws -> Value)
         /// An associated type, which names a type and runs nothing.
         case associatedType
+        /// What a protocol asks of the types that conform to it. Nothing of the protocol's runs: a
+        /// call reaches the member of the value it is made on.
+        case requirement
     }
 
     init(_ symbol: Symbol, body: Body) {
@@ -519,6 +522,34 @@ extension ImplementedSymbol {
             ),
             body: .associatedType
         )
+    }
+
+    /// An associated type a protocol asks for, which each type that conforms to it binds: a
+    /// sequence's `Element`, with what the type bound to it must be.
+    public static func associatedType(
+        _ name: String,
+        summary: String = "",
+        constraints: [Symbol.Constraint] = []
+    ) -> ImplementedSymbol {
+        ImplementedSymbol(
+            .associatedType(
+                Symbol.AssociatedType(
+                    name: name,
+                    summary: Self.summary(summary),
+                    role: .requirement(constraints: constraints)
+                )
+            ),
+            body: .associatedType
+        )
+    }
+
+    /// A member a protocol asks of the types that conform to it: a method, a property or an
+    /// initializer, as its symbol says. A call reaches the conforming value's own member.
+    public static func requirement(_ symbol: Symbol) -> ImplementedSymbol {
+        switch symbol {
+        case .method, .property, .initializer: ImplementedSymbol(symbol, body: .requirement)
+        default: preconditionFailure("a protocol asks for methods, properties and initializers")
+        }
     }
 
     /// How a script makes a value of the type. `returns` is the type it makes, which is an

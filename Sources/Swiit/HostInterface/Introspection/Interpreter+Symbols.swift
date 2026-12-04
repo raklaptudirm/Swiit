@@ -64,6 +64,12 @@ extension Interpreter {
                 (callable as? OverloadSet)?.candidates ?? (callable as? Function).map { [$0] } ?? []
             return candidates.map { .function(symbol(of: $0, named: name)) }
         case .object(let type as any DeclaredType): return [.type(typeSymbol(named: name, type))]
+        // A type or a protocol of Swift's, as the host or the bridge describes it.
+        case .object(let type as NativeTypeName):
+            if let described = bridged[type.name] ?? bridgedProtocols[type.name] {
+                return [.type(described.symbol)]
+            }
+            fallthrough
         default:
             let type =
                 checkerMemory.globalTypes[name]

@@ -11,11 +11,18 @@ describe. For a Swift value type, ``BridgedType`` writes it from key paths and m
 types are the compiler's. Hand it to ``Interpreter/register(_:)-(ImplementedType)``, which gives back the
 ``TypeRef`` that names the type.
 
+A protocol of Swift's is one too, made with ``init(protocol:inheriting:members:)``. Its members are what it asks
+of the types that conform to it, written with ``ImplementedSymbol/requirement(_:)`` and
+``ImplementedSymbol/associatedType(_:summary:constraints:)``, and nothing of its own runs: a call reaches the
+member of the value it is made on. Scripts conform to it, extend it and are generic over it as over a protocol they
+declare.
+
 ## Topics
 
 ### Making one
 
 - ``init(name:members:)``
+- ``init(protocol:inheriting:members:)``
 - ``BridgedType``
 
 ### What scripts see

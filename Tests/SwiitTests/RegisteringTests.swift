@@ -247,3 +247,49 @@ private struct Failure: Encodable { var code: Int }
     #expect(try swiit.evaluate("await spawn().wait()") == 42)
     swiit.cancelAndJoinTasks()
 }
+
+@Test func aProtocolTheHostDescribesIsOneScriptsConformToAndAreGenericOver() throws {
+    let swiit = interpreter()
+    swiit.register(
+        ImplementedType(
+            protocol: "Shape",
+            members: [
+                .requirement(.property(Symbol.Property(name: "area", type: .double))),
+                .requirement(
+                    .method(
+                        Symbol.Method(
+                            name: "scaled",
+                            signature: Symbol.Signature(
+                                parameters: [
+                                    Symbol.Parameter(label: "by", name: "k", type: .double)
+                                ],
+                                returns: .double
+                            )
+                        )
+                    )
+                ),
+            ]
+        )
+    )
+    try swiit.evaluate(
+        """
+        struct Square: Shape {
+            var side: Double
+            var area: Double { side * side }
+            func scaled(by k: Double) -> Double { area * k }
+        }
+        func total<T: Shape>(_ shapes: [T]) -> Double { shapes.map { $0.scaled(by: 2) }.reduce(0.0, +) }
+        extension Shape { var half: Double { area / 2 } }
+        """
+    )
+    #expect(try swiit.evaluate("total([Square(side: 1), Square(side: 2)])") == Value(10.0))
+    #expect(try swiit.evaluate("let s: any Shape = Square(side: 4); s.area") == Value(16.0))
+    #expect(try swiit.evaluate("Square(side: 2).half") == Value(2.0))
+    // What it asks for is asked of what says it conforms.
+    #expect(throws: Diagnostic.self) { try swiit.evaluate("struct Dot: Shape { var area = 0.0 }") }
+    guard case .type(let shape)? = swiit.globals(named: "Shape").first else {
+        Issue.record("Shape is not a type")
+        return
+    }
+    #expect(shape.kind == .protocol)
+}

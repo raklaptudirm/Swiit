@@ -164,6 +164,9 @@ extension BridgedMember {
         from origin: Origin
     ) -> [BridgedMember] {
         let symbol = member.symbol
+        if case .requirement = member.body {
+            return members(of: member.standingIn(for: typeName), in: typeName, from: origin)
+        }
         let make = Lowering(member: member, typeName: typeName, origin: origin)
         switch (symbol, member.body) {
         case (.method(let method), .method(let body)):
@@ -257,5 +260,33 @@ extension BridgedMember {
         default:
             preconditionFailure("\(member.name) is not a member of a type")
         }
+    }
+}
+
+extension ImplementedSymbol {
+    /// A protocol's requirement as the member it asks for, with a body that is never run: a call
+    /// reaches the member of the conforming value it is made on, which the checker sees as one of
+    /// the protocol's.
+    fileprivate func standingIn(for protocolName: String) -> ImplementedSymbol {
+        let name = "\(protocolName).\(symbol.name)"
+        @Sendable func fails() throws -> Value {
+            throw RuntimeError("\(name) is a requirement: a value of a type that conforms has it")
+        }
+        var made = self
+        switch symbol {
+        case .method(let method) where method.isStatic:
+            made.body = .staticMethod { _ in try fails() }
+        case .method(let method) where method.isMutating:
+            made.body = .mutatingMethod { _, _ in try fails() }
+        case .method: made.body = .method { _, _ in try fails() }
+        case .property(let property) where property.isStatic:
+            made.body = .staticProperty { try fails() }
+        case .property(let property) where property.isSettable:
+            made.body = .settableProperty(get: { _ in try fails() }, set: { _, _ in try fails() })
+        case .property: made.body = .property { _ in try fails() }
+        case .initializer: made.body = .initializer { _ in try fails() }
+        default: preconditionFailure("\(name) is not a requirement")
+        }
+        return made
     }
 }
