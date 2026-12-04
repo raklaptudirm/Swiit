@@ -522,10 +522,7 @@ extension TypeChecker {
             try effectSite(effect, name)
             return function.returns
         case _ where type.isHole:
-            for index in arguments.indices {
-                _ = try typeOf(&arguments[index].value, expecting: .unknown)
-            }
-            return .unknown
+            throw TypeError("can't call \(name): what it is isn't known here; write its type")
         case .metatype(let made):
             // `t(…)` for a type `t`: an initializer.
             return try typeCallType(made.instance, "init", &arguments)

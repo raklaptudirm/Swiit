@@ -216,6 +216,11 @@ extension TypeChecker {
         case .protocolType(let profile)?:
             description = profile
             description.declared = requirementMembers(of: key)
+        // `A & B`: what each asks.
+        case nil where key.contains(" & "):
+            guard let composition = protocolInfo(named: key) else { return nil }
+            description = composition
+            description.declared = requirementMembers(of: key)
         default:
             guard let ext = extensionLayer(forKey: key) else { return nil }
             description = TypeProfile(name: key, kind: nil)

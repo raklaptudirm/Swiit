@@ -367,6 +367,7 @@ extension TypeChecker {
             if interpreter.bridged[typeName] != nil {
                 throw TypeError("\(typeName) has no member '\(name)'")
             }
+            // A host record (`Value(encoding:)`): nothing declares its fields.
             return .unknown
         }
         // A host type's instance with what it holds (`Job<Int>`): the members the host described.

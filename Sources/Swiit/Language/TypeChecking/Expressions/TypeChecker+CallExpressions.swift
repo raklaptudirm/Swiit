@@ -24,7 +24,7 @@ extension TypeChecker {
             // Made by the checker, and typed again when what holds it is (an
             // operator's overloads, each tried): the same type, the same effects.
             guard let member = interpreter.bridged[typeName]?.lowered[index] else {
-                return .unknown
+                preconditionFailure("the checker made a call to a member \(typeName) doesn't have")
             }
             var bindings: [String: TypeExpression] = [:]
             if var base = receiver {

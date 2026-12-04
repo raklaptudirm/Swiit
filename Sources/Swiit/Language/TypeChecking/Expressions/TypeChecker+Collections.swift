@@ -194,7 +194,9 @@ extension TypeChecker {
                 common = filling(type, from: common)
                 continue
             }
-            if common.isHole || type.isHole { common = .unknown; continue }
+            // A type not known yet (a type variable) stands for the others, which it may be.
+            if common.isHole { continue }
+            if type.isHole { common = type; continue }
             return nil
         }
         return common
