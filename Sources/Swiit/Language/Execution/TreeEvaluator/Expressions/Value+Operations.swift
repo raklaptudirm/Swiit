@@ -68,7 +68,7 @@ extension Value {
         switch (type, self.storage) {
         case (.any, _), (.unknown, _), (.bool, .bool), (.int, .int), (.double, .double),
             (.string, .string),
-            (.callable, .function), (.function, .function), (.parameter, _),
+            (.function, .function), (.parameter, _),
             (.record, .tuple), (.record, .structure), (.void, .nothing):
             return self
         case (.tuple(let tuple), .tuple), (.tuple(let tuple), .structure):

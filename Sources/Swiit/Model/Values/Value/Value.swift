@@ -50,7 +50,6 @@ public struct Value: Sendable {
     static func double(_ value: Double) -> Value { Value(Storage.double(value)) }
     static func string(_ value: String) -> Value { Value(Storage.string(value)) }
     static func list(_ values: [Value]) -> Value { Value(Storage.list(values)) }
-    var isFunction: Bool { if case .function = storage { true } else { false } }
     var isString: Bool { if case .string = storage { true } else { false } }
     var isBool: Bool { if case .bool = storage { true } else { false } }
     var isInt: Bool { if case .int = storage { true } else { false } }

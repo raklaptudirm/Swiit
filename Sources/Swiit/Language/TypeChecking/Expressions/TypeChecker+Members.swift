@@ -266,7 +266,8 @@ extension TypeChecker {
                 switch description.staticMember(name) {
                 case .property(let property)?: return property.type
                 case .methods(let methods, _)?:
-                    return methods.count == 1 ? functionType(methods[0]) : .callable
+                    guard methods.count == 1 else { throw ambiguousUse(name) }
+                    return functionType(methods[0])
                 case .enumCase?, nil: break
                 }
                 guard description.kind == .enumeration else {
@@ -311,7 +312,8 @@ extension TypeChecker {
         switch description?.instanceMember(name) {
         case .property(let property)?: return substitute(property.type, bindings)
         case .methods(let methods, _)?:
-            return methods.count == 1 ? substitute(functionType(methods[0]), bindings) : .callable
+            guard methods.count == 1 else { throw ambiguousUse(name) }
+            return substitute(functionType(methods[0]), bindings)
         case .enumCase?, nil: break
         }
         // Every value has its textual form, as interpolation shows it; a

@@ -124,8 +124,6 @@ public indirect enum TypeExpression: Sendable, Hashable, CustomStringConvertible
     public static let string = TypeExpression.named(.string)
     /// The type of nothing: what a function that gives nothing gives.
     public static let void = TypeExpression.tuple([])
-    /// A function whose signature is not said.
-    public static let callable = TypeExpression.named(.function)
 
     /// `[Element]`, which is `Array<Element>`.
     public static func list(_ element: TypeExpression) -> TypeExpression {

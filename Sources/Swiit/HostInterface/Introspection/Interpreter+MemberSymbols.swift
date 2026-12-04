@@ -21,7 +21,7 @@ extension Interpreter {
         func signature() -> Symbol.Signature {
             Symbol.Signature(
                 parameters: member.parameters.map {
-                    let substituted = checker.substitute($0.type, bindings)
+                    let substituted = checker.substitute($0.type, bindings, keepingUnbound: true)
                     return Symbol.Parameter(
                         label: $0.label,
                         name: $0.name,
@@ -33,7 +33,9 @@ extension Interpreter {
                         documentation: member.parameterDocs[$0.name]
                     )
                 },
-                returns: byReference(checker.substitute(member.returns, bindings)),
+                returns: byReference(
+                    checker.substitute(member.returns, bindings, keepingUnbound: true)
+                ),
                 throwing: throwing(),
                 isAsync: member.effect != .sync,
                 generics: member.generics
@@ -65,7 +67,9 @@ extension Interpreter {
                     name: member.name,
                     summary: summary,
                     attributes: member.attributes,
-                    type: byReference(checker.substitute(member.returns, bindings)),
+                    type: byReference(
+                        checker.substitute(member.returns, bindings, keepingUnbound: true)
+                    ),
                     isSettable: isSettable,
                     isStatic: member.isStatic,
                     isAsync: member.effect != .sync,
@@ -304,10 +308,14 @@ extension Interpreter {
             for var made in checker.sequenceSignatures(set) {
                 made.parameters = made.parameters.map {
                     var p = $0
-                    p.type = checker.substitute(p.type, ["Element": element])
+                    p.type = checker.substitute(p.type, ["Element": element], keepingUnbound: true)
                     return p
                 }
-                made.returns = checker.substitute(made.returns, ["Element": element])
+                made.returns = checker.substitute(
+                    made.returns,
+                    ["Element": element],
+                    keepingUnbound: true
+                )
                 found.append(methodSymbol(made, dropping: true))
             }
         }

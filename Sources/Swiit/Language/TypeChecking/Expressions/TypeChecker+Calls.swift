@@ -88,8 +88,9 @@ extension TypeChecker {
 
     /// A call typed before, which named the overload it chose (an argument is typed more than
     /// once, by each candidate of the call it is in): typed again as that one, so what choosing it
-    /// asks of the call (an `await`, a `try`) is asked again. A type's initializer is chosen again
-    /// from them all, as a call to the type's name. Nil for any other call.
+    /// asks of the call (an `await`, a `try`) is asked again. Any other call chosen before (a type's
+    /// initializer, a static method) is chosen again as it was the first time. Nil for any other
+    /// call.
     private func typeOfChosenCall(
         _ callee: inout Expr,
         _ arguments: inout [Argument],
@@ -102,12 +103,9 @@ extension TypeChecker {
             types = given
         }
 
-        guard case .chosen(let inner, let overload) = written, case .variable(let name) = inner,
-            let symbol = lookup(name)
+        guard case .chosen(let inner, let overload) = written else { return nil }
+        guard case .variable(let name) = inner, case .functions(let overloads)? = lookup(name)
         else {
-            return nil
-        }
-        guard case .functions(let overloads) = symbol else {
             if types == nil { callee = inner }
             return nil
         }
@@ -427,7 +425,7 @@ extension TypeChecker {
             if function.isThrowing { try throwingSite(name) }
             try effectSite(effect, name)
             return function.returns
-        case .callable, .unknown:
+        case .unknown:
             for index in arguments.indices {
                 _ = try typeOf(&arguments[index].value, expecting: .unknown)
             }

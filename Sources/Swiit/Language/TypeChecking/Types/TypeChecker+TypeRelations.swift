@@ -84,9 +84,6 @@ extension TypeChecker {
             return function.parameters.count == 1 && fits(function.parameters[0].type, root)
                 && fits(value, function.returns)
         }
-        if case .function = actual, expected == .callable { return true }
-        if actual == .callable, case .function = expected { return true }
-        if actual.keyPathTypes != nil, expected == .callable { return true }
         if case .function(let a) = actual, case .function(let b) = expected {
             // A function that throws can't be passed where one that doesn't is
             // wanted, nor an `async` one where a sync one is.
@@ -195,20 +192,27 @@ extension TypeChecker {
 
     /// `type` with its type parameters replaced by what they're bound to, and an associated type of
     /// one (`S.Element`) by what the type it is bound to has; one not bound yet isn't known.
-    func substitute(_ type: TypeExpression, _ bindings: [String: TypeExpression]) -> TypeExpression
-    {
+    /// `type` with its type parameters replaced by what `bindings` binds them to. One not bound is
+    /// not known, or with `keepingUnbound` stays the parameter it is (`Result` of a method on
+    /// `[Int]`, whose `Element` alone is bound).
+    func substitute(
+        _ type: TypeExpression,
+        _ bindings: [String: TypeExpression],
+        keepingUnbound: Bool = false
+    ) -> TypeExpression {
         if case .parameter(let parameter) = type {
             if let bound = bindings[parameter.name] { return bound }
-            guard let dot = parameter.name.lastIndex(of: ".") else { return .unknown }
+            let unbound = keepingUnbound ? type : .unknown
+            guard let dot = parameter.name.lastIndex(of: ".") else { return unbound }
             let base = substitute(.parameter(String(parameter.name[..<dot])), bindings)
-            guard base != .unknown else { return .unknown }
+            guard base != .unknown else { return unbound }
             return associatedType(
                 String(parameter.name[parameter.name.index(after: dot)...]),
                 of: base
             )
-                ?? .unknown
+                ?? unbound
         }
-        return type.mapping { substitute($0, bindings) }
+        return type.mapping { substitute($0, bindings, keepingUnbound: keepingUnbound) }
     }
 
     /// What a type has for an associated type of a protocol it conforms to: a type argument of that

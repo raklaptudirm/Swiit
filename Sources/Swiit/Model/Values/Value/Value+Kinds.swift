@@ -43,6 +43,9 @@ extension Value {
     /// an instance of a script's type of the same name, which is how members and display already
     /// treat it. A protocol is not asked here, because that takes an interpreter. Use
     /// `TypeExpression.conforms(to:in:)` for that.
+    /// Whether the value is a function: a closure, a function used as a value, or a key path.
+    public var isFunction: Bool { if case .function = storage { true } else { false } }
+
     public func isInstance(of type: TypeExpression) -> Bool {
         matches(type)
     }
@@ -56,7 +59,7 @@ extension Value {
         case .named("String"): return kind == .string
         case .named("Character"): return kind == .character
         case .named("Substring"): return kind == .substring
-        case .named("Function"), .function: return kind == .function
+        case .function: return kind == .function
         case .named(let named):
             let arguments = named.arguments
             switch named.reference.name {

@@ -92,3 +92,13 @@ private func recordedType(of name: String, in source: String) throws -> [TypeExp
             == [.list(.void)]
     )
 }
+
+@Test func anOverloadedFunctionUsedAsAValueIsTheOneItsTypeSays() throws {
+    let overloads = "func f(_ x: Int) -> Int { x }; func f(_ x: String) -> String { x }; "
+    // Nothing says which: an error, as in Swift.
+    #expect(throws: Diagnostic.self) { try Interpreter().check(overloads + "let g = f") }
+    #expect(
+        try recordedType(of: "g", in: overloads + "let g: (Int) -> Int = f")
+            == [.function(parameters: [.int], returns: .int)]
+    )
+}

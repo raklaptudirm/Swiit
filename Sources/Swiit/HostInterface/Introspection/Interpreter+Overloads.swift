@@ -18,6 +18,8 @@ extension Interpreter {
             var cost = 0
             var next = 0
             var given: Set<String> = []
+            // The candidate's type parameters, bound as the arguments show what they are.
+            var bindings: [String: TypeExpression] = [:]
             for argument in arguments {
                 // The parameter this argument is for: by label, else the next without one.
                 guard
@@ -28,11 +30,10 @@ extension Interpreter {
                         })
                 else { return nil }
                 let parameter = parameters[index]
-                // A function of a signature not known fits where any function is wanted.
-                guard var actual = byName(argument.type),
-                    let expected = byName(parameter.type)
+                guard let actual = byName(argument.type), let written = byName(parameter.type)
                 else { return nil }
-                if actual == .callable { actual = .unknown }
+                checker.unify(written, actual, &bindings)
+                let expected = checker.substitute(written, bindings)
                 guard checker.fits(actual, expected) else { return nil }
                 if expected == .any || expected == .unknown { cost += 1 }
                 given.insert(parameter.name)

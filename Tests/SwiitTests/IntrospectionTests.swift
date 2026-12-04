@@ -182,7 +182,13 @@ private struct Point: Encodable { var x: Int }
         .compactMap(\.method)
     #expect(
         try reduce
-            .overload(arguments: [.init(type: .int), .init(type: .callable)], in: swiit)
+            .overload(
+                arguments: [
+                    .init(type: .int),
+                    .init(type: .function(parameters: [.int, .int], returns: .int)),
+                ],
+                in: swiit
+            )
             .name
             == "reduce"
     )

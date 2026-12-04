@@ -339,7 +339,7 @@ extension TypeChecker {
         var cost = 0
         switch (natural, wanted) {
         case (.unknown?, _): break
-        case (_, .any), (_, .unknown), (_, .callable), (_, .record): cost += 3
+        case (_, .any), (_, .unknown), (_, .record): cost += 3
         // A literal made into another type than its own (`"x"` as a
         // Character) ranks below one taken as it is, as in Swift:
         // `String("x")` takes the String.

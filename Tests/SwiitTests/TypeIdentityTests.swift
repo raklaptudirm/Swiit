@@ -108,7 +108,7 @@ private struct Point: Encodable { var x: Int }
     #expect(Value(3).isInstance(of: .int))
     #expect(!Value(3).isInstance(of: .string))
     #expect(Value(3).isInstance(of: Int.self))
-    #expect(try swiit.evaluate("{ (x: Int) in x }").isInstance(of: .callable))
+    #expect(try swiit.evaluate("{ (x: Int) in x }").isFunction)
     // A struct value of a Swift type stands for the same-named type a script declares.
     #expect(
         try Value(encoding: Point(x: 1)).isInstance(of: .named(point))

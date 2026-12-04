@@ -315,7 +315,7 @@ private struct DataPair: BridgedValue, Hashable, CustomStringConvertible,
                     Symbol.Parameter(
                         label: nil,
                         name: "body",
-                        type: .callable,
+                        type: .function(parameters: [.any], returns: .void, isThrowing: true),
                         documentation: "Called with each item."
                     )
                 ],

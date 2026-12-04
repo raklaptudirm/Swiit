@@ -90,7 +90,6 @@ public struct TypeRef: Sendable, Hashable, CustomStringConvertible {
     public static let set = TypeRef.native("Set")
     public static let dictionary = TypeRef.native("Dictionary")
     public static let optional = TypeRef.native("Optional")
-    public static let function = TypeRef.native("Function")
     public static let keyPath = TypeRef.native("KeyPath")
     public static let sequence = TypeRef.native("Sequence")
     public static let rawRepresentable = TypeRef.native("RawRepresentable")

@@ -141,7 +141,7 @@ extension TypeChecker {
             case .variable(let type, _):
                 return type
             case .functions(let overloads):
-                return functionValue(name, overloads, expected: expected, expr: &expr)
+                return try functionValue(name, overloads, expected: expected, expr: &expr)
             // A type's name is the type as a value, spelled as the type is everywhere (`Void` is
             // `()`).
             case .structType(let info), .enumType(let info), .protocolType(let info):
@@ -291,13 +291,19 @@ extension TypeChecker {
         _ overloads: [Signature],
         expected: TypeExpression?,
         expr: inout Expr
-    ) -> TypeExpression {
+    ) throws -> TypeExpression {
         if overloads.count == 1 { return functionType(overloads[0]) }
-        guard let expected, case .function = expected else { return .callable }
+        guard let expected, case .function = expected else { throw ambiguousUse(name) }
         let matching = overloads.filter { fits(functionType($0), expected) }
-        guard matching.count == 1 else { return .callable }
+        guard matching.count == 1 else { throw ambiguousUse(name) }
         expr = .chosen(expr, overload: matching[0].index)
         return functionType(matching[0])
+    }
+
+    /// An overloaded function used as a value where nothing says which overload: an error, as in
+    /// Swift.
+    func ambiguousUse(_ name: String) -> TypeError {
+        TypeError("ambiguous use of '\(name)': say which by the type it is used as")
     }
 
     func type(of value: Value) -> TypeExpression {
@@ -341,7 +347,8 @@ extension TypeChecker {
         case .object(let type as NativeTypeName): .metatype(.named(type.name))
         case .object(let type as any DeclaredType): .metatype(.named(type.typeRef.name))
         case .object: .unknown
-        case .function: .callable
+        case .function(let function as Function): functionType(signature(function))
+        case .function: .unknown
         }
     }
 }

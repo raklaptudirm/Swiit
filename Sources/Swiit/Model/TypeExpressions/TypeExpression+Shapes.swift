@@ -62,11 +62,11 @@ extension TypeExpression {
     }
 
     /// The name of a type written as a bare name that the interpreter does not store itself: `Point`,
-    /// `Set`, `Error`. Nil for `Int` and the other primitives, `Any`, a record, a function whose
-    /// signature is not said, and a type not known yet.
+    /// `Set`, `Error`. Nil for `Int` and the other primitives, `Any`, a record, and a type not known
+    /// yet.
     var plainName: String? {
         guard case .named(let named) = self, named.arguments.isEmpty, self != .any,
-            self != .unknown, self != .record, self != .callable, !isPrimitive
+            self != .unknown, self != .record, !isPrimitive
         else { return nil }
         return named.reference.name
     }
@@ -93,11 +93,11 @@ extension TypeExpression {
     }
 
     /// Whether this is written as a name that stands for a type of its own: `Int`, `[T]`, `Set<Int>`,
-    /// `Point`. Not `T?`, `KeyPath<R, V>`, `some Sequence<E>`, `Any`, a record, a function whose
-    /// signature is not said, or a type not known yet.
+    /// `Point`. Not `T?`, `KeyPath<R, V>`, `some Sequence<E>`, `Any`, a record, or a type not known
+    /// yet.
     var isNominal: Bool {
         guard case .named = self else { return false }
-        return self != .any && self != .unknown && self != .record && self != .callable
+        return self != .any && self != .unknown && self != .record
             && optionalWrapped == nil && keyPathTypes == nil && sequenceElement == nil
     }
 

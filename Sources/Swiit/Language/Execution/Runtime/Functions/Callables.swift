@@ -67,7 +67,7 @@ extension TypeExpression {
     /// Whether a closure can be passed for it.
     var acceptsFunction: Bool {
         if case .function = self { return true }
-        if self == .callable || self == .any { return true }
+        if self == .any { return true }
         return optionalWrapped?.acceptsFunction ?? false
     }
 }

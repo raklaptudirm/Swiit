@@ -91,7 +91,7 @@ private struct Point: Encodable { var x: Int }
     #expect(try swiit.evaluate("(a: 1, b: 2)").mirror.displayStyle == .tuple)
     #expect(try swiit.evaluate("Point(x: 1, y: 2)").mirror.displayStyle == .struct)
     #expect(try swiit.evaluate("Level.high").typeRef?.name == "Level")
-    #expect(try swiit.evaluate("twice").isInstance(of: .callable))
+    #expect(try swiit.evaluate("twice").isFunction)
     #expect(Value.nothing.typeRef == .optional)
     // `cast` is `as?`: an Int is an Int, not a Double; a list casts if every element does.
     let three = try swiit.evaluate("3")
@@ -149,7 +149,7 @@ private struct Point: Encodable { var x: Int }
     let point = try swiit.evaluate("Point(x: 1)")
     #expect(point.mirror.displayStyle == .struct)
     #expect(point.entry("x") == Value(1))
-    #expect(try swiit.evaluate("{ (x: Int) in x }").isInstance(of: .callable))
+    #expect(try swiit.evaluate("{ (x: Int) in x }").isFunction)
     // A Swift value held as it is has the host ID of its registered name.
     #expect(Value(Bytes(count: 1)).typeRef == TypeRef(nativeType: "Bytes"))
 }
