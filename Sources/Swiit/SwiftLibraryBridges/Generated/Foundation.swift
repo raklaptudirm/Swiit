@@ -13,7 +13,7 @@ internal enum FoundationBridge {
     ]
     internal static let protocols: [ImplementedType] = [
         ImplementedType(protocol: "AttributedStringAttributeMutation", inheriting: [], members: []),
-        ImplementedType(protocol: "AttributedStringProtocol", inheriting: ["AttributedStringAttributeMutation"], members: []),
+        ImplementedType(protocol: "AttributedStringProtocol", inheriting: ["AttributedStringAttributeMutation"], members: [member36]),
         ImplementedType(protocol: "DecodableWithConfiguration", inheriting: [], members: [ImplementedSymbol.associatedType("DecodingConfiguration", summary: "The configuration type that assists in decoding.", constraints: [])]),
         ImplementedType(protocol: "EncodableWithConfiguration", inheriting: [], members: [ImplementedSymbol.associatedType("EncodingConfiguration", summary: "The type of the encoding configuration.", constraints: [])]),
         ImplementedType(protocol: "ReferenceConvertible", inheriting: [], members: [ImplementedSymbol.associatedType("ReferenceType", summary: "", constraints: [])]),
@@ -221,4 +221,6 @@ let result = (try arguments[0].unboxing(AttributedString.self)) + (try arguments
         type.conformances = [TypeRef(nativeType: "CustomStringConvertible"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "ExpressibleByStringLiteral"): [], TypeRef(nativeType: "Hashable"): []]
         return type
     }()
+
+    private static let member36: ImplementedSymbol = ImplementedSymbol.requirement(.property(Symbol.Property(name: "description", summary: "A textual representation of this instance.", type: .string, isSettable: false, isStatic: false)))
 }
