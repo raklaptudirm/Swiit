@@ -60,7 +60,7 @@ extension TypeChecker {
                         type: try typeOf(
                             &elements[index].value,
                             expecting: wanted?[index].type
-                                ?? (expected == .any || expected?.isHole == true ? .unknown : nil)
+                                ?? (expected == .any || expected?.isHole == true ? expected : nil)
                         )
                     )
                 )

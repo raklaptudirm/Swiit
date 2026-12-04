@@ -116,7 +116,7 @@ extension TypeChecker {
             let type = try typeOf(&inner)
             expr = .forceUnwrap(inner)
             if let wrapped = type.optionalWrapped { return wrapped }
-            if type.isHole { return .unknown }
+            if type.isHole { return type }
             throw TypeError("'!' unwraps an optional, but this is \(type)")
         case .optionalMember(var base, let name):
             let wrapped = try optionalBase(&base)
@@ -136,12 +136,12 @@ extension TypeChecker {
                 let type = chosen.type
                 expr = Expr.optionalSubscripted(base, arguments).choosing(chosen.overload)
                 if type.optionalWrapped != nil { return type }
-                return type.isHole ? .unknown : .optional(type)
+                return type.isHole ? type : .optional(type)
             }
             expr = .optionalMember(base, name)
             let member = try memberType(of: wrapped, name)
             if member.optionalWrapped != nil { return member }
-            return member.isHole ? .unknown : .optional(member)
+            return member.isHole ? member : .optional(member)
         case .optionalSubscripted(var base, var arguments):
             let wrapped = try optionalBase(&base)
             guard let structName = erasedName(wrapped), let info = structInfo(named: structName)
@@ -152,7 +152,7 @@ extension TypeChecker {
             let element = found.type
             expr = Expr.optionalSubscripted(base, arguments).choosing(found.overload)
             if element.optionalWrapped != nil { return element }
-            return element.isHole ? .unknown : .optional(element)
+            return element.isHole ? element : .optional(element)
         case .optionalIndex(var base, var index):
             let wrapped = try optionalBase(&base)
             // Typed as `base![index]` would be, then made optional.
@@ -160,7 +160,7 @@ extension TypeChecker {
             let element = try found?.type ?? indexType(of: wrapped, &index)
             expr = Expr.optionalIndex(base, index).choosing(found?.overload)
             if element.optionalWrapped != nil { return element }
-            return element.isHole ? .unknown : .optional(element)
+            return element.isHole ? element : .optional(element)
         case .chosen(var inner, let overload):
             let type = try typeOf(&inner, expecting: expected)
             // A subscript checked again names its overload itself.
@@ -231,7 +231,7 @@ extension TypeChecker {
     func optionalBase(_ base: inout Expr) throws -> TypeExpression {
         let type = try typeOf(&base)
         if let wrapped = type.optionalWrapped { return wrapped }
-        if type.isHole { return .unknown }
+        if type.isHole { return type }
         throw TypeError("'?.' is for optionals; \(type) isn't one: use '.'")
     }
 }

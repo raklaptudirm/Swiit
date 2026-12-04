@@ -183,9 +183,7 @@ extension TypeChecker {
             return element
         }
 
-        if type.isHole || type == .any {
-            return .unknown
-        }
+        if type.isHole { return type }
 
         guard let (bridgedType, bindings) = bridged(type),
             bridgedType.lowered.contains(where: {
@@ -234,9 +232,9 @@ extension TypeChecker {
             // Assigning nil removes the entry.
             return last ? .optional(value) : value
         }
-        if type.isHole || type == .any {
+        if type.isHole {
             _ = try typeOf(&indexExpr)
-            return .unknown
+            return type
         }
         throw TypeError("cannot assign into \(type) by index")
     }

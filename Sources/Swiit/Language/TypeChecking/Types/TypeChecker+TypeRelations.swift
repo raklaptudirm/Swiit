@@ -348,7 +348,7 @@ extension TypeChecker {
         if let (key, value) = type.dictionaryTypes {
             return .tuple([.init(label: "key", type: key), .init(label: "value", type: value)])
         }
-        if type.isHole || type == .any { return .unknown }
+        if type.isHole { return type }
         throw TypeError("can't iterate over \(type)")
     }
 }

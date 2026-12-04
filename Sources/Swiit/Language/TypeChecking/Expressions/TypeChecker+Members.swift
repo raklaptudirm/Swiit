@@ -50,7 +50,7 @@ extension TypeChecker {
         }
         if type.genericParts != nil { return bridgedElement(type) }
         if let element = type.arrayElement { return element }
-        return type.isHole ? .unknown : nil
+        return type.isHole ? type : nil
     }
 }
 
@@ -81,10 +81,10 @@ extension TypeChecker {
         guard let needs = bridgedType.conformance(named: proto) else {
             return proto == "CustomStringConvertible"
         }
+        // What nothing binds asks nothing of it.
         return needs.allSatisfy { parameter in
-            parameter.constraints.allSatisfy {
-                satisfies(bindings[parameter.name] ?? .unknown, $0)
-            }
+            guard let bound = bindings[parameter.name] else { return true }
+            return parameter.constraints.allSatisfy { satisfies(bound, $0) }
         }
     }
 
@@ -107,7 +107,7 @@ extension TypeChecker {
     /// What a Swift parameter taking any sequence gets from a value of
     /// `type`: a String's Characters, a dictionary's (key, value) pairs.
     func anySequenceElement(_ type: TypeExpression) -> TypeExpression? {
-        type.isHole ? .unknown : bridgedElement(type) ?? (try? elementType(of: type)) ?? nil
+        type.isHole ? type : bridgedElement(type) ?? (try? elementType(of: type)) ?? nil
     }
 
     /// A bridged property, `"abc".count` or `Int.max`, as a lookup the
@@ -336,7 +336,7 @@ extension TypeChecker {
         {
             return substitute(property.returns, bindings)
         }
-        if base.isHole { return .unknown }
+        if base.isHole { return base }
         if case .metatype(let metatype) = base {
             throw TypeError("type '\(metatype.instance)' has no member '\(name)'")
         }
@@ -412,15 +412,9 @@ extension TypeChecker {
         var requested = expected
         if let wrapped = requested?.optionalWrapped { requested = wrapped }
         guard let found = requested, !found.isHole, found != .any else {
-            if requested == nil {
-                throw TypeError(
-                    ".\(name) needs a type here; write the enum's name too, as in Kind.\(name)"
-                )
-            }
-            for index in (arguments ?? []).indices {
-                _ = try typeOf(&arguments![index].value, expecting: .unknown)
-            }
-            return .unknown
+            throw TypeError(
+                ".\(name) needs a type here; write the enum's name too, as in Kind.\(name)"
+            )
         }
         var target = found
         // A generic enum's type arguments say what its cases hold: `Result<Int, E>`.
@@ -434,12 +428,9 @@ extension TypeChecker {
             result = .named(genericName)
             target = .named(genericName)
         }
-        // What isn't known (an erased type parameter) leaves the case to its payload.
-        if case .parameter = target {
-            for index in (arguments ?? []).indices {
-                _ = try typeOf(&arguments![index].value, expecting: .unknown)
-            }
-            return .unknown
+        // A type parameter has no cases of its own, as in Swift.
+        if case .parameter(let parameter) = target {
+            throw TypeError(".\(name) is a case, but a \(parameter.name) is wanted here")
         }
         guard let enumName = target.plainName, let info = enumInfo(named: enumName) else {
             throw TypeError(".\(name) is a case, but a \(target) is wanted here")
@@ -566,7 +557,7 @@ extension TypeChecker {
             {
                 return .named("Substring")
             }
-            if written.isHole { return .unknown }
+            if written.isHole { return written }
             throw TypeError(
                 "a String is indexed by String.Index, not \(written): write s.index(s.startIndex, offsetBy: n)"
             )
@@ -585,7 +576,7 @@ extension TypeChecker {
         }
         if base.isHole {
             _ = try typeOf(&index)
-            return .unknown
+            return base
         }
         if base == .any {
             throw TypeError("an Any can't be indexed: cast it first, as in (value as? [Any])")
