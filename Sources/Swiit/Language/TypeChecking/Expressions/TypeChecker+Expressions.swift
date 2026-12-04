@@ -282,9 +282,10 @@ extension TypeChecker {
         for (position, component) in path.enumerated() {
             // `@dynamicMemberLookup`: a name the type has no member for is what
             // `subscript(dynamicMember:)` gives, as in Swift.
-            if let (_, dynamic) = try dynamicMember(of: type, component.name) {
-                type = dynamic
-                path[position] = .dynamicMember(component.name)
+            if let (_, chosen) = try dynamicMember(of: type, component.name) {
+                type = chosen.type
+                path[position] = Expr.KeyPathComponent.dynamicMember(component.name)
+                    .choosing(chosen.overload)
             } else {
                 type = try memberType(of: type, component.name)
                 path[position] = .member(component.name)

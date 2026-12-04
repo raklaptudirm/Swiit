@@ -80,20 +80,23 @@ extension SwiftPrinter {
     /// An assignment, through the path of its target.
     func assignmentText(_ assignment: Assignment, indent: Int) -> [String] {
         let p = pad(indent)
-        var target = assignment.root
-        for step in assignment.path {
-            switch step {
-            case .member(let name): target += ".\(name)"
-            case .index(let index): target += "[\(expression(index))]"
-            case .indexDefault(let key, let fallback):
-                target += "[\(expression(key)), default: \(expression(fallback))]"
-            case .subscripted(let list): target += "[\(arguments(list))]"
-            case .unwrap: target += "!"
-            case .optionalChain: target += "?"
-            }
-        }
+        let target = assignment.root + assignment.path.map(stepText).joined()
         let op = assignment.op.map { "\($0.rawValue)=" } ?? "="
         return ["\(p)\(target) \(op) \(expression(assignment.value))"]
+    }
+
+    /// A step of an assignment's target, as Swift writes it after what comes before.
+    func stepText(_ step: Assignment.Step) -> String {
+        switch step {
+        case .member(let name): ".\(name)"
+        case .index(let index): "[\(expression(index))]"
+        case .indexDefault(let key, let fallback):
+            "[\(expression(key)), default: \(expression(fallback))]"
+        case .subscripted(let list): "[\(arguments(list))]"
+        case .unwrap: "!"
+        case .optionalChain: "?"
+        case .chosen(let inner, _): stepText(inner)
+        }
     }
 
     /// `do` and its `catch` clauses.

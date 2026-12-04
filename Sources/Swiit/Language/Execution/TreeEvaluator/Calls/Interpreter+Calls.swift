@@ -201,11 +201,9 @@ extension Interpreter {
             if case .inoutArgument = argument.value { return nil }
         }
         var table = BindingTable(capacity: arguments.count + 1)
-        let name = function.name ?? "closure"
         for (parameter, argument) in zip(function.parameters, arguments) {
-            let value = try evaluate(argument.value, expecting: parameter.type)
             table[parameter.name] = Binding(
-                value: try checked(value, for: parameter, of: name),
+                value: try evaluate(argument.value, expecting: parameter.type),
                 mutable: false
             )
         }
@@ -363,13 +361,7 @@ extension Interpreter {
         scopes = function.captured.isEmpty ? Array(savedScopes.prefix(2)) : function.captured
         defer { scopes = savedScopes }
         // It sees what the function was declared with, not the locals of its caller.
-        return try withFrame(size: nil) {
-            try checked(
-                try evaluate(expr, expecting: parameter.type),
-                for: parameter,
-                of: function.name ?? "closure"
-            )
-        }
+        return try withFrame(size: nil) { try evaluate(expr, expecting: parameter.type) }
     }
 
     func checked(_ value: Value, for parameter: Parameter, of function: String) throws -> Value {
@@ -415,8 +407,9 @@ extension Interpreter {
     }
 
     /// Picks the overload whose parameters take the arguments `bind` gives with the lowest
-    /// penalty, the most specific match. Ties are an error, never a guess. One overload is the one
-    /// the checker proved takes them.
+    /// penalty, the most specific match. Ties are an error, never a guess. One overload, or the
+    /// one the labels fit, is the one the checker proved takes them: only where the checker could
+    /// not say which (a value's method found through a protocol) are the values looked at.
     func resolve(
         _ set: OverloadSet,
         _ bind: (Function) throws -> Arguments
@@ -424,12 +417,21 @@ extension Interpreter {
         if set.candidates.count == 1 {
             return (set.candidates[0], try bind(set.candidates[0]))
         }
-        var matches: [OverloadBinding] = []
+        var placed: [(Function, Arguments)] = []
         for candidate in set.candidates {
             do {
-                let (bindings, penalty) = try checked(try bind(candidate), for: candidate)
+                placed.append((candidate, try bind(candidate)))
+            } catch is RuntimeError {
+                continue
+            }
+        }
+        if placed.count == 1 { return placed[0] }
+        var matches: [OverloadBinding] = []
+        for (candidate, bindings) in placed {
+            do {
+                let (checked, penalty) = try checked(bindings, for: candidate)
                 matches.append(
-                    OverloadBinding(function: candidate, bindings: bindings, penalty: penalty)
+                    OverloadBinding(function: candidate, bindings: checked, penalty: penalty)
                 )
             } catch is RuntimeError {
                 continue

@@ -66,13 +66,20 @@ extension TypeChecker {
         case .member(let name):
             return try assignedMember(name, of: type, in: &assignment, at: index)
 
+        case .chosen(let step, _):
+            // Checked again: the subscript is chosen again.
+            assignment.path[index] = step
+            return try assignmentStep(&assignment, at: index, from: type)
+
         case .index(var indexExpr):
+            var overload: Int?
             let result = try assignedIndex(
                 &indexExpr,
                 of: type,
-                isLast: index == assignment.path.count - 1
+                isLast: index == assignment.path.count - 1,
+                overload: &overload
             )
-            assignment.path[index] = .index(indexExpr)
+            assignment.path[index] = Assignment.Step.index(indexExpr).choosing(overload)
             return result
 
         case .subscripted(var arguments):
@@ -80,12 +87,12 @@ extension TypeChecker {
             else {
                 throw TypeError("cannot assign into \(type) by several indexes")
             }
-            let (result, settable) = try structSubscript(info, of: type, &arguments)
-            guard settable else {
+            let found = try structSubscript(info, of: type, &arguments)
+            guard found.settable else {
                 throw TypeError("cannot assign through \(structName)'s subscript: it's get-only")
             }
-            assignment.path[index] = .subscripted(arguments)
-            return result
+            assignment.path[index] = Assignment.Step.subscripted(arguments).choosing(found.overload)
+            return found.type
 
         case .optionalChain:
             guard let wrapped = type.optionalWrapped else {
@@ -133,14 +140,15 @@ extension TypeChecker {
                 var arguments = [
                     Argument(label: "dynamicMember", value: .literal(.string(name)))
                 ]
-                let (result, settable) = try structSubscript(info, of: type, &arguments)
-                guard settable else {
+                let found = try structSubscript(info, of: type, &arguments)
+                guard found.settable else {
                     throw TypeError(
                         "cannot assign to '\(name)': \(structName)'s dynamic members are get-only"
                     )
                 }
-                assignment.path[index] = .subscripted(arguments)
-                return result
+                assignment.path[index] = Assignment.Step.subscripted(arguments)
+                    .choosing(found.overload)
+                return found.type
             }
 
             guard case .property(let property)? = description.instanceMember(name) else {
@@ -202,18 +210,20 @@ extension TypeChecker {
     private func assignedIndex(
         _ indexExpr: inout Expr,
         of type: TypeExpression,
-        isLast last: Bool
+        isLast last: Bool,
+        overload: inout Int?
     ) throws -> TypeExpression {
         if let structName = erasedName(type),
             let info = structInfo(named: structName), !info.subscripts.isEmpty
         {
             var arguments = [Argument(value: indexExpr)]
-            let (result, settable) = try structSubscript(info, of: type, &arguments)
-            guard settable else {
+            let found = try structSubscript(info, of: type, &arguments)
+            guard found.settable else {
                 throw TypeError("cannot assign through \(structName)'s subscript: it's get-only")
             }
             indexExpr = arguments[0].value
-            return result
+            overload = found.overload
+            return found.type
         }
         if let element = type.arrayElement {
             try expect(&indexExpr, .int, "a list's index")

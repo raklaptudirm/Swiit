@@ -26,19 +26,10 @@ extension Interpreter {
                 let register = stack.base + call.argumentBase + position
                 values[index] = register.move()
                 register.initialize(to: .nothing)
-                if !plan.kinds[index].accepts(values[index]),
-                    !plan.checks[index].accepts(values[index])
-                {
-                    values[index] = try checked(
-                        values[index],
-                        for: function.parameters[index],
-                        of: function.name ?? "function"
-                    )
-                }
             case .value(let fixed):
                 values[index] = fixed
             case .rest(let first):
-                values[index] = try rest(from: first, of: call, for: index, of: plan, on: stack)
+                values[index] = rest(from: first, of: call, on: stack)
             }
         }
 
@@ -61,27 +52,14 @@ extension Interpreter {
     }
 
     /// The arguments from a position on, as the list a variadic parameter is given.
-    private func rest(
-        from first: Int,
-        of call: ConstructCall,
-        for index: Int,
-        of plan: NativeFunctionPlan,
-        on stack: VMStack
-    ) throws -> Value {
+    private func rest(from first: Int, of call: ConstructCall, on stack: VMStack) -> Value {
         var items: [Value] = []
         for position in first..<call.site.labels.count {
             let register = stack.base + call.argumentBase + position
             items.append(register.move())
             register.initialize(to: .nothing)
         }
-        // A list of what the element's kind plainly takes (none, often) is as it is.
-        if items.allSatisfy({ plan.elementKinds[index].accepts($0) }) { return .list(items) }
-        let function = plan.function
-        return try checked(
-            .list(items),
-            for: function.parameters[index],
-            of: function.name ?? "function"
-        )
+        return .list(items)
     }
 
     /// What each parameter is given by a call with these labels, as `bind` matches them: in order, a

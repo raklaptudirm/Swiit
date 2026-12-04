@@ -254,9 +254,7 @@ extension Interpreter {
         for (position, parameter) in function.parameters.enumerated() where mapping[position] < 0 {
             guard let expression = parameter.defaultValue else { continue }
             let value: Value
-            if case .literal(let literal) = expression,
-                ParameterKind(parameter.type).accepts(literal)
-            {
+            if case .literal(let literal) = expression {
                 value = literal
             } else {
                 value = try defaultArgument(expression, for: parameter, of: function)

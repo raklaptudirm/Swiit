@@ -27,6 +27,11 @@ struct Argument: Equatable, Sendable {
 }
 
 indirect enum Expr: Equatable, Sendable {
+    /// The expression, naming the overload the checker chose where it chose among several.
+    func choosing(_ overload: Int?) -> Expr {
+        overload.map { .chosen(self, overload: $0) } ?? self
+    }
+
     /// `await j`, or `try await j`.
     var isAwait: Bool {
         switch self {
@@ -78,8 +83,8 @@ indirect enum Expr: Equatable, Sendable {
     /// `x?[label: i]`, and what the checker makes of `x?.name` on a `@dynamicMemberLookup` type:
     /// nil if `x` is, and its subscript's value otherwise.
     case optionalSubscripted(Expr, [Argument])
-    /// A function, method or initializer, with the overload the checker
-    /// chose: the candidate at that position. Only the checker makes these.
+    /// A function, method, initializer or subscript, with the overload the checker chose: the
+    /// candidate at that position. Only the checker makes these.
     case chosen(Expr, overload: Int)
     /// A generic function as called here, with the types its type parameters are in this call, for
     /// a body that names them (`T()`, `x as? T`). Only the checker makes these.
@@ -180,11 +185,20 @@ extension Expr {
     enum KeyPathComponent: Hashable, Sendable {
         case member(String)
         case dynamicMember(String)
+        /// A dynamic member, with the subscript the checker chose: the one at that position. Only
+        /// the checker makes these.
+        indirect case chosen(KeyPathComponent, overload: Int)
 
         var name: String {
             switch self {
             case .member(let name), .dynamicMember(let name): name
+            case .chosen(let inner, _): inner.name
             }
+        }
+
+        /// The component, naming the subscript the checker chose where it chose among several.
+        func choosing(_ overload: Int?) -> KeyPathComponent {
+            overload.map { .chosen(self, overload: $0) } ?? self
         }
     }
 }

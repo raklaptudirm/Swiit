@@ -113,6 +113,14 @@ struct Assignment: Equatable, Sendable {
         case unwrap
         /// `x?.p = v`, `x? += 1`: nothing happens if `x` is nil.
         case optionalChain
+        /// A subscript step, with the subscript the checker chose: the one at that position. Only
+        /// the checker makes these.
+        indirect case chosen(Step, overload: Int)
+
+        /// The step, naming the subscript the checker chose where it chose among several.
+        func choosing(_ overload: Int?) -> Step {
+            overload.map { .chosen(self, overload: $0) } ?? self
+        }
     }
 
     var root: String

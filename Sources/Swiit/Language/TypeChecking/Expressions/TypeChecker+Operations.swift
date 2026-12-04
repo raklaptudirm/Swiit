@@ -35,9 +35,13 @@ extension TypeChecker {
         case .index(var base, var index):
             let baseType = try typeOf(&base)
             var written = [Argument(value: index)]
-            if let type = try extensionSubscript(on: baseType, &written) {
-                expr = .subscripted(base, written)
-                return type
+            if let found = try extensionSubscript(on: baseType, &written) {
+                expr = Expr.subscripted(base, written).choosing(found.overload)
+                return found.type
+            }
+            if let found = try structIndex(of: baseType, &index) {
+                expr = Expr.index(base, index).choosing(found.overload)
+                return found.type
             }
             // A subscript a bridged type declares is a member named `subscript`, chosen by the
             // index as an overload is (a String's, by String.Index); a list's and a
@@ -70,17 +74,17 @@ extension TypeChecker {
             return type
         case .subscripted(var base, var arguments):
             let baseType = try typeOf(&base)
-            if let type = try extensionSubscript(on: baseType, &arguments) {
-                expr = .subscripted(base, arguments)
-                return type
+            if let found = try extensionSubscript(on: baseType, &arguments) {
+                expr = Expr.subscripted(base, arguments).choosing(found.overload)
+                return found.type
             }
             guard let structName = erasedName(baseType), let info = structInfo(named: structName)
             else {
                 throw TypeError("\(baseType) can't be indexed by several values")
             }
-            let type = try structSubscript(info, of: baseType, &arguments).type
-            expr = .subscripted(base, arguments)
-            return type
+            let found = try structSubscript(info, of: baseType, &arguments)
+            expr = Expr.subscripted(base, arguments).choosing(found.overload)
+            return found.type
         case .indexDefault(var base, var key, var fallback):
             let baseType = try typeOf(&base)
             guard let (keyType, typeExpression) = baseType.dictionaryTypes else {
@@ -102,18 +106,9 @@ extension TypeChecker {
     ) throws -> TypeExpression {
         switch expr {
         case .annotated(var inner, let type):
-            let written = inner
-            let actual = try typeOf(&inner, expecting: type)
-            guard fits(actual, type) else {
-                var error = TypeError("the value must be \(type), not \(actual)")
-                error.spot = spot(of: written)
-                throw error
-            }
+            let checked = try typeOfAnnotated(&inner, type)
             expr = .annotated(inner, type)
-            // `let s: Set = [1, 2]`: a generic type written without its arguments takes them from
-            // the value.
-            if let name = type.plainName, actual.genericParts?.name == name { return actual }
-            return type
+            return checked
         case .forceUnwrap(var inner):
             let type = try typeOf(&inner)
             expr = .forceUnwrap(inner)
@@ -134,8 +129,9 @@ extension TypeChecker {
                 if type.optionalWrapped != nil { return type }
                 return .optional(type)
             }
-            if let (arguments, type) = try dynamicMember(of: wrapped, name) {
-                expr = .optionalSubscripted(base, arguments)
+            if let (arguments, chosen) = try dynamicMember(of: wrapped, name) {
+                let type = chosen.type
+                expr = Expr.optionalSubscripted(base, arguments).choosing(chosen.overload)
                 if type.optionalWrapped != nil { return type }
                 return type == .unknown ? .unknown : .optional(type)
             }
@@ -149,20 +145,27 @@ extension TypeChecker {
             else {
                 throw TypeError("\(wrapped) can't be indexed by several values")
             }
-            let element = try structSubscript(info, of: wrapped, &arguments).type
-            expr = .optionalSubscripted(base, arguments)
+            let found = try structSubscript(info, of: wrapped, &arguments)
+            let element = found.type
+            expr = Expr.optionalSubscripted(base, arguments).choosing(found.overload)
             if element.optionalWrapped != nil { return element }
             return element == .unknown ? .unknown : .optional(element)
         case .optionalIndex(var base, var index):
             let wrapped = try optionalBase(&base)
             // Typed as `base![index]` would be, then made optional.
-            let element = try indexType(of: wrapped, &index)
-            expr = .optionalIndex(base, index)
+            let found = try structIndex(of: wrapped, &index)
+            let element = try found?.type ?? indexType(of: wrapped, &index)
+            expr = Expr.optionalIndex(base, index).choosing(found?.overload)
             if element.optionalWrapped != nil { return element }
             return element == .unknown ? .unknown : .optional(element)
         case .chosen(var inner, let overload):
             let type = try typeOf(&inner, expecting: expected)
-            expr = .chosen(inner, overload: overload)
+            // A subscript checked again names its overload itself.
+            if case .chosen = inner {
+                expr = inner
+            } else {
+                expr = .chosen(inner, overload: overload)
+            }
             return type
         case .specialized(var inner, let arguments):
             let type = try typeOf(&inner, expecting: expected)
@@ -203,6 +206,22 @@ extension TypeChecker {
         default:
             preconditionFailure("typeOfExpression sent this to the wrong group")
         }
+    }
+
+    /// `value: Type`, as a declaration writes it: the value, made the type it fits.
+    func typeOfAnnotated(_ inner: inout Expr, _ type: TypeExpression) throws -> TypeExpression {
+        let written = inner
+        let actual = try typeOf(&inner, expecting: type)
+        guard fits(actual, type) else {
+            var error = TypeError("the value must be \(type), not \(actual)")
+            error.spot = spot(of: written)
+            throw error
+        }
+        convert(&inner, from: actual, to: type)
+        // `let s: Set = [1, 2]`: a generic type written without its arguments takes them from the
+        // value.
+        if let name = type.plainName, actual.genericParts?.name == name { return actual }
+        return type
     }
 
     /// What `x` in `x?.name` is when it isn't nil.

@@ -73,9 +73,9 @@ extension TypeChecker {
                     return type
                 }
                 try actorSite(baseType, base, name)
-                if let (arguments, type) = try dynamicMember(of: baseType, name) {
-                    expr = .subscripted(base, arguments)
-                    return type
+                if let (arguments, chosen) = try dynamicMember(of: baseType, name) {
+                    expr = Expr.subscripted(base, arguments).choosing(chosen.overload)
+                    return chosen.type
                 }
                 let type = try memberType(of: baseType, name)
                 expr = .member(base, name)

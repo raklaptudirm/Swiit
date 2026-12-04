@@ -360,22 +360,8 @@ final class MemberSite {
         /// Where it is, to a value of the kind it holds: it has no setter or observer, and is a `var`
         /// (or, in an initializer, any stored property but a weak or lazy one).
         case direct
-        /// Where it is, as an initializer sets it: conformed to the type it is declared with.
-        case declared(Declared)
         /// By the general assignment.
         case general
-    }
-
-    /// The type a field is declared with, and the values it takes as they are: a class, so that
-    /// reading what a site found counts one reference at most.
-    final class Declared {
-        let type: TypeExpression
-        let kind: ParameterKind
-
-        init(_ type: TypeExpression) {
-            self.type = type
-            kind = ParameterKind(type)
-        }
     }
 
     init(name: String, mutatesStruct: Bool, initializing: Bool = false) {
@@ -453,11 +439,10 @@ final class PathSite {
     }
 }
 
-/// A bridged member the loop calls with the values in the registers, in the order of its parameters:
-/// each argument is looked at once and taken as it is where it is of the kind the parameter holds (and
-/// conformed where not, as a call's binding does), and the glue is called with them as it takes them. A
-/// member that changes its receiver, takes a variadic or a defaulted parameter, or is called with other
-/// labels than its parameters', has no plan, and is called as a call is.
+/// A bridged member the loop calls with the values in the registers, in the order of its parameters,
+/// which the checker proved are of their types: the glue is called with them as it takes them. A member
+/// that changes its receiver, takes a variadic or a defaulted parameter, or is called with other labels
+/// than its parameters', has no plan, and is called as a call is.
 final class BridgedPlan {
     /// What a parameter of the member is given: the argument at a position of the call, or, for one the
     /// call leaves out, its default as a literal, or `.nothing`, which the member's Swift function fills
@@ -467,41 +452,12 @@ final class BridgedPlan {
         case value(Value)
     }
 
-    /// How an argument of a parameter whose type is not a plain kind is seen to be of it without
-    /// `conform`: the parameter's type is the host's, so it is never a class or a protocol the program
-    /// declares, which `conform` looks the name up for. An argument that is not plainly of it is
-    /// conformed as any is.
-    enum HostCheck {
-        /// A value of the Swift type of this name: boxed, or, for a Character, the one-letter String
-        /// it is held as (the rules `conform` comes to after the names of the program's types).
-        case named(String)
-        /// Nothing short of `conform`.
-        case general
-
-        init(_ type: TypeExpression) {
-            if type.genericParts == nil, let name = type.plainName {
-                self = .named(name)
-            } else {
-                self = .general
-            }
-        }
-
-        func accepts(_ value: Value) -> Bool {
-            guard case .named(let name) = self else { return false }
-            return value.swiftTypeName == name
-        }
-    }
-
     let positional: @Sendable (Value, [Value]) throws -> Value
     /// For each parameter of the member, in order, what it is given.
     let fills: [Fill]
-    /// For each parameter, how an argument is seen to be of its type where its kind does not say.
-    let checks: [HostCheck]
     /// `Type.member`, which an error the member throws is said to come from.
     let place: String
     let function: Function
-    let parameters: [Parameter]
-    let kinds: [ParameterKind]
     let name: String
     /// `nil?.name` is nil, except for the members of `Optional` itself.
     let keepsNilReceiver: Bool
@@ -516,9 +472,6 @@ final class BridgedPlan {
         self.fills = fills
         place = "\(typeName).\(function.name ?? "member")"
         self.function = function
-        parameters = function.parameters
-        kinds = function.parameters.map { ParameterKind($0.type) }
-        checks = function.parameters.map { HostCheck($0.type) }
         name = function.name ?? "member"
         keepsNilReceiver = typeName == "Optional"
     }
@@ -640,10 +593,6 @@ final class NativeFunctionPlan {
     let function: Function
     let body: @Sendable (Interpreter, _ receiver: Value, _ arguments: [Value]) throws -> Value
     let fills: [Fill]
-    let kinds: [ParameterKind]
-    let checks: [BridgedPlan.HostCheck]
-    /// For each parameter, the kind of an element of its list, which a variadic one's arguments are.
-    let elementKinds: [ParameterKind]
 
     init(
         function: Function,
@@ -655,8 +604,5 @@ final class NativeFunctionPlan {
         self.function = function
         self.body = body
         self.fills = fills
-        kinds = function.parameters.map { ParameterKind($0.type) }
-        checks = function.parameters.map { BridgedPlan.HostCheck($0.type) }
-        elementKinds = function.parameters.map { ParameterKind($0.type.arrayElement ?? .unknown) }
     }
 }

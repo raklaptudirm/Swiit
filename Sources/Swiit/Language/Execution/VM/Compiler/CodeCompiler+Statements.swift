@@ -240,7 +240,7 @@ extension CodeCompiler {
             case .member, .unwrap: true
             case .index(let key): isPure(key)
             case .indexDefault(let key, let fallback): isPure(key) && isPure(fallback)
-            case .subscripted, .optionalChain: false
+            case .subscripted, .optionalChain, .chosen: false
             }
         }
     }
@@ -369,7 +369,7 @@ extension CodeCompiler {
             case .member, .unwrap: break
             case .index(let key): keyed.append(key)
             case .indexDefault(let key, let fallback): keyed += [key, fallback]
-            case .subscripted, .optionalChain: return false
+            case .subscripted, .optionalChain, .chosen: return false
             }
         }
         guard keyed.allSatisfy(isPure), keyed.count <= 100 else { return false }

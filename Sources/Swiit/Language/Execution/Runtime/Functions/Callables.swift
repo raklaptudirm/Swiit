@@ -52,13 +52,22 @@ final class KeyPathValue: Callable, @unchecked Sendable {
 
 extension Interpreter {
     /// One step of a key path, read from `value`.
-    func read(_ component: Expr.KeyPathComponent, of value: Value) throws -> Value {
+    func read(
+        _ component: Expr.KeyPathComponent,
+        of value: Value,
+        overload: Int? = nil
+    ) throws -> Value {
         switch component {
         case .member(let name):
             return try member(name, of: value)
         case .dynamicMember(let name):
             let argument = Argument(label: "dynamicMember", value: .literal(.string(name)))
-            return try evaluate(.subscripted(.literal(value), [argument]))
+            return try readSubscripted(
+                .subscripted(.literal(value), [argument]),
+                overload: overload
+            )
+        case .chosen(let inner, let overload):
+            return try read(inner, of: value, overload: overload)
         }
     }
 }

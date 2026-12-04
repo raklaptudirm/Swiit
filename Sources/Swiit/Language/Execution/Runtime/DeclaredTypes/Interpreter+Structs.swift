@@ -148,23 +148,8 @@ extension Interpreter {
         for property: PropertyDecl,
         of type: StructType
     ) throws -> Value {
-        // A literal of the kind the property says it is needs neither.
-        if case .literal(let literal) = expr,
-            property.type.map({ ParameterKind($0).accepts(literal) }) ?? true
-        {
-            return literal
-        }
-        let value = try evaluate(expr, expecting: property.type)
-        return try checked(value, as: property, of: type)
-    }
-
-    func checked(_ value: Value, as property: PropertyDecl, of type: StructType) throws -> Value {
-        guard let expected = property.type else { return value }
-        guard let conforming = conform(value, to: expected) else {
-            throw RuntimeError(
-                "\(type.name).\(property.name) must be \(expected), not \(value.typeName)"
-            )
-        }
-        return conforming
+        // The checker proved the value is of the property's type.
+        if case .literal(let literal) = expr { return literal }
+        return try evaluate(expr, expecting: property.type)
     }
 }

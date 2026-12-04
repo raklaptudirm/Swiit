@@ -374,7 +374,7 @@ extension TypeChecker {
     func dynamicMember(
         of base: TypeExpression,
         _ name: String
-    ) throws -> (arguments: [Argument], type: TypeExpression)? {
+    ) throws -> (arguments: [Argument], subscript: ChosenSubscript)? {
         guard let typeName = (erased(base).plainName), let info = structInfo(named: typeName),
             info.isDynamicMemberLookup, describe(erased(base))?.instanceMember(name) == nil,
             name != "description", name != "debugDescription"
@@ -382,7 +382,7 @@ extension TypeChecker {
             return nil
         }
         var arguments = [Argument(label: "dynamicMember", value: .literal(.string(name)))]
-        return (arguments, try structSubscript(info, of: base, &arguments).type)
+        return (arguments, try structSubscript(info, of: base, &arguments))
     }
 
     func tupleElement(
@@ -474,12 +474,21 @@ extension TypeChecker {
         return result ?? .named(enumName)
     }
 
-    /// What a struct's `subscript` gives for `arguments`, and whether it can be set.
+    /// A subscript the checker chose: what it gives, whether it can be set, and, where the type
+    /// has several, which one, for the interpreter.
+    struct ChosenSubscript {
+        var type: TypeExpression
+        var settable: Bool
+        var overload: Int?
+    }
+
+    /// What a struct's `subscript` gives for `arguments`, whether it can be set, and which of
+    /// several it is, for the interpreter.
     func structSubscript(
         _ info: TypeProfile,
         of base: TypeExpression,
         _ arguments: inout [Argument]
-    ) throws -> (type: TypeExpression, settable: Bool) {
+    ) throws -> ChosenSubscript {
         guard !info.subscripts.isEmpty else {
             throw TypeError("\(info.name) can't be indexed: it has no subscript")
         }
@@ -491,9 +500,32 @@ extension TypeChecker {
                 bindings: typeArguments(of: base)
             )
         else {
-            return (commonReturn(info.subscripts), info.subscriptSettable.contains(true))
+            return ChosenSubscript(
+                type: commonReturn(info.subscripts),
+                settable: info.subscriptSettable.contains(true),
+                overload: nil
+            )
         }
-        return (chosen.returns, info.subscriptSettable[chosen.index])
+        return ChosenSubscript(
+            type: chosen.returns,
+            settable: info.subscriptSettable[chosen.index],
+            overload: info.subscripts.count > 1 ? chosen.index : nil
+        )
+    }
+
+    /// `base[index]` where `base` is a struct or class with subscripts: what it gives, and which
+    /// of several it is; nil for any other value.
+    func structIndex(
+        of base: TypeExpression,
+        _ index: inout Expr
+    ) throws -> (type: TypeExpression, overload: Int?)? {
+        guard let structName = erasedName(base), let info = structInfo(named: structName),
+            !info.subscripts.isEmpty
+        else { return nil }
+        var arguments = [Argument(value: index)]
+        let found = try structSubscript(info, of: base, &arguments)
+        index = arguments[0].value
+        return (found.type, found.overload)
     }
 
     func indexType(_ baseExpr: inout Expr, _ index: inout Expr) throws -> TypeExpression {
@@ -502,14 +534,7 @@ extension TypeChecker {
 
     /// Indexing a value of type `base` with `index`.
     func indexType(of base: TypeExpression, _ index: inout Expr) throws -> TypeExpression {
-        if let structName = erasedName(base), let info = structInfo(named: structName),
-            !info.subscripts.isEmpty
-        {
-            var arguments = [Argument(value: index)]
-            let result = try structSubscript(info, of: base, &arguments).type
-            index = arguments[0].value
-            return result
-        }
+        if let found = try structIndex(of: base, &index) { return found.type }
         if let element = base.arrayElement {
             // `xs[1...3]` is a slice.
             let written = try typeOf(&index)
@@ -562,12 +587,12 @@ extension TypeChecker {
 
 extension TypeChecker {
     /// What `value[…]` gives when an extension adds a subscript to a type that is not a struct or
-    /// a class (an `Array`, a `String`, a type of Swift's) and one of them takes the arguments;
-    /// nil to read it as the type itself does.
+    /// a class (an `Array`, a `String`, a type of Swift's) and one of them takes the arguments, and
+    /// which of several it is; nil to read it as the type itself does.
     func extensionSubscript(
         on base: TypeExpression,
         _ arguments: inout [Argument]
-    ) throws -> TypeExpression? {
+    ) throws -> (type: TypeExpression, overload: Int?)? {
         if let name = erasedName(base), structInfo(named: name) != nil { return nil }
         guard let extended = describe(erased(base))?.extended, !extended.subscripts.isEmpty
         else { return nil }
@@ -575,6 +600,7 @@ extension TypeChecker {
         guard let chosen = try? resolve(extended.subscripts, &attempt, name: "subscript")
         else { return nil }
         arguments = attempt
-        return substitute(chosen.returns, typeArguments(of: base))
+        let overload = extended.subscripts.count > 1 ? chosen.index : nil
+        return (substitute(chosen.returns, typeArguments(of: base)), overload)
     }
 }

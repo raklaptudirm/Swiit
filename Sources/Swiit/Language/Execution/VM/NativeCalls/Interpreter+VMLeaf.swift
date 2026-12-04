@@ -21,15 +21,10 @@ extension Interpreter {
         stack.ensure(base + code.frameSize)
         let registers = stack.base + base
         write(registers)
-        var result: Value?
-        if (0..<count).allSatisfy({ code.kindTable[$0].accepts(at: registers + $0) }) {
-            result = runLeaf(code, at: registers)
-        }
+        let result = runLeaf(code, at: registers)
         VMStack.clear(registers, count: code.frameSize)
         // What a call does besides running: its step, and what the host asks of the function called.
-        guard let result, code.returnKind.accepts(result),
-            task.callDepth < task.run.maxCallDepth
-        else { return nil }
+        guard let result, task.callDepth < task.run.maxCallDepth else { return nil }
         try checkInterrupt()
         if task.lastCallee !== function { task.lastCallee = function }
         vmLeafCalls += 1

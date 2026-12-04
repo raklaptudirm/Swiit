@@ -202,15 +202,7 @@ extension Interpreter {
     ) throws {
         for property in properties where property.getter == nil {
             guard let expr = property.defaultValue else { continue }
-            var value = try evaluate(expr, expecting: property.type)
-            if let expected = property.type {
-                guard let conforming = conform(value, to: expected) else {
-                    throw RuntimeError(
-                        "\(name).\(property.name) must be \(expected), not \(value.typeName)"
-                    )
-                }
-                value = conforming
-            }
+            let value = try evaluate(expr, expecting: property.type)
             members.statics[property.name] = StructType.StaticValue(
                 value,
                 mutable: property.mutable

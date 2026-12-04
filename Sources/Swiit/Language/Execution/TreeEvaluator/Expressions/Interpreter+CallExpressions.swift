@@ -82,6 +82,11 @@ extension Interpreter {
         case .specialized(let inner, let types):
             return specialized(try evaluate(inner), types)
         case .chosen(let inner, let overload):
+            switch inner {
+            case .index, .subscripted, .optionalIndex, .optionalSubscripted:
+                return try readSubscripted(inner, overload: overload)
+            default: break
+            }
             // A function as a value, with the overload the checker picked.
             if case .function(let set as OverloadSet) = try evaluate(inner).storage {
                 return .function(narrowed(set, overload))
@@ -175,6 +180,7 @@ extension Interpreter {
                 of: instance,
                 in: task.owners.last ?? instance.type,
                 arguments,
+                overload: overload,
                 isSuper: false
             )
             return .nothing

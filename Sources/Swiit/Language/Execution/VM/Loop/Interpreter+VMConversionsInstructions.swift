@@ -9,7 +9,6 @@ extension Interpreter {
         _ stack: VMStack
     ) throws {
         var regs = stack.base + cursor.base
-        let (code, base) = (cursor.code, cursor.base)
         switch instruction {
         case .interpolate(let dst, let siteIndex, let first):
             var text = ""
@@ -42,13 +41,6 @@ extension Interpreter {
                 result = converted
             }
             stack.base[cursor.base + Int(dst)] = result
-        case .conform(let dst, let src, let type):
-            let value = stack.base[base + Int(src)]
-            let expected = code.types[Int(type)]
-            guard let conforming = conform(value, to: expected) else {
-                throw RuntimeError("expected \(expected), not \(value.typeName)")
-            }
-            stack.base[base + Int(dst)] = conforming
         }
     }
 }

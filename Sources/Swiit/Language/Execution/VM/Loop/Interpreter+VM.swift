@@ -473,50 +473,41 @@ extension Interpreter {
                             let calleeCodeRef = fast.code
                             let facts = calleeCodeRef._withUnsafeGuaranteedRef { $0.facts }
                             let argumentBase = base + Int(arguments)
-                            var fits = true
-                            for index in 0..<facts.parameterCount
-                            where !facts.kinds[index].accepts(at: stack.base + argumentBase + index)
-                            {
-                                fits = false
-                                break
-                            }
-                            if fits {
-                                try tick(stop, run)
-                                let receiverValue = regs[Int(receiver)]
-                                var record = VMCaller(
-                                    codeRef: codeRef,
-                                    functionRef: functionRef,
-                                    calleeRef: calleeRef,
-                                    pc: ip - instructions + Int(offset),
-                                    base: base,
-                                    destination: base + Int(dst),
-                                    sameScopes: true
+                            try tick(stop, run)
+                            let receiverValue = regs[Int(receiver)]
+                            var record = VMCaller(
+                                codeRef: codeRef,
+                                functionRef: functionRef,
+                                calleeRef: calleeRef,
+                                pc: ip - instructions + Int(offset),
+                                base: base,
+                                destination: base + Int(dst),
+                                sameScopes: true
+                            )
+                            var selfValue = receiverValue
+                            if fast.changesReceiver {
+                                selfValue = stack.moveReceiver(
+                                    at: base + Int(receiver),
+                                    of: methodSite.global?.cell,
+                                    inPlace: facts.inPlaceSelf >= 0
                                 )
-                                var selfValue = receiverValue
-                                if fast.changesReceiver {
-                                    selfValue = stack.moveReceiver(
-                                        at: base + Int(receiver),
-                                        of: methodSite.global?.cell,
-                                        inPlace: facts.inPlaceSelf >= 0
-                                    )
-                                    record.isMethod = true
-                                }
-                                stack.push(record)
-                                stack.ensure(argumentBase + facts.frameSize)
-                                stack.top = argumentBase + facts.frameSize
-                                task.callDepth += 1
-                                (functionRef, codeRef) = (calleeRef, calleeCodeRef)
-                                function = functionRef._withUnsafeGuaranteedRef { $0 }
-                                code = codeRef._withUnsafeGuaranteedRef { $0 }
-                                instructions = facts.program
-                                base = argumentBase
-                                ip = instructions
-                                regs = stack.base + base
-                                if facts.selfRegister >= 0 {
-                                    VMStack.put(selfValue, at: regs + facts.selfRegister)
-                                }
-                                continue
+                                record.isMethod = true
                             }
+                            stack.push(record)
+                            stack.ensure(argumentBase + facts.frameSize)
+                            stack.top = argumentBase + facts.frameSize
+                            task.callDepth += 1
+                            (functionRef, codeRef) = (calleeRef, calleeCodeRef)
+                            function = functionRef._withUnsafeGuaranteedRef { $0 }
+                            code = codeRef._withUnsafeGuaranteedRef { $0 }
+                            instructions = facts.program
+                            base = argumentBase
+                            ip = instructions
+                            regs = stack.base + base
+                            if facts.selfRegister >= 0 {
+                                VMStack.put(selfValue, at: regs + facts.selfRegister)
+                            }
+                            continue
                         }
                         var cursor = VMCursor(
                             function: function,

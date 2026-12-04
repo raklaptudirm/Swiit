@@ -102,19 +102,8 @@ extension Interpreter {
         case .optionalMember(let base, let name):
             let value = try evaluate(base)
             return value == .nothing ? .nothing : try member(name, of: value)
-        case .optionalSubscripted(let base, let arguments):
-            let value = try evaluate(base)
-            return value == .nothing
-                ? .nothing : try evaluate(.subscripted(.literal(value), arguments))
-        case .optionalIndex(let base, let index):
-            let value = try evaluate(base)
-            guard value != .nothing else { return .nothing }
-            // A struct or class with a subscript of its own is indexed as `x[i]` is.
-            if value.record != nil { return try evaluate(.index(.literal(value), index)) }
-            if case .object(_ as ClassInstance) = value.storage {
-                return try evaluate(.index(.literal(value), index))
-            }
-            return try element(of: value, at: try evaluate(index))
+        case .optionalSubscripted, .optionalIndex:
+            return try readSubscripted(expr, overload: nil)
         case .attempt(let operand, .plain):
             return try evaluate(operand)
         case .attempt(let operand, .optional):
@@ -141,11 +130,8 @@ extension Interpreter {
     private func evaluateOperation(_ expr: Expr) throws -> Value {
         switch expr {
         case .annotated(let inner, let type):
-            let value = try evaluate(inner, expecting: type)
-            guard let conforming = conform(value, to: type) else {
-                throw RuntimeError("expected \(type), not \(value.typeName)")
-            }
-            return conforming
+            // The checker proved the value is of the type.
+            return try evaluate(inner, expecting: type)
         case .binary(let op, let lhs, let rhs):
             return try evaluateBinary(op, lhs, rhs)
         case .unary(let op, let operand):
@@ -163,21 +149,8 @@ extension Interpreter {
                 }
                 return converted
             }
-        case .index(let base, let index):
-            let value = try evaluate(base)
-            return try readIndex(value, key: try evaluate(index))
-        case .subscripted(let base, let arguments):
-            let target = try evaluate(base)
-            if case .object(let instance as ClassInstance) = target.storage {
-                return try readSubscript(instance, arguments)
-            }
-            if let result = try extensionSubscript(on: target, arguments) { return result }
-            guard let record = target.record, let type = structType(of: record),
-                !type.members.subscriptGetters.isEmpty
-            else {
-                throw RuntimeError("this value has no subscript")
-            }
-            return try readSubscript(record, type, arguments)
+        case .index, .subscripted:
+            return try readSubscripted(expr, overload: nil)
         case .indexDefault(let base, let key, let fallback):
             guard case .dictionary(let dictionary) = try evaluate(base).storage else {
                 throw RuntimeError("'default:' goes with a dictionary")
@@ -241,5 +214,49 @@ extension Interpreter {
             break
         }
         return try apply(op, try evaluate(lhs), try evaluate(rhs))
+    }
+}
+
+extension Interpreter {
+    /// `x[i]`, `x[a, b]`, `x?[i]`, `x?[a, b]`: with the subscript the checker chose, where the
+    /// value's type has several.
+    func readSubscripted(_ expr: Expr, overload: Int?) throws -> Value {
+        switch expr {
+        case .index(let base, let index):
+            let value = try evaluate(base)
+            return try readIndex(value, key: try evaluate(index), overload: overload)
+        case .subscripted(let base, let arguments):
+            return try subscriptValue(of: try evaluate(base), arguments, overload: overload)
+        case .optionalSubscripted(let base, let arguments):
+            let value = try evaluate(base)
+            guard value != .nothing else { return .nothing }
+            return try subscriptValue(of: value, arguments, overload: overload)
+        case .optionalIndex(let base, let index):
+            let value = try evaluate(base)
+            guard value != .nothing else { return .nothing }
+            return try readIndex(value, key: try evaluate(index), overload: overload)
+        default:
+            preconditionFailure("this was sent to the wrong group")
+        }
+    }
+
+    /// What a subscript of a class, a struct or an extension gives for `arguments`.
+    private func subscriptValue(
+        of target: Value,
+        _ arguments: [Argument],
+        overload: Int?
+    ) throws -> Value {
+        if case .object(let instance as ClassInstance) = target.storage {
+            return try readSubscript(instance, arguments, overload: overload)
+        }
+        if let result = try extensionSubscript(on: target, arguments, overload: overload) {
+            return result
+        }
+        guard let record = target.record, let type = structType(of: record),
+            !type.members.subscriptGetters.isEmpty
+        else {
+            throw RuntimeError("this value has no subscript")
+        }
+        return try readSubscript(record, type, arguments, overload: overload)
     }
 }

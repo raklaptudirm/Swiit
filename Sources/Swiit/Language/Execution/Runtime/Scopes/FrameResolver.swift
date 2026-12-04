@@ -208,14 +208,7 @@ struct FrameResolver {
             return .throwStatement(expression(value))
         case .assign(var assignment):
             assignment.value = expression(assignment.value)
-            assignment.path = assignment.path.map { step in
-                switch step {
-                case .index(let index): .index(expression(index))
-                case .indexDefault(let key, let fallback):
-                    .indexDefault(expression(key), expression(fallback))
-                default: step
-                }
-            }
+            assignment.path = assignment.path.map(step)
             return .assign(assignment)
         case .declareLocal, .declareLocalFunction, .fallthroughStatement, .breakStatement,
             .continueStatement:
@@ -308,6 +301,17 @@ extension FrameResolver {
 }
 
 extension FrameResolver {
+    /// A step of an assignment's target, with the names in its indexes resolved.
+    private func step(_ step: Assignment.Step) -> Assignment.Step {
+        switch step {
+        case .index(let index): .index(expression(index))
+        case .indexDefault(let key, let fallback):
+            .indexDefault(expression(key), expression(fallback))
+        case .chosen(let inner, let overload): .chosen(self.step(inner), overload: overload)
+        default: step
+        }
+    }
+
     /// An expression with the locals it names read from their slots, and its closures each with
     /// a frame of its own. What is not looked into is left as it was, to be run by name: an `if`
     /// expression that binds a name, and a pattern, whose bindings are made by name as they run.

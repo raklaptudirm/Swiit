@@ -2452,5 +2452,23 @@
   "source": "func f(_ p: (x: Int, y: Int)) -> Int { p.x }\nlet t = (1, 2)\nprint(f(t))\nlet u: (x: Int, y: Int) = t\nprint(u.y, u)\nfunc g() -> (lo: Int, hi: Int) { let t = (1, 2); return t }\nprint(g().hi, g())\nfunc h() -> (min: Int, max: Int) { (3, 4) }\nprint(h().min, h())\n",
   "expected": "1\n2 (x: 1, y: 2)\n2 (lo: 1, hi: 2)\n3 (min: 3, max: 4)\n",
   "status": "ok"
+ },
+ {
+  "name": "integer literals as Double wherever a Double is declared",
+  "source": "struct P { var x: Double = 1; var y: Double }\nclass C { var z: Double = 2; init() {} }\nenum E { case v(Double) }\nstruct S { static var s: Double = 3 }\nfunc f(_ a: Double = 4) -> Double { a }\nvar p = P(y: 5)\nprint(p.x, p.y)\np.x = 6\nprint(p.x)\np.y += 1\nprint(p.y)\nprint(C().z)\nif case .v(let d) = E.v(7) { print(d) }\nprint(S.s)\nS.s = 8\nprint(S.s)\nprint(f(), f(9))\nlet t: Double = 10\nprint(t)\nlet xs: [Double] = [1, 2]\nprint(xs)\nlet o: Double? = 11\nprint(o!)\nstruct Q { var a: Double; init(a: Double) { self.a = a } }\nprint(Q(a: 12).a)\nstruct R { var r: Double; init() { self.r = 13 } }\nprint(R().r)\nclass D { var d: Double; init() { d = 14 } }\nprint(D().d)\nlet tup: (Double, Int) = (15, 16)\nprint(tup.0)\nlet dict: [String: Double] = [\"a\": 17]\nprint(dict[\"a\"]!)\nlet c: () -> Double = { 18 }\nprint(c())\nprint([1, 2].map { (x: Int) -> Double in Double(x) })\nlet ternary: Double = true ? 19 : 20\nprint(ternary)\nlet neg: Double = -21\nprint(neg)\n",
+  "expected": "1.0 5.0\n6.0\n6.0\n2.0\n7.0\n3.0\n8.0\n4.0 9.0\n10.0\n[1.0, 2.0]\n11.0\n12.0\n13.0\n14.0\n15.0\n17.0\n18.0\n[1.0, 2.0]\n19.0\n-21.0\n",
+  "status": "ok"
+ },
+ {
+  "name": "subscripts the checker chose, read and written",
+  "source": "struct Box {\n    var log: [String] = []\n    subscript(_ x: Int) -> String {\n        get { \"int\" }\n        set { log.append(\"set int \\(newValue)\") }\n    }\n    subscript(_ x: Any) -> String {\n        get { \"any\" }\n        set { log.append(\"set any \\(newValue)\") }\n    }\n}\nclass Shelf {\n    subscript(_ x: Int) -> String { \"int\" }\n    subscript(_ x: Any) -> String { \"any\" }\n}\nlet v: Any = 1\nvar b = Box()\nprint(b[1], b[v])\nb[v] = \"a\"\nb[2] = \"b\"\nprint(b.log)\nlet shelf = Shelf()\nprint(shelf[1], shelf[v])\nlet o: Box? = b\nprint(o?[v] ?? \"none\")\n",
+  "expected": "int any\n[\"set any a\", \"set int b\"]\nint any\nany\n",
+  "status": "ok"
+ },
+ {
+  "name": "initializers a class delegates to, as the checker chose",
+  "source": "class A {\n    init(_ x: Int) { print(\"A int\") }\n    init(_ x: Any) { print(\"A any\") }\n    convenience init(wrapping v: Any) { self.init(v) }\n}\nclass B: A {\n    init(from v: Any) { super.init(v) }\n}\nlet v: Any = 1\n_ = A(wrapping: v)\n_ = B(from: v)\n_ = A(2)\n",
+  "expected": "A any\nA any\nA int\n",
+  "status": "ok"
  }
 ]

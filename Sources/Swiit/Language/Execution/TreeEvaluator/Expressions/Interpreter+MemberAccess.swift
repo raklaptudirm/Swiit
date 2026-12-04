@@ -137,14 +137,19 @@ extension Interpreter {
 
     /// `value[key]`: what a subscript of a struct or a class gives, or the element of a list, a
     /// dictionary or a string.
-    func readIndex(_ value: Value, key: Value) throws -> Value {
+    func readIndex(_ value: Value, key: Value, overload: Int? = nil) throws -> Value {
         if let record = value.record, let type = structType(of: record),
             !type.members.subscriptGetters.isEmpty
         {
-            return try readSubscript(record, type, [Argument(value: .literal(key))])
+            return try readSubscript(
+                record,
+                type,
+                [Argument(value: .literal(key))],
+                overload: overload
+            )
         }
         if case .object(let instance as ClassInstance) = value.storage {
-            return try readSubscript(instance, [Argument(value: .literal(key))])
+            return try readSubscript(instance, [Argument(value: .literal(key))], overload: overload)
         }
         return try element(of: value, at: key)
     }

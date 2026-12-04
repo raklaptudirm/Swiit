@@ -24,9 +24,6 @@ extension Interpreter {
     struct Place {
         var steps: [PlaceStep]
         var type: TypeExpression?
-        /// What a value put there must be, if the place is a property with a type: it may be
-        /// changed to fit.
-        var validate: ((Value) throws -> Value)?
     }
 
     /// Whether evaluating `expr` twice does what evaluating it once does: so a place whose indexes
@@ -69,12 +66,11 @@ extension Interpreter {
             case .indexDefault(let key, let fallback):
                 guard isPure(key), isPure(fallback) else { return nil }
             case .member, .unwrap: break
-            case .subscripted, .optionalChain: return nil
+            case .subscripted, .optionalChain, .chosen: return nil
             }
         }
         var steps: [PlaceStep] = []
         var type: TypeExpression?
-        var validate: ((Value) throws -> Value)?
         var current = start
         for step in path {
             switch step {
@@ -91,14 +87,10 @@ extension Interpreter {
                     else { return nil }
                     steps.append(.member(name))
                     type = property.type
-                    validate = { [self] value in
-                        try self.checked(value, as: property, of: structType)
-                    }
                 } else {
                     guard record[name] != nil else { return nil }
                     steps.append(.member(name))
                     type = nil
-                    validate = nil
                 }
                 current = record[name] ?? .nothing
             case .index(let expr):
@@ -116,7 +108,6 @@ extension Interpreter {
                 }
                 steps.append(.index(key))
                 type = nil
-                validate = nil
             case .indexDefault(let keyExpr, let fallbackExpr):
                 guard case .dictionary(let dictionary) = current.storage else { return nil }
                 let key = try evaluate(keyExpr)
@@ -124,8 +115,7 @@ extension Interpreter {
                 current = dictionary[key] ?? fallback
                 steps.append(.indexDefault(key, fallback: fallback))
                 type = nil
-                validate = nil
-            case .subscripted, .optionalChain:
+            case .subscripted, .optionalChain, .chosen:
                 return nil
             }
         }
@@ -133,7 +123,7 @@ extension Interpreter {
         // way's.
         if path.isEmpty, case .object(is WeakReference) = current.storage { return nil }
         if op != nil, isDeclaredValue(current) { return nil }
-        return Place(steps: steps, type: type, validate: validate)
+        return Place(steps: steps, type: type)
     }
 
     /// Runs `body` on the value at `place` in the variable `root`, which is moved out while it runs
@@ -217,19 +207,10 @@ extension Interpreter {
     }
 
     /// What puts `value` in the place, or applies `op` to what is there: for `descend`.
-    func store(
-        _ value: Value,
-        at place: Place,
-        op: BinaryOperator?
-    ) -> (inout Value) throws -> Void {
+    func store(_ value: Value, op: BinaryOperator?) -> (inout Value) throws -> Void {
         { [self] slot in
             guard let op else { slot = value; return }
             try applyInPlace(op, &slot, value)
-            switch slot.storage {
-            case .int, .double, .bool:
-                if let validate = place.validate { slot = try validate(slot) }
-            default: break
-            }
         }
     }
 

@@ -113,16 +113,6 @@ extension Interpreter {
             }
         }
         guard let method else { return nil }
-        let stack = task.vm
-        // With defaults the arguments are not in the places of the parameters yet: they are checked as
-        // they are placed.
-        if case .asWritten = method.arguments {
-            let code = method.code
-            for index in 0..<code.parameterCount
-            where !code.parameterKinds[index].accepts(at: stack.base + arguments + index) {
-                return nil
-            }
-        }
         let maxCallDepth = task.run.maxCallDepth
         guard task.callDepth < maxCallDepth else {
             throw RuntimeError("maximum call depth (\(maxCallDepth)) exceeded")

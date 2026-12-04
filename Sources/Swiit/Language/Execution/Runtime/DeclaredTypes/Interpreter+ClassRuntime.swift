@@ -105,18 +105,10 @@ extension Interpreter {
     /// What a stored property starts as: its default, or nil if an optional `var`.
     func initialValue(of property: PropertyDecl) throws -> Value? {
         if property.isLazy { return nil }
-        // A literal of the kind the property says it is: what evaluating and conforming it gives.
-        if case .literal(let value)? = property.defaultValue, !property.isWeak,
-            property.type.map({ ParameterKind($0).accepts(value) }) ?? true
-        {
-            return value
-        }
+        // The checker proved the default is of the property's type.
+        if case .literal(let value)? = property.defaultValue, !property.isWeak { return value }
         if let defaultValue = property.defaultValue {
-            let value = try evaluate(defaultValue, expecting: property.type)
-            if let expected = property.type, let conforming = conform(value, to: expected) {
-                return wrapped(conforming, property)
-            }
-            return wrapped(value, property)
+            return wrapped(try evaluate(defaultValue, expecting: property.type), property)
         }
         if property.mutable, property.type?.optionalWrapped != nil { return .nothing }
         return nil
@@ -229,12 +221,15 @@ extension Interpreter {
         of instance: ClassInstance,
         in type: ClassType,
         _ arguments: [Argument],
+        overload: Int?,
         isSuper: Bool
     ) throws {
         let values = try arguments.map {
             Argument(label: $0.label, value: .literal(try evaluate($0.value)))
         }
-        let candidates = initializers(of: type)
+        // Numbered as the checker numbers them, as `construct` has them.
+        let candidates =
+            initializers(of: type) + (typeExtensions[type.name]?.initializers?.candidates ?? [])
         guard !candidates.isEmpty else {
             guard values.isEmpty else {
                 throw RuntimeError("\(type.name) has no initializer that takes arguments")
@@ -242,11 +237,11 @@ extension Interpreter {
             if isSuper { task.calledSuperInit = true }
             return
         }
-        let (initializer, bindings) = try resolve(
-            OverloadSet(name: "\(type.name).init", candidates: candidates)
-        ) {
-            try self.bind(values, to: $0)
-        }
+        let (initializer, bindings) = try choose(
+            candidates,
+            overload,
+            name: "\(type.name).init"
+        ) { try self.bind(values, to: $0) }
         if isSuper { task.calledSuperInit = true }
         try initialize(instance, with: initializer) { receiver in
             _ = try self.invoke(initializer, with: bindings, receiver: receiver)
@@ -385,7 +380,13 @@ extension Interpreter {
             throw RuntimeError("'super' is only in a method")
         }
         if name == "init" {
-            try delegateInitializer(of: instance, in: parent, arguments, isSuper: true)
+            try delegateInitializer(
+                of: instance,
+                in: parent,
+                arguments,
+                overload: overload,
+                isSuper: true
+            )
             return .nothing
         }
         let methods = parent.allMethods(name)
@@ -441,7 +442,7 @@ extension Interpreter {
             let parameter = setter.parameters[0]
             _ = try invoke(
                 setter,
-                with: [parameter.name: try checked(newValue, for: parameter, of: name)],
+                with: [parameter.name: newValue],
                 receiver: Receiver(.object(instance), mutable: true)
             )
             return
@@ -462,15 +463,7 @@ extension Interpreter {
             rest.isEmpty
             ? try change(current, property.type)
             : try updated(current, rest, type: property.type, change)
-        var stored = value
-        if let expected = property.type {
-            guard let conforming = conform(value, to: expected) else {
-                throw RuntimeError(
-                    "\(instance.type.name).\(name) must be \(expected), not \(value.typeName)"
-                )
-            }
-            stored = conforming
-        }
+        let stored = value
         if let observers = instance.type.observer(name), !initializing {
             let receiver = Receiver(.object(instance), mutable: true)
             if let willSet = observers.willSet {

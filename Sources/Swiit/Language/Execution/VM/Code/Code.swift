@@ -4,11 +4,9 @@ import SwiftSyntax
 /// What the loop reads of a function's code as it calls it or returns from it, as plain values: taken
 /// from the code in one step, so that Swift does not count the code to read each of them.
 struct CodeFacts {
-    let kinds: UnsafeMutablePointer<ParameterKind>
     let parameterCount: Int
     let frameSize: Int
     let program: UnsafeMutablePointer<Instruction>
-    let returnKind: ParameterKind
     /// The method sites of the code, by index.
     let methods: UnsafeMutablePointer<Unmanaged<MethodSite>>
     /// How many scopes its function captured.
@@ -59,18 +57,13 @@ final class Code {
             from: callSites.map(Unmanaged.passUnretained),
             count: callSites.count
         )
-        kindTable.deallocate()
-        kindTable = .allocate(capacity: max(1, parameterKinds.count))
-        kindTable.initialize(from: parameterKinds, count: parameterKinds.count)
         methodTable.deallocate()
         methodTable = .allocate(capacity: max(1, methods.count))
         methodTable.initialize(from: methods.map(Unmanaged.passUnretained), count: methods.count)
         facts = CodeFacts(
-            kinds: kindTable,
             parameterCount: parameterCount,
             frameSize: frameSize,
             program: program,
-            returnKind: returnKind,
             methods: methodTable,
             capturedCount: capturedCount,
             selfRegister: selfRegister.map(Int.init) ?? -1,
@@ -83,7 +76,6 @@ final class Code {
     deinit {
         program.deallocate()
         callSiteTable.deallocate()
-        kindTable.deallocate()
         methodTable.deallocate()
     }
     @exclusivity(unchecked) var constants: [Value] = []
@@ -109,9 +101,6 @@ final class Code {
     /// `callSites`, read without counting a reference: the sites are kept alive by `callSites`.
     @exclusivity(unchecked) private(set) var callSiteTable =
         UnsafeMutablePointer<Unmanaged<CallSite>>.allocate(capacity: 1)
-    /// `parameterKinds`, in memory the loop reads without counting a reference: made by `seal`.
-    @exclusivity(unchecked) private(set) var kindTable =
-        UnsafeMutablePointer<ParameterKind>.allocate(capacity: 1)
     @exclusivity(unchecked) var patterns: [PatternSite] = []
     @exclusivity(unchecked) var destructures: [DestructureSite] = []
     @exclusivity(unchecked) var closures: [ClosureSite] = []
@@ -147,11 +136,9 @@ final class Code {
 
     init() {
         facts = CodeFacts(
-            kinds: kindTable,
             parameterCount: 0,
             frameSize: 0,
             program: program,
-            returnKind: .any,
             methods: methodTable,
             capturedCount: 0,
             selfRegister: -1,
@@ -159,10 +146,6 @@ final class Code {
         )
     }
     @exclusivity(unchecked) var parameterCount = 0
-    /// What each parameter asks of an argument, for the common types a call can check at a glance.
-    @exclusivity(unchecked) var parameterKinds: [ParameterKind] = []
-    /// What the function says it gives back, when a result of that kind needs no `conform`.
-    @exclusivity(unchecked) var returnKind = ParameterKind.any
     /// The body is one expression that is the result (a closure's, or a short function's), which the
     /// tree evaluator runs without counting a statement: so does the VM.
     @exclusivity(unchecked) var isImplicitReturn = false

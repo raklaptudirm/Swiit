@@ -33,14 +33,13 @@ extension Interpreter {
             return stack.base[keys + next]
         }
         guard let place = found else { return false }
-        var stored = stack.base[value]
-        if site.op == nil, let validate = place.validate { stored = try validate(stored) }
+        let stored = stack.base[value]
         // Moved out of its register while it changes; the stack may move meanwhile, so it is put
         // back by index.
         var held = stack.base[local]
         stack.base[local] = .nothing
         defer { stack.base[local] = held }
-        try descend(&held, place.steps[...], store(stored, at: place, op: site.op))
+        try descend(&held, place.steps[...], store(stored, op: site.op))
         return true
     }
 

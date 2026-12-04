@@ -242,9 +242,7 @@ final class InstancePlan {
         self.hasDeinit = hasDeinit
         starts = properties.map { property in
             if property.isLazy { return .absent }
-            if case .literal(let value)? = property.defaultValue, !property.isWeak,
-                property.type.map({ ParameterKind($0).accepts(value) }) ?? true
-            {
+            if case .literal(let value)? = property.defaultValue, !property.isWeak {
                 return .value(value)
             }
             if property.defaultValue != nil { return .evaluated }

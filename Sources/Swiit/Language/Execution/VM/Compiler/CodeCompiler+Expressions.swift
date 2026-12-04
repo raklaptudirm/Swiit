@@ -47,14 +47,9 @@ extension CodeCompiler {
         case .unary(let op, let operand):
             let source = try self.operand(operand)
             emit(.unary(op: op, dst: destination, src: source))
-        case .annotated(let inner, let type):
+        case .annotated(let inner, _):
+            // The checker proved the value is of the type.
             try self.expression(inner, into: destination)
-            code.types.append(type)
-            emit(
-                .conversions(
-                    .conform(dst: destination, src: destination, type: UInt32(code.types.count - 1))
-                )
-            )
         case .member(let base, _) where isConstant(base):
             code.expressions.append(expression)
             emit(

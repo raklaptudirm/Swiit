@@ -155,8 +155,6 @@ struct CodeCompiler {
         code.hasOwner = function.owner != nil
         code.capturedCount = function.captured.count
         code.parameterCount = function.parameters.count
-        code.parameterKinds = function.parameters.map { ParameterKind($0.type) }
-        code.returnKind = function.returnType.map(ParameterKind.init) ?? .any
         capturedSlots = body.capturedSlots
         localCount = frameSize
         var parameters = Scope()

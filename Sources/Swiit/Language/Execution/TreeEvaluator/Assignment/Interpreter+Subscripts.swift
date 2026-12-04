@@ -4,15 +4,21 @@ import Foundation
 
 extension Interpreter {
     /// `grid[1, 2]`: a struct's subscript read, with `self` the value.
-    func readSubscript(_ instance: ClassInstance, _ arguments: [Argument]) throws -> Value {
+    func readSubscript(
+        _ instance: ClassInstance,
+        _ arguments: [Argument],
+        overload: Int? = nil
+    ) throws -> Value {
         guard let owner = instance.type.subscriptOwner else {
             throw RuntimeError("\(instance.type.name) has no subscript")
         }
         let values = try arguments.map {
             Argument(label: $0.label, value: .literal(try evaluate($0.value)))
         }
-        let (getter, bindings) = try resolve(
-            OverloadSet(name: "subscript", candidates: owner.members.subscriptGetters)
+        let (getter, bindings) = try choose(
+            owner.members.subscriptGetters,
+            overload,
+            name: "subscript"
         ) {
             try self.bind(values, to: $0)
         }
@@ -26,6 +32,7 @@ extension Interpreter {
     func writeSubscript(
         _ instance: ClassInstance,
         _ arguments: [Argument],
+        overload: Int?,
         _ rest: ArraySlice<Assignment.Step>,
         _ change: (Value, TypeExpression?) throws -> Value
     ) throws -> Value {
@@ -35,8 +42,10 @@ extension Interpreter {
         let values = try arguments.map {
             Argument(label: $0.label, value: .literal(try evaluate($0.value)))
         }
-        let (getter, bindings) = try resolve(
-            OverloadSet(name: "subscript", candidates: owner.members.subscriptGetters)
+        let (getter, bindings) = try choose(
+            owner.members.subscriptGetters,
+            overload,
+            name: "subscript"
         ) {
             try self.bind(values, to: $0)
         }
@@ -62,13 +71,16 @@ extension Interpreter {
     func readSubscript(
         _ record: Value.Record,
         _ type: StructType,
-        _ arguments: [Argument]
+        _ arguments: [Argument],
+        overload: Int? = nil
     ) throws -> Value {
         let values = try arguments.map {
             Argument(label: $0.label, value: .literal(try evaluate($0.value)))
         }
-        let (getter, bindings) = try resolve(
-            OverloadSet(name: "subscript", candidates: type.members.subscriptGetters)
+        let (getter, bindings) = try choose(
+            type.members.subscriptGetters,
+            overload,
+            name: "subscript"
         ) {
             try self.bind(values, to: $0)
         }
@@ -80,19 +92,24 @@ extension Interpreter {
     }
 
     /// `grid[1, 2] = v` (or with `rest`, a change deeper inside it): the value through the
-    /// subscript's setter.
+    /// subscript's setter, of a struct's value.
     func writeSubscript(
         _ record: Value.Record,
-        _ type: StructType,
         _ arguments: [Argument],
+        overload: Int?,
         _ rest: ArraySlice<Assignment.Step>,
         _ change: (Value, TypeExpression?) throws -> Value
     ) throws -> Value {
+        guard let type = structType(of: record) else {
+            throw RuntimeError("this value has no subscript")
+        }
         let values = try arguments.map {
             Argument(label: $0.label, value: .literal(try evaluate($0.value)))
         }
-        let (getter, bindings) = try resolve(
-            OverloadSet(name: "subscript", candidates: type.members.subscriptGetters)
+        let (getter, bindings) = try choose(
+            type.members.subscriptGetters,
+            overload,
+            name: "subscript"
         ) {
             try self.bind(values, to: $0)
         }
@@ -121,14 +138,18 @@ extension Interpreter {
 extension Interpreter {
     /// `value[label: 1]` where an extension adds the subscript to a type that is not a struct or
     /// a class: the extension's getter, with `value` as `self`; nil if there is none.
-    func extensionSubscript(on target: Value, _ arguments: [Argument]) throws -> Value? {
+    func extensionSubscript(
+        on target: Value,
+        _ arguments: [Argument],
+        overload: Int? = nil
+    ) throws -> Value? {
         guard target.record == nil, let key = typeKey(of: target),
             let getters = typeExtensions[key]?.subscriptGetters, !getters.isEmpty
         else { return nil }
         let values = try arguments.map {
             Argument(label: $0.label, value: .literal(try evaluate($0.value)))
         }
-        let (getter, bindings) = try resolve(OverloadSet(name: "subscript", candidates: getters)) {
+        let (getter, bindings) = try choose(getters, overload, name: "subscript") {
             try self.bind(values, to: $0)
         }
         return try invoke(getter, with: bindings, receiver: Receiver(target, mutable: false))

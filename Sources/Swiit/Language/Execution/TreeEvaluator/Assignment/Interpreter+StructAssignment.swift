@@ -59,11 +59,8 @@ extension Interpreter {
         // Where it can be, the change is made where the value is, not on a copy of it (see
         // Interpreter+InPlace.swift).
         if let place = try plainPlace(assignment.root, assignment.path, op: assignment.op) {
-            var value = try evaluate(assignment.value, expecting: place.type)
-            // A property's type is checked for what is put in it; a collection changed in it keeps
-            // its type, and isn't walked again.
-            if assignment.op == nil, let validate = place.validate { value = try validate(value) }
-            try withPlace(assignment.root, place, store(value, at: place, op: assignment.op))
+            let value = try evaluate(assignment.value, expecting: place.type)
+            try withPlace(assignment.root, place, store(value, op: assignment.op))
             return
         }
         task.assigningPlainly = assignment.op == nil
@@ -183,7 +180,7 @@ extension Interpreter {
                 return try updatedField(name, of: base, rest, initializing: initializing, change)
             }
             return try updatedMember(name, of: base, rest, initializing: initializing, change)
-        case .index, .indexDefault, .subscripted:
+        case .index, .indexDefault, .subscripted, .chosen:
             return try updatedElement(base, path, type: type, initializing: initializing, change)
         }
     }
@@ -217,7 +214,7 @@ extension Interpreter {
                 let parameter = setter.parameters[0]
                 _ = try invoke(
                     setter,
-                    with: [parameter.name: try checked(newValue, for: parameter, of: name)],
+                    with: [parameter.name: newValue],
                     receiver: receiver
                 )
                 return receiver.value
@@ -235,7 +232,7 @@ extension Interpreter {
                 )
             }
             let value = try updated(record[name] ?? .nothing, rest, type: property.type, change)
-            let stored = try checked(value, as: property, of: structType)
+            let stored = value
             // `willSet` and `didSet` run for a change from outside, not while the value is made.
             if let observers = structType.observers[name], !initializing {
                 return try observed(record, name, stored, observers)
@@ -330,15 +327,12 @@ extension Interpreter {
             guard slot.mutable else {
                 throw RuntimeError("cannot assign to '\(type.name).\(name)': it's a 'let' constant")
             }
-            let value = try updated(slot.value, rest, type: type.staticProperty(name)?.type, change)
-            if let expected = type.staticProperty(name)?.type, rest.isEmpty,
-                conform(value, to: expected) == nil
-            {
-                throw RuntimeError(
-                    "\(type.name).\(name) must be \(expected), not \(value.typeName)"
-                )
-            }
-            slot.value = value
+            slot.value = try updated(
+                slot.value,
+                rest,
+                type: type.staticProperty(name)?.type,
+                change
+            )
             return base
         case .object(let box as SwiftValue):
             // A Swift property with a setter: get it, change it, set it on a copy.
@@ -382,7 +376,10 @@ extension Interpreter {
         initializing: Bool,
         _ change: (Value, TypeExpression?) throws -> Value
     ) throws -> Value {
-        let (step, rest) = (path.first!, path.dropFirst())
+        var (step, rest) = (path.first!, path.dropFirst())
+        // The subscript the checker chose, where the type has several.
+        var overload: Int?
+        if case .chosen(let inner, let chosen) = step { (step, overload) = (inner, chosen) }
         switch (step, base.storage) {
         case (.index(let indexExpr), .list(var items)):
             let index = try evaluate(indexExpr)
@@ -406,19 +403,31 @@ extension Interpreter {
             let record = base.record!
             return try writeSubscript(
                 record,
-                structType(of: record)!,
                 [Argument(value: indexExpr)],
+                overload: overload,
                 rest,
                 change
             )
         case (.subscripted(let arguments), _)
         where base.record.flatMap(structType(of:))?.members.subscriptGetters.isEmpty == false:
             let record = base.record!
-            return try writeSubscript(record, structType(of: record)!, arguments, rest, change)
+            return try writeSubscript(
+                record,
+                arguments,
+                overload: overload,
+                rest,
+                change
+            )
         case (.index(let indexExpr), .object(let instance as ClassInstance)):
-            return try writeSubscript(instance, [Argument(value: indexExpr)], rest, change)
+            return try writeSubscript(
+                instance,
+                [Argument(value: indexExpr)],
+                overload: overload,
+                rest,
+                change
+            )
         case (.subscripted(let arguments), .object(let instance as ClassInstance)):
-            return try writeSubscript(instance, arguments, rest, change)
+            return try writeSubscript(instance, arguments, overload: overload, rest, change)
         case (.indexDefault(let keyExpr, let fallback), .dictionary(var dictionary)):
             let key = try evaluate(keyExpr)
             let current = try dictionary[key] ?? evaluate(fallback)

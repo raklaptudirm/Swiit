@@ -29,28 +29,17 @@ struct ConstructorFrame {
     let completion: MethodExit.Completion
 }
 
-/// What a struct's memberwise initializer does with each argument: which stored property takes it, and
-/// how it is checked.
+/// What a struct's memberwise initializer does with each argument: which stored property takes it.
 final class MemberwisePlan {
     /// The labels of the parameters, in the order a call gives its arguments.
     let labels: [String?]
     /// For each stored property, in declaration order, the argument it takes.
     let slots: [Int]
-    let kinds: [ParameterKind]
-    let types: [TypeExpression]
     let keys: [String]
 
-    init(
-        labels: [String?],
-        slots: [Int],
-        kinds: [ParameterKind],
-        types: [TypeExpression],
-        keys: [String]
-    ) {
+    init(labels: [String?], slots: [Int], keys: [String]) {
         self.labels = labels
         self.slots = slots
-        self.kinds = kinds
-        self.types = types
         self.keys = keys
     }
 }
@@ -68,14 +57,7 @@ extension Interpreter {
     ) throws -> Construction {
         switch made.making {
         case .memberwise(let plan):
-            if let value = constructMemberwise(made.type, plan, call.argumentBase) {
-                return .made(value)
-            }
-            guard typeExtensions[made.type.name]?.initializers == nil,
-                let value = constructMemberwise(made.type, checking: plan, call.argumentBase)
-            else { return .none }
-            clearArguments(call)
-            return .made(value)
+            return .made(constructMemberwise(made.type, plan, call.argumentBase))
         case .initializer(let initializer, let code, let sharesScopes):
             guard typeExtensions[made.type.name]?.initializers == nil else { return .none }
             return try constructWithInitializer(
@@ -154,49 +136,21 @@ extension Interpreter {
         for index in 0..<call.site.labels.count { stack.base[call.argumentBase + index] = .nothing }
     }
 
-    /// The memberwise initializer, when the call gives every field, each as its type has it.
-    /// The value of a memberwise initializer whose arguments are all of the kinds the fields hold: the
-    /// arguments, which are left holding nothing, are the fields. Nil, with nothing changed, where one
-    /// is not.
+    /// The value of a memberwise initializer: the arguments, which are left holding nothing, are the
+    /// fields.
     private func constructMemberwise(
         _ type: StructType,
         _ plan: MemberwisePlan,
         _ arguments: Int
-    ) -> Value? {
-        let registers = task.vm.base + arguments
-        for index in plan.keys.indices
-        where !plan.kinds[index].accepts(at: registers + plan.slots[index]) {
-            return nil
-        }
-        return Value(
+    ) -> Value {
+        Value(
             record: Value.Record(
                 typeRef: type.typeRef,
                 keys: plan.keys,
-                taking: registers,
+                taking: task.vm.base + arguments,
                 at: plan.slots
             )
         )
-    }
-
-    /// The same, converting an argument a field's type takes that is not of its kind; nil where one
-    /// cannot be.
-    private func constructMemberwise(
-        _ type: StructType,
-        checking plan: MemberwisePlan,
-        _ arguments: Int
-    ) -> Value? {
-        let stack = task.vm
-        var record = Value.Record(typeRef: type.typeRef, capacity: plan.keys.count)
-        for index in plan.keys.indices {
-            let value = stack.base[arguments + plan.slots[index]]
-            guard
-                let stored = plan.kinds[index].accepts(value)
-                    ? value : conform(value, to: plan.types[index])
-            else { return nil }
-            record.appendDistinct(plan.keys[index], stored)
-        }
-        // In the order the type declares them.
-        return Value(record: record)
     }
 
     /// The plan of the memberwise initializer of `type`, or nil when it is not one that takes each
@@ -217,8 +171,6 @@ extension Interpreter {
         type.memberwisePlan = MemberwisePlan(
             labels: parameters.map(\.label),
             slots: slots,
-            kinds: slots.map { ParameterKind(parameters[$0].type) },
-            types: slots.map { parameters[$0].type },
             keys: type.stored.map(\.name)
         )
         return type.memberwisePlan
@@ -231,9 +183,7 @@ extension Interpreter {
             type.hasStartingFields = true
             let literals = type.stored.allSatisfy { property in
                 guard let defaultValue = property.defaultValue else { return true }
-                if case .literal(let literal) = defaultValue {
-                    return property.type.map({ ParameterKind($0).accepts(literal) }) ?? true
-                }
+                if case .literal = defaultValue { return true }
                 return false
             }
             if literals {
@@ -267,10 +217,6 @@ extension Interpreter {
         _ stack: VMStack
     ) throws -> Construction {
         let (initializer, code) = (start.initializer, start.code)
-        for index in 0..<code.parameterCount
-        where !code.parameterKinds[index].accepts(at: stack.base + call.argumentBase + index) {
-            return .none
-        }
         let maxCallDepth = task.run.maxCallDepth
         guard task.callDepth < maxCallDepth else {
             throw RuntimeError("maximum call depth (\(maxCallDepth)) exceeded")
@@ -305,12 +251,6 @@ extension Interpreter {
         _ stack: VMStack
     ) throws -> Construction {
         let type = made.type
-        if case .one(_, let code, _) = made.initializer {
-            for index in 0..<code.parameterCount
-            where !code.parameterKinds[index].accepts(at: stack.base + call.argumentBase + index) {
-                return .none
-            }
-        }
         let maxCallDepth = task.run.maxCallDepth
         guard task.callDepth < maxCallDepth else {
             throw RuntimeError("maximum call depth (\(maxCallDepth)) exceeded")

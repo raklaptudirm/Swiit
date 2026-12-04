@@ -95,9 +95,9 @@ extension Interpreter {
 
 extension Interpreter {
     /// `self.name = value` in an initializer, of a struct or a class's instance: the field is set where
-    /// it is, made if it is not there yet, with the value conformed to the type it is declared with, as
-    /// the general assignment of an initializer does. A compound assignment is for a field that holds a
-    /// number of the kind already. False, with nothing changed, where the general one is needed.
+    /// it is, made if it is not there yet, as the general assignment of an initializer does. A
+    /// compound assignment is for a field that holds a number of the kind already. False, with
+    /// nothing changed, where the general one is needed.
     func setInitialMember(
         _ site: MemberSite,
         _ local: inout Value,
@@ -110,10 +110,10 @@ extension Interpreter {
             let field = field(of: site, receiver) {
                 let type = local.record.flatMap { structType(of: $0) }
                 guard let type, type.members.setters[site.name] == nil,
-                    let property = type.property(site.name),
+                    type.property(site.name) != nil,
                     extensionChain(of: local).allSatisfy({ $0.setters[site.name] == nil })
                 else { return .general }
-                return MemberSite.Field(declaring: property.type)
+                return .direct
             }
             guard let stored = initialValue(field, op, value) else { return false }
             return local.setStoredField(site.name, stored)
@@ -126,7 +126,7 @@ extension Interpreter {
                 guard type.setter(site.name) == nil, let property = type.property(site.name),
                     !property.isWeak, !property.isLazy
                 else { return .general }
-                return MemberSite.Field(declaring: property.type)
+                return .direct
             }
             guard let stored = initialValue(field, op, value) else { return false }
             if op != nil, instance.storage[site.name] == nil { return false }
@@ -137,8 +137,8 @@ extension Interpreter {
         }
     }
 
-    /// What a field an initializer sets holds after `op` and `value`, conformed to its declared type;
-    /// nil where the general assignment sets it.
+    /// What a field an initializer sets holds after `op` and `value`; nil where the general assignment
+    /// sets it.
     private func initialValue(
         _ field: MemberSite.Field,
         _ op: BinaryOperator?,
@@ -147,8 +147,6 @@ extension Interpreter {
         guard op == nil else { return nil }
         switch field {
         case .direct: return value
-        case .declared(let declared):
-            return declared.kind.accepts(value) ? value : conform(value, to: declared.type)
         case .general: return nil
         }
     }
@@ -235,12 +233,5 @@ extension Value {
         case (.int, .int), (.double, .double), (.bool, .bool), (.string, .string): true
         default: false
         }
-    }
-}
-
-extension MemberSite.Field {
-    /// A field an initializer sets where it is: conformed to the type it is declared with, if any.
-    init(declaring type: TypeExpression?) {
-        self = type.map { .declared(MemberSite.Declared($0)) } ?? .direct
     }
 }

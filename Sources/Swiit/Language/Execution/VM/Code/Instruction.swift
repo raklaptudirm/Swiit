@@ -289,8 +289,8 @@ extension Instruction {
         case makeTuple(dst: Register, site: UInt32, first: Register)
     }
 
-    /// A value made a value of another kind or type: interpolated into text, unwrapped, described,
-    /// cast or conformed.
+    /// A value made a value of another kind or type: interpolated into text, unwrapped, described or
+    /// cast.
     enum Conversions {
         /// A string with values interpolated: the text of the pieces, and what each value made of the
         /// registers from `first` on shows as.
@@ -304,9 +304,6 @@ extension Instruction {
 
         /// `x as? T`, `x as! T`, `x is T` and `x as T`, with `Code.types[type]`.
         case cast(dst: Register, src: Register, type: UInt32, kind: CastKind)
-
-        /// `dst` is `src` as the type says, or an error (`let x: Double = 1`).
-        case conform(dst: Register, src: Register, type: UInt32)
     }
 
     /// Matching a value to a pattern, and the `where` and the `default` of a `switch`.

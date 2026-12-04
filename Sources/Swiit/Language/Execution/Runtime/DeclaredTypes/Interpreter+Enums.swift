@@ -214,13 +214,7 @@ extension Interpreter {
                 throw RuntimeError("\(written): value #\(index + 1) needs \(expected)")
             }
             let type = index < types.count ? types[index] : .any
-            let value = try evaluate(argument.value, expecting: type)
-            guard let conforming = conform(value, to: type) else {
-                throw RuntimeError(
-                    "\(written): value #\(index + 1) must be \(type), not \(value.typeName)"
-                )
-            }
-            values.append(conforming)
+            values.append(try evaluate(argument.value, expecting: type))
         }
         return .enumValue(Value.EnumCase(type: type, name: name, values: values))
     }
