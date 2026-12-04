@@ -57,7 +57,7 @@ extension Lowering {
             } else if let variable = member.decl.as(VariableDeclSyntax.self) {
                 for binding in variable.bindings {
                     guard let identifier = binding.pattern.as(IdentifierPatternSyntax.self),
-                        let annotation = binding.typeAnnotation
+                        let annotation = binding.sharedTypeAnnotation
                     else {
                         throw unsupported("this requirement", binding)
                     }

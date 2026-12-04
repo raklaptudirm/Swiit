@@ -44,13 +44,13 @@ extension Lowering {
             }
             if binding.accessorBlock != nil {
                 guard !isAsync, !isWeak, name != "_",
-                    binding.typeAnnotation != nil || binding.initializer != nil
+                    binding.sharedTypeAnnotation != nil || binding.initializer != nil
                 else {
                     throw unsupported("this variable", binding)
                 }
                 statements += try computedVariable(
                     name,
-                    type: try binding.typeAnnotation.map { try type($0.type) } ?? .any,
+                    type: try binding.sharedTypeAnnotation.map { try type($0.type) } ?? .any,
                     binding
                 )
                 continue
@@ -64,7 +64,7 @@ extension Lowering {
             if isAsync {
                 let operation = ClosureLiteral(
                     parameters: [],
-                    returnType: try binding.typeAnnotation.map { try type($0.type) },
+                    returnType: try binding.sharedTypeAnnotation.map { try type($0.type) },
                     body: Program(
                         statements: [.expression(value)],
                         lines: [line(of: initializer.value)]
@@ -72,7 +72,7 @@ extension Lowering {
                     names: NamesUsed(names: names(in: initializer.value))
                 )
                 value = .childTask(operation)
-            } else if let annotation = binding.typeAnnotation {
+            } else if let annotation = binding.sharedTypeAnnotation {
                 value = .annotated(value, try type(annotation.type))
             }
             if isWeak { value = .call(.variable(InternalName.weak), [Argument(value: value)]) }
@@ -105,7 +105,7 @@ extension Lowering {
             throw unsupported("this variable", binding)
         }
         var value = try expression(initializer.value)
-        if let annotation = binding.typeAnnotation {
+        if let annotation = binding.sharedTypeAnnotation {
             value = .annotated(value, try type(annotation.type))
         }
         let pattern = try self.pattern(PatternSyntax(tuple), mutable: mutable)
@@ -124,7 +124,7 @@ extension Lowering {
     ) throws -> [Statement] {
         let (isAsync, isWeak) = (how.isAsync, how.isWeak)
         var statements: [Statement] = []
-        guard let annotation = binding.typeAnnotation, !isAsync else {
+        guard let annotation = binding.sharedTypeAnnotation, !isAsync else {
             throw unsupported("a variable without a value", binding)
         }
         let written = try type(annotation.type)
@@ -168,7 +168,7 @@ extension Lowering {
                 .declare(
                     name: name,
                     mutable: true,
-                    value: .call(.variable(InternalName.uninitialized), [])
+                    value: .annotated(.call(.variable(InternalName.uninitialized), []), written)
                 )
             )
         }
@@ -353,5 +353,21 @@ extension Lowering {
             patterns.enumerated().flatMap { destructure($1, of: .member(value, "\($0)")) }
         default: []
         }
+    }
+}
+
+extension PatternBindingSyntax {
+    /// The type written for the binding: its own, or, for one with neither a type nor a value,
+    /// the next one's in its list that has a type, as in Swift (`a` is an Int in `var a, b: Int`).
+    var sharedTypeAnnotation: TypeAnnotationSyntax? {
+        if let typeAnnotation { return typeAnnotation }
+        guard initializer == nil, accessorBlock == nil,
+            let list = parent?.as(PatternBindingListSyntax.self)
+        else { return nil }
+        for binding in list[list.index(after: list.index(of: self)!)...] {
+            if let typeAnnotation = binding.typeAnnotation { return typeAnnotation }
+            if binding.initializer != nil || binding.accessorBlock != nil { return nil }
+        }
+        return nil
     }
 }

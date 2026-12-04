@@ -159,12 +159,13 @@ extension Interpreter {
                 Function(
                     name: InternalName.uninitialized,
                     parameters: [],
-                    returnType: nil,
+                    returnType: .parameter("T"),
                     body: .native { _, _, _ in .nothing },
                     documentation: Documentation(
                         summary: "A variable declared without a value.",
                         parameters: [:]
-                    )
+                    ),
+                    generics: [Symbol.GenericParameter(name: "T")]
                 ),
                 named: InternalName.uninitialized
             )

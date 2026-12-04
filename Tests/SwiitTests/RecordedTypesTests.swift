@@ -149,3 +149,12 @@ private func recordedType(of name: String, in source: String) throws -> [TypeExp
         #expect(try checker.typeOf(&call, expecting: expected) == expected, "\(source)")
     }
 }
+
+@Test func namesWrittenBeforeATypeHaveIt() throws {
+    // `var a, b: Int`: each name with neither a type nor a value has the next type written.
+    #expect(try recordedType(of: "a", in: "func f() { var a, b: Int; a = 1; b = 2 }") == [.int])
+    #expect(
+        try recordedType(of: "e", in: "struct S { var d, e: Int }; let e = S(d: 1, e: 2).d")
+            == [.int]
+    )
+}

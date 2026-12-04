@@ -215,7 +215,7 @@ extension Lowering {
             guard let identifier = binding.pattern.as(IdentifierPatternSyntax.self) else {
                 throw unsupported("this property", binding)
             }
-            let type = try binding.typeAnnotation.map { try self.type($0.type) }
+            let type = try binding.sharedTypeAnnotation.map { try self.type($0.type) }
             if let accessors = binding.accessorBlock {
                 var property = PropertyDecl(
                     name: identifier.identifier.plainName,
