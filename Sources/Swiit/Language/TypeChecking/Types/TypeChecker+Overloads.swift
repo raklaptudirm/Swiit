@@ -32,7 +32,8 @@ extension TypeChecker {
         _ candidates: [Signature],
         _ arguments: inout [Argument],
         name: String,
-        bindings: [String: TypeExpression] = [:]
+        bindings: [String: TypeExpression] = [:],
+        expected: TypeExpression? = nil
     ) throws -> Signature? {
         var fitting: [FittingOverload] = []
         var firstError: TypeError?
@@ -44,7 +45,12 @@ extension TypeChecker {
             var attempt = arguments
             throwingSites = sitesBefore
             do {
-                let matched = try match(&attempt, to: candidate, bindings: bindings)
+                let matched = try match(
+                    &attempt,
+                    to: candidate,
+                    bindings: bindings,
+                    expected: expected
+                )
                 var resolved = candidate
                 resolved.solved = matched.solved
                 resolved.returns = matched.returns
@@ -200,11 +206,14 @@ extension TypeChecker {
     /// Matches `arguments` to `signature`'s parameters by Swift's rules for
     /// labels, defaults, variadics and trailing closures. The cost counts
     /// conversions (a literal Int as a Double, a value made optional, an
-    /// Output as its text) and untyped parameters, which match anything.
+    /// Output as its text) and untyped parameters, which match anything. A type parameter the
+    /// arguments leave open is what `expected`, what the call is used as, makes it
+    /// (`let s: Stack<Int> = Stack()`).
     func match(
         _ arguments: inout [Argument],
         to signature: Signature,
-        bindings initial: [String: TypeExpression]
+        bindings initial: [String: TypeExpression],
+        expected: TypeExpression? = nil
     ) throws -> OverloadMatch {
         let name = signature.name
         var cost = 0
@@ -293,6 +302,11 @@ extension TypeChecker {
             var error = TypeError("\(name): unexpected argument \(extra)")
             error.isArity = true
             throw error
+        }
+        if let expected, !expected.mentionsUnknown {
+            var used = bindings
+            unify(signature.returns, expected, &used)
+            for (name, type) in used where bindings[name] == nil { bindings[name] = type }
         }
         try checkConstraints(of: signature, bindings: bindings)
         let throwing = signature.isThrowing || signature.isRethrowing && argumentsThrow

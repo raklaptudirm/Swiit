@@ -137,7 +137,12 @@ extension TypeChecker {
         case .structType:
             // What an extension adds goes after the type's own.
             guard let description = describe(named: name) else { return nil }
-            let chosen = try resolve(description.initializers, &arguments, name: name)
+            let chosen = try resolve(
+                description.initializers,
+                &arguments,
+                name: name,
+                expected: expected
+            )
             if let chosen, description.namesItsInitializers {
                 callee = .chosen(callee, overload: chosen.index)
             }
@@ -150,7 +155,8 @@ extension TypeChecker {
             return try typeOfEnumConstruction(
                 describe(named: name) ?? info,
                 &callee,
-                &arguments
+                &arguments,
+                expected: expected
             )
 
         case .functions(let overloads):
@@ -165,7 +171,8 @@ extension TypeChecker {
                 receiver: nil,
                 bindings: [:],
                 name: "init",
-                &arguments
+                &arguments,
+                expected: expected
             )
             callee = bridgedExpr
             return type
@@ -179,7 +186,8 @@ extension TypeChecker {
     private func typeOfEnumConstruction(
         _ info: TypeProfile,
         _ callee: inout Expr,
-        _ arguments: inout [Argument]
+        _ arguments: inout [Argument],
+        expected: TypeExpression?
     ) throws -> TypeExpression {
         let name = info.name
 
@@ -193,7 +201,7 @@ extension TypeChecker {
                     numbered.index = position
                     return numbered
                 }
-            let chosen = try resolve(initializers, &arguments, name: name)
+            let chosen = try resolve(initializers, &arguments, name: name, expected: expected)
             if let chosen, initializers.count > 1 {
                 callee = .chosen(callee, overload: chosen.index)
             }
@@ -264,21 +272,16 @@ extension TypeChecker {
         expected: TypeExpression? = nil
     ) throws -> TypeExpression {
         calledByName(name)
-        guard let chosen = try resolve(overloads, &arguments, name: name) else {
+        guard let chosen = try resolve(overloads, &arguments, name: name, expected: expected)
+        else {
             // Which one isn't known until it runs (an argument isn't typed yet).
             return commonReturn(overloads)
         }
         if overloads.count > 1 { callee = .chosen(callee, overload: chosen.index) }
-        // A body that names its type parameters is told what they are here.
-        // What the call is used as says the rest (`let a: A = make()`).
-        var solved = chosen.solved
-        var returns = chosen.returns
-        if let expected, let declared = overloads.first(where: { $0.index == chosen.index }),
-            chosen.typeParameters.contains(where: { solved[$0] == nil })
-        {
-            unify(declared.returns, expected, &solved)
-            returns = substitute(declared.returns, solved)
-        }
+        // A body that names its type parameters is told what they are here, what the call is used
+        // as included (`let a: A = make()`).
+        let solved = chosen.solved
+        let returns = chosen.returns
         let types = chosen.typeParameters.sorted()
             .compactMap { parameter in
                 solved[parameter]

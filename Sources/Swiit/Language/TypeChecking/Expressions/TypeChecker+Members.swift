@@ -132,7 +132,8 @@ extension TypeChecker {
         receiver: Expr?,
         bindings: [String: TypeExpression],
         name: String,
-        _ arguments: inout [Argument]
+        _ arguments: inout [Argument],
+        expected: TypeExpression? = nil
     ) throws -> (TypeExpression, Expr) {
         guard let bridgedType = interpreter.bridged[typeName] else {
             throw TypeError("no Swift type named \(typeName)")
@@ -165,7 +166,8 @@ extension TypeChecker {
             candidates,
             &arguments,
             name: candidates[0].name,
-            bindings: bindings
+            bindings: bindings,
+            expected: expected
         )
         if chosen == nil, candidates.count == 1 { chosen = candidates[0] }
         guard let chosen else {

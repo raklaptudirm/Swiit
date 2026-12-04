@@ -131,3 +131,21 @@ private func recordedType(of name: String, in source: String) throws -> [TypeExp
         #expect(try recordedType(of: name, in: source).map(\.description) == [type], "\(source)")
     }
 }
+
+@Test func aCallTakesWhatItLeavesOpenFromWhatItIsUsedAs() throws {
+    let swiit = Interpreter()
+    let checker = TypeChecker(interpreter: swiit)
+    _ = try checker.check(try swiit.parse("struct Stack<Element> { init() {} }").get())
+    let cases: [(String, TypeExpression)] = [
+        ("Stack()", .named("Stack", [.int])),
+        ("Array()", .list(.string)),
+        ("Set()", .named(.set, [.int])),
+    ]
+    for (source, expected) in cases {
+        guard case .expression(var call) = try swiit.parse(source).get().statements.first else {
+            Issue.record("\(source) isn't an expression")
+            continue
+        }
+        #expect(try checker.typeOf(&call, expecting: expected) == expected, "\(source)")
+    }
+}
