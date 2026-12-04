@@ -141,14 +141,14 @@ extension TypeChecker {
         )
         for property in type.stored {
             profile.declared.properties[property.name] = MemberProperty(
-                type: property.type ?? .unknown,
+                type: declaredType(property.type, of: property.name),
                 isSettable: property.mutable,
                 stored: property
             )
         }
         for (name, getter) in type.members.computed where profile.declared.properties[name] == nil {
             profile.declared.properties[name] = MemberProperty(
-                type: getter.returnType ?? .unknown,
+                type: declaredType(getter.returnType, of: name),
                 isSettable: type.members.setters[name] != nil,
                 stored: nil
             )
@@ -178,7 +178,7 @@ extension TypeChecker {
                 Signature(
                     name: "subscript",
                     parameters: getter.parameters,
-                    returns: getter.returnType ?? .unknown,
+                    returns: declaredType(getter.returnType, of: "subscript"),
                     index: index
                 )
             )
@@ -195,7 +195,7 @@ extension TypeChecker {
                 enumCase.name,
                 zip(
                     enumCase.labels,
-                    payloads[enumCase.name] ?? enumCase.labels.map { _ in .unknown }
+                    payloads[enumCase.name] ?? []
                 )
                 .map { AssociatedValue(label: $0, type: $1) }
             )
@@ -223,7 +223,7 @@ extension TypeChecker {
             }
             for (name, function) in members.computed {
                 profile.declared.properties[name] = MemberProperty(
-                    type: function.returnType ?? .unknown,
+                    type: declaredType(function.returnType, of: name),
                     isSettable: false,
                     stored: nil
                 )
@@ -251,5 +251,15 @@ extension TypeChecker {
         }
         profile.addSynthesizedEnumMembers()
         return profile
+    }
+
+    /// The type a declaration has by the time it is checked: a computed property's or a
+    /// subscript's is written, as Swift requires and the front end makes sure, and a stored
+    /// property's is written or was found from its value.
+    func declaredType(_ type: TypeExpression?, of name: String) -> TypeExpression {
+        guard let type else {
+            preconditionFailure("'\(name)' reached the checker without its type")
+        }
+        return type
     }
 }

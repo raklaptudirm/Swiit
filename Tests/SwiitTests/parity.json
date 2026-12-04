@@ -2476,5 +2476,11 @@
   "source": "func flatten<Seq: Sequence, Inner: Sequence, Element>(_ s: Seq) -> [Element]\nwhere Seq.Element == Inner, Inner.Element == Element {\n    var out: [Element] = []\n    for inner in s { for x in inner { out.append(x) } }\n    return out\n}\nclass Box {\n    var tags = Array(0..<3)\n    var names = [\"a\", \"b\"].map { $0.uppercased() }\n}\nstruct P { var name: String; var age: Int? }\nlet ps = [P(name: \"a\", age: 1), P(name: \"b\", age: nil)]\nvar total = 0\ntotal += [1, 2, 3, 4].compactMap { $0 % 2 == 0 ? $0 : nil }.count\ntotal += [1, 2, 3].compactMap { if $0 > 1 { $0 } else { nil } }.count\nlet pairs = Dictionary(uniqueKeysWithValues: [(\"x\", 1), (\"y\", 2)])\nprint(flatten([[1, 2], [3]]), Box().tags, Box().names, total, pairs.sorted { $0.key < $1.key })\nprint(ps.map(\\.name), ps.compactMap(\\.age))\n",
   "expected": "[1, 2, 3] [0, 1, 2] [\"A\", \"B\"] 4 [(key: \"x\", value: 1), (key: \"y\", value: 2)]\n[\"a\", \"b\"] [1]\n",
   "status": "ok"
+ },
+ {
+  "name": "properties without a written type: statics used before they are reached, lazy ones that use self",
+  "source": "enum E { case a\n static let n = 3\n func f() -> Int { E.n * 2 } }\nextension E { static let m = E.n + 1; func g() -> Int { E.m } }\nprint(E.a.f(), E.a.g(), S().f())\nstruct S { static let n = 3\n func f() -> Int { S.n * 2 } }\nclass Base {\n    var id: Int\n    lazy var heavy = id * 100\n    lazy var tag = \"t\\(id)\"\n    init(id: Int) { self.id = id }\n    func show() -> String { \"\\(heavy) \\(tag)\" }\n}\nprint(Base(id: 2).show(), Base(id: 3).heavy + 1)\n",
+  "expected": "6 4 6\n200 t2 301\n",
+  "status": "ok"
  }
 ]

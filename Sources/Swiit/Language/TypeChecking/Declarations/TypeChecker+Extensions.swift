@@ -93,7 +93,7 @@ extension TypeChecker {
             }
             for (name, function) in members.computed {
                 runtime.members.properties[name] = MemberProperty(
-                    type: function.returnType ?? .unknown,
+                    type: declaredType(function.returnType, of: name),
                     isSettable: members.setters[name] != nil,
                     stored: nil
                 )
@@ -119,7 +119,7 @@ extension TypeChecker {
                     Signature(
                         name: "subscript",
                         parameters: getter.parameters,
-                        returns: getter.returnType ?? .unknown,
+                        returns: declaredType(getter.returnType, of: "subscript"),
                         index: index
                     )
                 )
@@ -155,7 +155,7 @@ extension TypeChecker {
         }
         for property in members.properties where property.getter != nil {
             info.members.properties[property.name] = MemberProperty(
-                type: property.type ?? .unknown,
+                type: declaredType(property.type, of: property.name),
                 isSettable: property.setter != nil,
                 stored: nil
             )
@@ -233,6 +233,29 @@ extension TypeChecker {
         genericContexts.append(decl.generics)
         defer { genericContexts.removeLast() }
         var members = decl.members
+        for index in members.staticProperties.indices {
+            let property = members.staticProperties[index]
+            if let getter = property.getter {
+                var function = FunctionDecl(
+                    name: property.name,
+                    parameters: [],
+                    returnType: property.type,
+                    body: getter
+                )
+                try checkFunction(&function)
+                members.staticProperties[index].getter = function.body
+            } else if var value = property.defaultValue {
+                if let type = property.type {
+                    try expect(&value, type, "\(decl.typeName).\(property.name)'s value")
+                } else {
+                    // Its type is its value's, which the rest of the extension can now use.
+                    members.staticProperties[index].type = try typeOf(&value)
+                    localExtensions[decl.typeName]?.members.staticProperties[property.name] =
+                        MemberProperty(staticDeclaration: members.staticProperties[index])
+                }
+                members.staticProperties[index].defaultValue = value
+            }
+        }
         for index in members.properties.indices {
             let property = members.properties[index]
             guard let getter = property.getter else { continue }
@@ -250,7 +273,7 @@ extension TypeChecker {
                     parameters: [
                         Parameter(
                             name: property.setterName,
-                            type: property.type ?? .unknown
+                            type: declaredType(property.type, of: property.name)
                         )
                     ],
                     returnType: nil,
@@ -275,26 +298,6 @@ extension TypeChecker {
             )
             try checkFunction(&getter, self: selfType)
             members.subscripts[index].getter = getter.body
-        }
-        for index in members.staticProperties.indices {
-            let property = members.staticProperties[index]
-            if let getter = property.getter {
-                var function = FunctionDecl(
-                    name: property.name,
-                    parameters: [],
-                    returnType: property.type,
-                    body: getter
-                )
-                try checkFunction(&function)
-                members.staticProperties[index].getter = function.body
-            } else if var value = property.defaultValue {
-                if let type = property.type {
-                    try expect(&value, type, "\(decl.typeName).\(property.name)'s value")
-                } else {
-                    members.staticProperties[index].type = try typeOf(&value)
-                }
-                members.staticProperties[index].defaultValue = value
-            }
         }
         for index in members.staticMethods.indices {
             var function = members.staticMethods[index]

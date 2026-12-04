@@ -26,7 +26,7 @@ extension TypeChecker {
         profile.typeParameters = decl.typeParameters
         for property in decl.properties where property.getter != nil {
             profile.declared.properties[property.name] = MemberProperty(
-                type: property.type ?? .unknown,
+                type: declaredType(property.type, of: property.name),
                 isSettable: false,
                 stored: nil
             )
@@ -83,6 +83,33 @@ extension TypeChecker {
         let selfType = TypeExpression.declared(decl.name, generic: decl.typeParameters)
         genericContexts.append(decl.generics)
         defer { genericContexts.removeLast() }
+        for index in decl.staticProperties.indices {
+            let property = decl.staticProperties[index]
+            if let getter = property.getter {
+                var function = FunctionDecl(
+                    name: property.name,
+                    parameters: [],
+                    returnType: property.type,
+                    body: getter
+                )
+                try checkFunction(&function)
+                decl.staticProperties[index].getter = function.body
+            } else if var value = property.defaultValue {
+                if let type = property.type {
+                    try expect(&value, type, "\(decl.name).\(property.name)'s value")
+                } else {
+                    // Its type is its value's, which the enum's other checks can now use.
+                    decl.staticProperties[index].type = try typeOf(&value)
+                    if case .enumType(var info)? = scopes[scopes.count - 1][decl.name] {
+                        info.declared.staticProperties[property.name] = MemberProperty(
+                            staticDeclaration: decl.staticProperties[index]
+                        )
+                        scopes[scopes.count - 1][decl.name] = .enumType(info)
+                    }
+                }
+                decl.staticProperties[index].defaultValue = value
+            }
+        }
         for index in decl.properties.indices {
             let property = decl.properties[index]
             guard let getter = property.getter else { continue }
@@ -101,26 +128,6 @@ extension TypeChecker {
                 self: selfType,
                 mutating: decl.methods[index].isMutating
             )
-        }
-        for index in decl.staticProperties.indices {
-            let property = decl.staticProperties[index]
-            if let getter = property.getter {
-                var function = FunctionDecl(
-                    name: property.name,
-                    parameters: [],
-                    returnType: property.type,
-                    body: getter
-                )
-                try checkFunction(&function)
-                decl.staticProperties[index].getter = function.body
-            } else if var value = property.defaultValue {
-                if let type = property.type {
-                    try expect(&value, type, "\(decl.name).\(property.name)'s value")
-                } else {
-                    decl.staticProperties[index].type = try typeOf(&value)
-                }
-                decl.staticProperties[index].defaultValue = value
-            }
         }
         for index in decl.staticMethods.indices {
             try checkFunction(&decl.staticMethods[index])

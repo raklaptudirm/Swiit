@@ -19,28 +19,21 @@ extension TypeChecker {
             signature.index = methods[method.name]?.count ?? 0
             methods[method.name, default: []].append(signature)
         }
-        var stored: [PropertyDecl] = []
-        for var property in decl.properties where property.getter == nil {
-            // An untyped property takes its default's type.
-            if property.type == nil, var defaultValue = property.defaultValue {
-                // A lazy one may use `self`, which isn't there yet: its type is found when the body
-                // is checked.
-                property.type =
-                    property.isLazy
-                    ? ((try? typeOf(&defaultValue)) ?? .unknown) : try typeOf(&defaultValue)
-            }
-            stored.append(property)
-        }
+        var properties = decl.properties
+        try typeStoredProperties(&properties)
+        let stored = properties.filter { $0.getter == nil }
         let memberwise = Signature(
             name: decl.name,
             parameters: stored.filter { $0.mutable || $0.defaultValue == nil }
-                .map {
-                    Parameter(
-                        label: $0.name,
-                        name: $0.name,
-                        type: $0.type ?? .unknown,
-                        defaultValue: $0.defaultValue
-                    )
+                .compactMap { property in
+                    property.type.map {
+                        Parameter(
+                            label: property.name,
+                            name: property.name,
+                            type: $0,
+                            defaultValue: property.defaultValue
+                        )
+                    }
                 },
             returns: .declared(decl.name, generic: decl.typeParameters)
         )
@@ -77,14 +70,15 @@ extension TypeChecker {
         profile.memberwise = memberwise
         for property in decl.properties where property.getter != nil {
             profile.declared.properties[property.name] = MemberProperty(
-                type: property.type ?? .unknown,
+                type: declaredType(property.type, of: property.name),
                 isSettable: property.setter != nil,
                 stored: nil
             )
         }
         for property in stored {
+            guard let type = property.type else { continue }
             profile.declared.properties[property.name] = MemberProperty(
-                type: property.type ?? .unknown,
+                type: type,
                 isSettable: property.mutable,
                 stored: property
             )
@@ -117,6 +111,8 @@ extension TypeChecker {
         genericContexts.append(decl.generics)
         defer { genericContexts.removeLast() }
 
+        // Statics first: one without a written type has its value's, which the rest can use.
+        try checkStaticProperties(of: &decl)
         try checkConformances(of: decl, isClass: isClass)
         try checkProperties(of: &decl, self: selfType)
         for index in decl.methods.indices {
@@ -127,7 +123,6 @@ extension TypeChecker {
             )
         }
         try checkSubscripts(of: &decl, self: selfType)
-        try checkStaticProperties(of: &decl)
         for index in decl.staticMethods.indices {
             try checkFunction(&decl.staticMethods[index])
         }
@@ -179,7 +174,9 @@ extension TypeChecker {
             if type == nil, property.getter == nil,
                 case .property(let known)? = describe(selfType)?.instanceMember(property.name)
             {
+                // Written into the declaration, so the type made from it has it too.
                 type = known.type
+                decl.properties[index].type = known.type
             }
             // Observers see the property's value.
             if property.getter == nil {
@@ -190,7 +187,9 @@ extension TypeChecker {
                     guard let body = observer else { continue }
                     var function = FunctionDecl(
                         name: property.name,
-                        parameters: [Parameter(name: name, type: type ?? .unknown)],
+                        parameters: [
+                            Parameter(name: name, type: declaredType(type, of: property.name))
+                        ],
                         returnType: nil,
                         body: body
                     )
@@ -215,7 +214,10 @@ extension TypeChecker {
                     var function = FunctionDecl(
                         name: property.name,
                         parameters: [
-                            Parameter(name: property.setterName, type: property.type ?? .unknown)
+                            Parameter(
+                                name: property.setterName,
+                                type: declaredType(property.type, of: property.name)
+                            )
                         ],
                         returnType: nil,
                         body: setter
@@ -223,17 +225,46 @@ extension TypeChecker {
                     try checkFunction(&function, self: selfType, mutating: true)
                     decl.properties[index].setter = function.body
                 }
-            } else if property.defaultValue != nil, let type {
+            } else if var value = property.defaultValue {
                 // A lazy one is worked out with `self`.
                 if property.isLazy { scopes.append(["self": .variable(selfType, mutable: true)]) }
-                defer { if property.isLazy { scopes.removeLast() } }
-                try expect(
-                    &decl.properties[index].defaultValue!,
-                    type,
-                    "\(decl.name).\(property.name)'s default"
-                )
+                if let type {
+                    try expect(&value, type, "\(decl.name).\(property.name)'s default")
+                } else {
+                    decl.properties[index].type = try typeOf(&value)
+                }
+                if property.isLazy { scopes.removeLast() }
+                decl.properties[index].defaultValue = value
+                if type == nil { declareProperty(decl.properties[index], of: decl.name) }
             }
         }
+    }
+
+    /// Gives each stored property without a written type its default's type. A lazy one may use
+    /// `self`, which isn't there yet: its type is found when the type's body is checked, and it is a
+    /// member from then.
+    func typeStoredProperties(_ properties: inout [PropertyDecl]) throws {
+        for index in properties.indices where properties[index].getter == nil {
+            guard properties[index].type == nil, var value = properties[index].defaultValue else {
+                continue
+            }
+            properties[index].type =
+                properties[index].isLazy ? try? typeOf(&value) : try typeOf(&value)
+        }
+    }
+
+    /// Makes a property the type's member once its type is known: a lazy one's default, which uses
+    /// `self`, says it only when checked.
+    private func declareProperty(_ property: PropertyDecl, of typeName: String) {
+        guard let type = property.type,
+            case .structType(var info)? = scopes[scopes.count - 1][typeName]
+        else { return }
+        info.declared.properties[property.name] = MemberProperty(
+            type: type,
+            isSettable: property.mutable,
+            stored: property
+        )
+        scopes[scopes.count - 1][typeName] = .structType(info)
     }
 
     private func checkSubscripts(of decl: inout StructDecl, self selfType: TypeExpression) throws {

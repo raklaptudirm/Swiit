@@ -43,9 +43,7 @@ extension Lowering {
                 throw unsupported("this variable", binding)
             }
             if binding.accessorBlock != nil {
-                guard !isAsync, !isWeak, name != "_",
-                    binding.sharedTypeAnnotation != nil || binding.initializer != nil
-                else {
+                guard !isAsync, !isWeak, name != "_" else {
                     throw unsupported("this variable", binding)
                 }
                 statements += try computedVariable(
@@ -191,6 +189,12 @@ extension Lowering {
         if getter == nil, accessors.willSet != nil || accessors.didSet != nil {
             return try observedVariable(name, type: type, binding, accessors)
         }
+        if binding.sharedTypeAnnotation == nil {
+            throw SyntaxError(
+                "computed property must have an explicit type (line \(line(of: binding)))",
+                range: range(of: binding)
+            )
+        }
         guard let getter else { throw unsupported("a variable without a getter", binding) }
         func lowered(_ body: CodeBlockItemListSyntax, parameters: [Parameter]) throws -> Program {
             locals.append(Set(parameters.map(\.name)))
@@ -272,6 +276,10 @@ extension Lowering {
     ) throws -> [Statement] {
         let (willSet, didSet) = (accessors.willSet, accessors.didSet)
         let (willSetName, oldValue) = (accessors.willSetName, accessors.oldValue)
+        // Its getter and setter take the variable's type, which only its written type says here.
+        if type == .any, binding.sharedTypeAnnotation == nil {
+            throw unsupported("a variable with observers and no written type", binding)
+        }
         let held = InternalName.stored(name)
         var statements: [Statement] = []
         let start: Expr
@@ -292,7 +300,7 @@ extension Lowering {
                 FunctionDecl(
                     name: InternalName.getter(name),
                     parameters: [],
-                    returnType: type == .any ? .unknown : type,
+                    returnType: type,
                     body: reading
                 )
             )
@@ -326,7 +334,7 @@ extension Lowering {
         let parameter = Parameter(
             label: nil,
             name: willSet != nil ? willSetName : "newValue",
-            type: type == .any ? .unknown : type
+            type: type
         )
         statements.append(
             .function(

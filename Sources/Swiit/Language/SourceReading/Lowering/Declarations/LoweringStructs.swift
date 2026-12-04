@@ -267,6 +267,11 @@ extension Lowering {
                     throw SyntaxError(
                         "a computed property can't have willSet or didSet (line \(line(of: binding)))"
                     )
+                } else if type == nil {
+                    throw SyntaxError(
+                        "computed property must have an explicit type (line \(line(of: binding)))",
+                        range: range(of: binding)
+                    )
                 }
                 properties.append(property)
             } else {

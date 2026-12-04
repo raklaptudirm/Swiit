@@ -41,10 +41,12 @@ enum FoundMember {
 }
 
 extension MemberProperty {
-    /// A `static let` or `static var`, stored or computed.
-    init(staticDeclaration property: PropertyDecl) {
+    /// A `static let` or `static var`, stored or computed; nil for a stored one without a written
+    /// type until its value is checked, which gives it one (the value may use the type itself).
+    init?(staticDeclaration property: PropertyDecl) {
+        guard let type = property.type else { return nil }
         self.init(
-            type: property.type ?? .unknown,
+            type: type,
             isSettable: property.mutable && (property.getter == nil || property.setter != nil),
             stored: property
         )

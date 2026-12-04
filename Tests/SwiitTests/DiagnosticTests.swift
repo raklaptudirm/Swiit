@@ -70,6 +70,15 @@ private func diagnostic(_ source: String) -> Diagnostic? {
     #expect(!text.contains("(line"))
 }
 
+@Test func aComputedPropertyWithoutItsTypeIsASyntaxError() throws {
+    // As in Swift: a computed property's type is never found from its body.
+    for source in ["struct S { var x { 5 } }", "var x { 5 }"] {
+        let found = try #require(diagnostic(source))
+        #expect(found.isSyntax)
+        #expect(found.message.hasPrefix("computed property must have an explicit type"))
+    }
+}
+
 @Test func aFileNamesWhereTheErrorIs() throws {
     let source = "var n = 1\nn = \"s\""
     let found = try #require(diagnostic(source))

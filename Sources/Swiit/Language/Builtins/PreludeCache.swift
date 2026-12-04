@@ -37,28 +37,13 @@ extension Interpreter {
         var written: [FunctionDecl] = []
         for statement in program.statements {
             switch statement {
-            case .structDecl(let decl):
-                // Declared as any struct is, then moved out to the builtins.
-                try declare(decl, natives: natives.mapValues(\.body))
-                scopes[0].bindings[decl.name] = scopes[scopes.count - 1].bindings
-                    .removeValue(forKey: decl.name)
-            case .enumDecl(let decl):
-                try declare(decl)
-                scopes[0].bindings[decl.name] = scopes[scopes.count - 1].bindings
-                    .removeValue(forKey: decl.name)
-            case .classDecl(let decl):
-                try declare(decl)
-                scopes[0].bindings[decl.name] = scopes[scopes.count - 1].bindings
-                    .removeValue(forKey: decl.name)
+            case .structDecl, .enumDecl, .classDecl, .protocolDecl:
+                try declarePreludeType(statement, natives: natives.mapValues(\.body))
             case .typeExtension(let decl):
                 // A host's addition to a type, with its body in Swiit
                 // (`extension Int { var mb: FileSize { … } }`): declared once the Swift types are
                 // bound by name, so that its body can be checked as a program's is.
                 extensions.append(decl)
-            case .protocolDecl(let decl):
-                try declare(decl)
-                scopes[0].bindings[decl.name] = scopes[scopes.count - 1].bindings
-                    .removeValue(forKey: decl.name)
             case .function(let decl):
                 // Written with a body, it is Swiit's; without, Swift's by name.
                 let function: Function
@@ -140,6 +125,34 @@ extension Interpreter {
                 )
         }
         return extensions
+    }
+
+    /// Declares a prelude's type as a program's is, then moves it out to the builtins. Its stored
+    /// properties have their defaults' types first, as a checked type's do.
+    private func declarePreludeType(
+        _ statement: Statement,
+        natives: [String: PreludeBody]
+    ) throws {
+        let name: String
+        switch statement {
+        case .structDecl(var decl):
+            try TypeChecker(interpreter: self).typeStoredProperties(&decl.properties)
+            try declare(decl, natives: natives)
+            name = decl.name
+        case .enumDecl(let decl):
+            try declare(decl)
+            name = decl.name
+        case .classDecl(var decl):
+            try TypeChecker(interpreter: self).typeStoredProperties(&decl.members.properties)
+            try declare(decl)
+            name = decl.name
+        case .protocolDecl(let decl):
+            try declare(decl)
+            name = decl.name
+        default:
+            preconditionFailure("not a type's declaration")
+        }
+        scopes[0].bindings[name] = scopes[scopes.count - 1].bindings.removeValue(forKey: name)
     }
 
     /// Declares what a host adds to the language: types, protocols, functions and what every sequence has,
