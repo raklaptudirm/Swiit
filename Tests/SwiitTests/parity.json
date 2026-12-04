@@ -2488,5 +2488,11 @@
   "source": "func wrap<T>(_ xs: [T]) -> [[T]] { xs.map { [$0] } }\nfunc firsts<T, U>(_ pairs: [(T, U)]) -> [T] { pairs.map { $0.0 } }\nfunc apply<T>(_ x: T, _ f: (T) -> T) -> T { f(x) }\nfunc twice<T>(_ x: T) -> [T] { apply([x]) { $0 + $0 } }\nprint(wrap([1, 2]), firsts([(1, \"x\"), (2, \"y\")]), apply(3) { $0 * 2 }, twice(\"a\"))\n",
   "expected": "[[1], [2]] [1, 2] 6 [\"a\", \"a\"]\n",
   "status": "ok"
+ },
+ {
+  "name": "a type held in a value is made and asked by what its type or its constraints declare",
+  "source": "protocol Makeable { init(); static func make(_ n: Int) -> Self }\nstruct Box: Makeable { var n = 0; init() {}; init(n: Int) { self.n = n }; static func make(_ n: Int) -> Box { Box(n: n) } }\nfunc build<T: Makeable>(_ t: T.Type) -> T { t.init() }\nfunc made<T: Makeable>(_ t: T.Type) -> T { t.make(3) }\nprint(build(Box.self).n, made(Box.self).n)\nlet t = Box.self\nprint(t.init(n: 2).n, t.make(5).n)\nlet i = Int.self\nprint(i.init(7), i.init(\"8\") ?? 0)\n",
+  "expected": "0 3\n2 5\n7 8\n",
+  "status": "ok"
  }
 ]

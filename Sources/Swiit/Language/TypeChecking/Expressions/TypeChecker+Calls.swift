@@ -332,13 +332,9 @@ extension TypeChecker {
         _ arguments: inout [Argument]
     ) throws -> TypeExpression {
         let base = erased(written)
-        // `t.init()`, `t.make()` for a type held in a value (`T.Type`): what it is isn't known
-        // here, so not what it makes.
+        // `t.init()`, `t.make()` for a type held in a value (`T.Type`).
         if case .metatype(let made) = base {
-            for index in arguments.indices {
-                _ = try typeOf(&arguments[index].value, expecting: .unknown)
-            }
-            return name == "init" ? made.instance : .unknown
+            return try typeCallType(made.instance, name, &arguments)
         }
         // `self.init(x: 1)` in an initializer: another initializer makes the value.
         if name == "init", let structName = erasedName(base), structInfo(named: structName) != nil,
@@ -415,6 +411,50 @@ extension TypeChecker {
         return try apply(member, &arguments, name: name)
     }
 
+    /// `t.init(…)` or `t.make(…)` for a type `t` held in a value: the initializers or static methods
+    /// of that name its type declares, or for a type parameter, that its constraints require. An
+    /// initializer makes a `t`.
+    func typeCallType(
+        _ instance: TypeExpression,
+        _ name: String,
+        _ arguments: inout [Argument]
+    ) throws -> TypeExpression {
+        var profiles: [TypeProfile] = []
+        if case .parameter(let parameter) = instance, parameter.role == .declared {
+            for case .conforms(to: let type) in constraints(of: parameter.name) {
+                if let profile = describe(type) { profiles.append(profile) }
+            }
+        } else if let profile = describe(instance) {
+            profiles.append(profile)
+        }
+        let candidates = profiles.flatMap {
+            name == "init" ? $0.initializers : $0.staticMethods(named: name)
+        }
+        // A type of Swift's: its initializers and static methods as bridged. The call still goes
+        // through the value when it runs.
+        if candidates.isEmpty, case .named(let named) = instance,
+            case .swiftType(let typeName)? = lookup(named.reference.name)
+        {
+            return try bridgedCall(
+                typeName,
+                kind: name == "init" ? .initializer : .method,
+                isStatic: true,
+                receiver: nil,
+                bindings: typeArguments(of: instance),
+                name: name,
+                &arguments
+            )
+            .0
+        }
+        guard !candidates.isEmpty else {
+            throw TypeError("type '\(instance)' has no member '\(name)'")
+        }
+        let chosen = try resolve(candidates, &arguments, name: name)
+        if name == "init" { return instance }
+        guard let chosen else { return try commonReturn(candidates, name: name) }
+        return chosen.returns
+    }
+
     /// Calling a value of type `type`.
     func apply(
         _ type: TypeExpression,
@@ -442,14 +482,9 @@ extension TypeChecker {
                 _ = try typeOf(&arguments[index].value, expecting: .unknown)
             }
             return .unknown
-        case .metatype:
-            // `t(…)` for a type `t`: an initializer. What it makes isn't worked out here (a call
-            // checked again, once its overload is chosen, comes this way too, and the initializer's
-            // own type was decided the first time).
-            for index in arguments.indices {
-                _ = try typeOf(&arguments[index].value, expecting: .unknown)
-            }
-            return .unknown
+        case .metatype(let made):
+            // `t(…)` for a type `t`: an initializer.
+            return try typeCallType(made.instance, "init", &arguments)
         case .any:
             throw TypeError("an Any can't be called: cast it first, as in (value as? (Int) -> Int)")
         default:
