@@ -88,7 +88,8 @@ extension TypeChecker {
 
     /// A call typed before, which named the overload it chose (an argument is typed more than
     /// once, by each candidate of the call it is in): typed again as that one, so what choosing it
-    /// asks of the call (an `await`, a `try`) is asked again. Nil for any other call.
+    /// asks of the call (an `await`, a `try`) is asked again. A type's initializer is chosen again
+    /// from them all, as a call to the type's name. Nil for any other call.
     private func typeOfChosenCall(
         _ callee: inout Expr,
         _ arguments: inout [Argument],
@@ -102,8 +103,12 @@ extension TypeChecker {
         }
 
         guard case .chosen(let inner, let overload) = written, case .variable(let name) = inner,
-            case .functions(let overloads)? = lookup(name)
+            let symbol = lookup(name)
         else {
+            return nil
+        }
+        guard case .functions(let overloads) = symbol else {
+            if types == nil { callee = inner }
             return nil
         }
         let narrowed = overloads.filter { $0.index == overload }
