@@ -156,6 +156,24 @@ private let errors = """
     #expect(try eval(scored) == .int(3))
 }
 
+// Every type parameter of a call is bound by its arguments or by what it is used as, as in Swift.
+
+@Test func aTypeParameterNothingBindsIsAnError() throws {
+    #expect(
+        typeError("let xs = Array()") == "Array: generic parameter 'Element' could not be inferred"
+    )
+    #expect(
+        typeError("func pick<T>() -> T? { nil }; let x = pick()")
+            == "pick: generic parameter 'T' could not be inferred"
+    )
+    #expect(try eval("let xs: [Int] = Array(); xs.count") == .int(0))
+    #expect(try eval("func pick<T>() -> T? { nil }; let x: Int? = pick(); x == nil") == .bool(true))
+    #expect(
+        typeError("enum E { case a }; func f(_ t: E.Type) -> Int { t.name }")
+            == "type 'E' has no member 'name'"
+    )
+}
+
 @Test func anAssociatedTypeIsWhatItsRequirementSays() throws {
     let sum = """
         func sum<S: Sequence>(_ s: S) -> Int where S.Iterator.Element == Int {

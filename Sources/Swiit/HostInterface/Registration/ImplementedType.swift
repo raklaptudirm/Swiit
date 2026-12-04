@@ -139,10 +139,10 @@ extension Interpreter {
                     isStatic: false,
                     parameters: member.parameters.map {
                         var made = $0
-                        made.type = checker.substitute($0.type, bindings)
+                        made.type = checker.substitute($0.type, bindings, keepingUnbound: true)
                         return made
                     },
-                    returns: checker.substitute(member.returns, bindings),
+                    returns: checker.substitute(member.returns, bindings, keepingUnbound: true),
                     generics: member.generics,
                     isThrowing: member.isThrowing,
                     isRethrowing: member.isRethrowing,

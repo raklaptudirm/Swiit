@@ -270,6 +270,10 @@ extension TypeChecker {
             if case .function(let a) = actual, p.parameters.count == a.parameters.count {
                 for (p, a) in zip(p.parameters, a.parameters) { unify(p.type, a.type, &bindings) }
                 unify(p.returns, a.returns, &bindings)
+            } else if let (root, value) = actual.keyPathTypes, p.parameters.count == 1 {
+                // A key path is a function from its root to its value: `map(\.name)`.
+                unify(p.parameters[0].type, root, &bindings)
+                unify(p.returns, value, &bindings)
             }
         }
     }

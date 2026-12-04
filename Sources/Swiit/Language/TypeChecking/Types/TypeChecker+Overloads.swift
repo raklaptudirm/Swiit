@@ -219,14 +219,10 @@ extension TypeChecker {
         var cost = 0
         var uncertain = false
         var index = 0
-        // Type parameters, bound as arguments show what they are; one a requirement fixes
-        // (`where Failure == Error`) is that type.
+        // Type parameters, bound as arguments show what they are, and as same-type requirements
+        // say from those (`where Failure == Error`, `where S.Element == Element`).
         var bindings = initial
-        for parameter in signature.generics where bindings[parameter.name] == nil {
-            for case .equals(let type) in parameter.constraints {
-                bindings[parameter.name] = type
-            }
-        }
+        solveSameTypeRequirements(of: signature, &bindings)
         var argumentsThrow = false
         func take(_ parameter: Parameter) throws {
             let passed = if case .inoutArgument = arguments[index].value { true } else { false }
@@ -256,6 +252,7 @@ extension TypeChecker {
                 throw error
             }
             unify(parameter.type, actual, &bindings)
+            solveSameTypeRequirements(of: signature, &bindings)
             convert(&arguments[index].value, from: actual, to: wanted)
             // `print(x)` shows an optional as Swift does, which the type says.
             if parameter.showsByType, TypeChecker.isShownByType(actual) {
@@ -308,6 +305,12 @@ extension TypeChecker {
             var used = bindings
             unify(signature.returns, expected, &used)
             for (name, type) in used where bindings[name] == nil { bindings[name] = type }
+            solveSameTypeRequirements(of: signature, &bindings)
+        }
+        // Every type parameter is bound by the arguments or the context, as in Swift.
+        for generic in signature.generics
+        where substitute(.parameter(.init(generic.name)), bindings).mentionsUnknown {
+            throw TypeError("\(name): generic parameter '\(generic.name)' could not be inferred")
         }
         try checkConstraints(of: signature, bindings: bindings)
         let throwing = signature.isThrowing || signature.isRethrowing && argumentsThrow
@@ -318,6 +321,33 @@ extension TypeChecker {
             throwing: throwing,
             solved: bindings
         )
+    }
+
+    /// Binds what `signature`'s same-type requirements say from what is bound already, each side
+    /// from the other, until nothing more is learned: with `Seq` bound to `[[Int]]`,
+    /// `Seq.Element == Inner` binds `Inner` to `[Int]`, and then `Inner.Element == Element` binds
+    /// `Element` to `Int`.
+    private func solveSameTypeRequirements(
+        of signature: Signature,
+        _ bindings: inout [String: TypeExpression]
+    ) {
+        let requirements = signature.generics.flatMap { parameter in
+            parameter.constraints.compactMap { constraint -> (String, TypeExpression)? in
+                if case .equals(let type) = constraint { (parameter.name, type) } else { nil }
+            }
+        }
+        var learned = !requirements.isEmpty
+        while learned {
+            learned = false
+            for (name, type) in requirements {
+                let before = bindings
+                let left = substitute(.parameter(.init(name)), bindings)
+                let right = substitute(type, bindings)
+                if !left.mentionsUnknown { unify(type, left, &bindings) }
+                if !right.mentionsUnknown, bindings[name] == nil { bindings[name] = right }
+                if bindings != before { learned = true }
+            }
+        }
     }
 
     /// What an argument needs before its type is read: an `@autoclosure` parameter's argument is
@@ -409,7 +439,12 @@ extension TypeChecker {
         let name = signature.name
         for parameter in signature.generics {
             guard let bound = bindings[parameter.name], bound != .unknown else { continue }
-            for constraint in parameter.constraints where !satisfies(bound, constraint) {
+            // A same-type requirement is met by what the other side is bound to.
+            let constraints = parameter.constraints.map { constraint in
+                guard case .equals(let type) = constraint else { return constraint }
+                return .equals(substitute(type, bindings, keepingUnbound: true))
+            }
+            for constraint in constraints where !satisfies(bound, constraint) {
                 let wanted: String =
                     switch constraint {
                     case .conforms(let proto): proto.description

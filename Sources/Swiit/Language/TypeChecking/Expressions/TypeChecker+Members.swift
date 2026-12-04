@@ -57,10 +57,17 @@ extension TypeChecker {
 extension TypeChecker {
     // MARK: Swift's members
 
-    /// The Swift type a Swiit type is, with its generic parameters bound:
-    /// `[Int]` is Array with Element Int.
+    /// The Swift type a Swiit type is, with its generic parameters bound: `[Int]` is Array with
+    /// Element Int. Its associated types are bound too, by what it says they are: a host sequence's
+    /// `Element`, which its members use as a generic one's.
     func bridged(_ type: TypeExpression) -> (ImplementedType, [String: TypeExpression])? {
-        Bridge.type(of: type, in: interpreter.bridged)
+        guard var (bridgedType, bindings) = Bridge.type(of: type, in: interpreter.bridged) else {
+            return nil
+        }
+        for (name, associated) in bridgedType.checkedAssociatedTypes where bindings[name] == nil {
+            bindings[name] = substitute(associated, bindings, keepingUnbound: true)
+        }
+        return (bridgedType, bindings)
     }
 
     /// Whether a bridged type, with its generic parameters bound, conforms
@@ -330,7 +337,9 @@ extension TypeChecker {
             return substitute(property.returns, bindings)
         }
         if base == .unknown { return .unknown }
-        if case .metatype = base { return .unknown }
+        if case .metatype(let metatype) = base {
+            throw TypeError("type '\(metatype.instance)' has no member '\(name)'")
+        }
         if base == .any {
             throw TypeError("an Any has no members: cast it first, as in (value as? T)?.\(name)")
         }

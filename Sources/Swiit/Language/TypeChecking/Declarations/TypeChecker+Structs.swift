@@ -174,17 +174,15 @@ extension TypeChecker {
     private func checkProperties(of decl: inout StructDecl, self selfType: TypeExpression) throws {
         for index in decl.properties.indices {
             let property = decl.properties[index]
-            // Observers see the property's value, of the type it was given or its default gave it.
+            // A stored property has the type it was given or its default gave it.
+            var type = property.type
+            if type == nil, property.getter == nil,
+                case .property(let known)? = describe(selfType)?.instanceMember(property.name)
+            {
+                type = known.type
+            }
+            // Observers see the property's value.
             if property.getter == nil {
-                var type = property.type
-                if type == nil,
-                    case .property(let known)? = describe(selfType)?
-                        .instanceMember(
-                            property.name
-                        )
-                {
-                    type = known.type
-                }
                 for (observer, name) in [
                     (property.willSet, property.willSetName),
                     (property.didSet, property.didSetName),
@@ -225,7 +223,7 @@ extension TypeChecker {
                     try checkFunction(&function, self: selfType, mutating: true)
                     decl.properties[index].setter = function.body
                 }
-            } else if property.defaultValue != nil, let type = property.type {
+            } else if property.defaultValue != nil, let type {
                 // A lazy one is worked out with `self`.
                 if property.isLazy { scopes.append(["self": .variable(selfType, mutable: true)]) }
                 defer { if property.isLazy { scopes.removeLast() } }

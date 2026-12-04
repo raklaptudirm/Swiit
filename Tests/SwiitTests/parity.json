@@ -2470,5 +2470,11 @@
   "source": "class A {\n    init(_ x: Int) { print(\"A int\") }\n    init(_ x: Any) { print(\"A any\") }\n    convenience init(wrapping v: Any) { self.init(v) }\n}\nclass B: A {\n    init(from v: Any) { super.init(v) }\n}\nlet v: Any = 1\n_ = A(wrapping: v)\n_ = B(from: v)\n_ = A(2)\n",
   "expected": "A any\nA any\nA int\n",
   "status": "ok"
+ },
+ {
+  "name": "type parameters bound through same-type requirements, branches, key paths and defaults",
+  "source": "func flatten<Seq: Sequence, Inner: Sequence, Element>(_ s: Seq) -> [Element]\nwhere Seq.Element == Inner, Inner.Element == Element {\n    var out: [Element] = []\n    for inner in s { for x in inner { out.append(x) } }\n    return out\n}\nclass Box {\n    var tags = Array(0..<3)\n    var names = [\"a\", \"b\"].map { $0.uppercased() }\n}\nstruct P { var name: String; var age: Int? }\nlet ps = [P(name: \"a\", age: 1), P(name: \"b\", age: nil)]\nvar total = 0\ntotal += [1, 2, 3, 4].compactMap { $0 % 2 == 0 ? $0 : nil }.count\ntotal += [1, 2, 3].compactMap { if $0 > 1 { $0 } else { nil } }.count\nlet pairs = Dictionary(uniqueKeysWithValues: [(\"x\", 1), (\"y\", 2)])\nprint(flatten([[1, 2], [3]]), Box().tags, Box().names, total, pairs.sorted { $0.key < $1.key })\nprint(ps.map(\\.name), ps.compactMap(\\.age))\n",
+  "expected": "[1, 2, 3] [0, 1, 2] [\"A\", \"B\"] 4 [(key: \"x\", value: 1), (key: \"y\", value: 2)]\n[\"a\", \"b\"] [1]\n",
+  "status": "ok"
  }
 ]

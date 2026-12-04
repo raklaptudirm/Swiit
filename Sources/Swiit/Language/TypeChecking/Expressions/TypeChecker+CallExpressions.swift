@@ -47,7 +47,12 @@ extension TypeChecker {
                     isRethrowing: member.isRethrowing,
                     generics: member.generics
                 )
-                let matched = try match(&arguments, to: signature, bindings: bindings)
+                let matched = try match(
+                    &arguments,
+                    to: signature,
+                    bindings: bindings,
+                    expected: expected
+                )
                 (type, throwing) = (matched.returns, matched.throwing)
             }
             try bridgedEffects(member, bindings: bindings, throwing: throwing, "'\(member.name)'")

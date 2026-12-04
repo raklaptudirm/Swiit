@@ -78,8 +78,20 @@ extension TypeChecker {
         if let element = expected?.arrayElement ?? expected?.sequenceElement,
             element != .unknown || items.isEmpty
         {
-            for index in items.indices { try expect(&items[index], element, "a list element") }
-            return .list(element)
+            var types: [TypeExpression] = []
+            for index in items.indices {
+                let written = items[index]
+                let type = try typeOf(&items[index], expecting: element)
+                guard fits(type, element) else {
+                    var error = TypeError("a list element must be \(element), not \(type)")
+                    error.spot = spot(of: written)
+                    throw error
+                }
+                convert(&items[index], from: type, to: element)
+                types.append(type)
+            }
+            // A part of the element not known yet (`(_, _)`) is what the items give.
+            return .list(commonType(types).map { filling(element, from: $0) } ?? element)
         }
         if expected == .any {
             // A list of its elements' type, as with nothing expected (`[3, 1.5]` is a [Double]);
@@ -93,9 +105,9 @@ extension TypeChecker {
             _ = try elementTypes(&items)
             return .list(.any)
         }
-        if expected == .unknown {
-            // Wherever it goes takes anything: its own type if it has one.
-            return .list(commonType(try elementTypes(&items)) ?? .unknown)
+        if expected == .unknown, !items.isEmpty {
+            // Wherever it goes takes anything: it is of its own type, as with nothing expected.
+            return try listType(&items, expected: nil)
         }
         guard !items.isEmpty else {
             throw TypeError("an empty list needs a type: let xs: [Int] = []")
@@ -172,11 +184,54 @@ extension TypeChecker {
     func commonType(_ types: [TypeExpression]) -> TypeExpression? {
         guard var common = types.first else { return nil }
         for type in types.dropFirst() {
-            if fits(type, common) { continue }
-            if fits(common, type) { common = type; continue }
+            if fits(type, common) {
+                common = filling(common, from: type)
+                continue
+            }
+            if fits(common, type) {
+                common = filling(type, from: common)
+                continue
+            }
             if common == .unknown || type == .unknown { common = .unknown; continue }
             return nil
         }
         return common
+    }
+
+    /// `type` with each part not known yet taken from `known`, a type that fits it: `Int?` for `_?`
+    /// and `Int`, as the branches `$0` and `nil` make it.
+    func filling(_ type: TypeExpression, from known: TypeExpression) -> TypeExpression {
+        guard type.mentionsUnknown else { return type }
+        if type == .unknown { return known }
+        if let wrapped = type.optionalWrapped {
+            return .optional(filling(wrapped, from: known.optionalWrapped ?? known))
+        }
+        switch (type, known) {
+        case (.named(let a), .named(let b))
+        where a.reference == b.reference && a.arguments.count == b.arguments.count:
+            return .named(
+                .init(a.reference, arguments: zip(a.arguments, b.arguments).map(filling))
+            )
+        case (.tuple(let a), .tuple(let b)) where a.elements.count == b.elements.count:
+            return .tuple(
+                .init(
+                    zip(a.elements, b.elements)
+                        .map { .init(label: $0.label, type: filling($0.type, from: $1.type)) }
+                )
+            )
+        case (.metatype(let a), .metatype(let b)):
+            return .metatype(.init(filling(a.instance, from: b.instance)))
+        case (.function(var a), .function(let b)) where a.parameters.count == b.parameters.count:
+            for index in a.parameters.indices {
+                a.parameters[index].type = filling(
+                    a.parameters[index].type,
+                    from: b.parameters[index].type
+                )
+            }
+            a.returns = filling(a.returns, from: b.returns)
+            return .function(a)
+        default:
+            return type
+        }
     }
 }
