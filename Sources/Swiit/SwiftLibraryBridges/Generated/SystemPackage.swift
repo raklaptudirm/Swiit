@@ -12,6 +12,8 @@ internal enum SystemBridge {
         type41,
         type86,
     ]
+    internal static let protocols: [ImplementedType] = [
+    ]
     private static let member0: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates an empty, null-terminated path.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = FilePath()
                 return Value(boxing: result, as: .init(nativeType: "FilePath"))

@@ -540,6 +540,18 @@ for (name, _) in bridgedTypeNames {
     }
 }
 output += "    ]\n"
+// The protocols of the module its types conform to, which scripts conform to, extend and are
+// generic over (`Protocols.swift`).
+let protocolsToDescribe = describedProtocolNames(
+    in: graph,
+    conformedTo: Set(types.values.flatMap(\.allConformances))
+)
+let protocolDescriptions = protocolsToDescribe.map {
+    describedProtocol($0, in: graph, describing: Set(protocolsToDescribe))
+}
+output +=
+    "    \(access) static let protocols: [ImplementedType] = [\n"
+    + protocolDescriptions.map { "        \($0),\n" }.joined() + "    ]\n"
 if !functionNames.isEmpty {
     var functions: [String] = []
     for name in functionNames {

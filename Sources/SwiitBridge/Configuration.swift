@@ -77,6 +77,7 @@ func preparedArguments() throws -> [String] {
     \(level) enum \(name ?? "Generated")Bridge {
         \(level) static let types: [ImplementedType] = []
         \(level) static let functions: [ImplementedSymbol] = []
+        \(level) static let protocols: [ImplementedType] = []
     }
 
     """
