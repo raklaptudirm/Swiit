@@ -143,7 +143,7 @@ extension TypeChecker {
                 name: name,
                 expected: expected
             )
-            if let chosen, description.namesItsInitializers {
+            if let chosen, description.initializers.count > 1, description.names(chosen) {
                 callee = .chosen(callee, overload: chosen.index)
             }
             if let chosen, chosen.isThrowing { try throwingSite("\(name).init") }
@@ -194,13 +194,7 @@ extension TypeChecker {
         if !info.initializers.isEmpty,
             !(arguments.count == 1 && arguments[0].label == "rawValue")
         {
-            // Numbered as the interpreter keeps them: the enum's own, then what extensions add.
-            let initializers = info.initializers.enumerated()
-                .map { position, signature in
-                    var numbered = signature
-                    numbered.index = position
-                    return numbered
-                }
+            let initializers = info.initializers
             let chosen = try resolve(initializers, &arguments, name: name, expected: expected)
             if let chosen, initializers.count > 1 {
                 callee = .chosen(callee, overload: chosen.index)
@@ -352,7 +346,7 @@ extension TypeChecker {
             guard let chosen = try resolve(candidates, &arguments, name: "init") else {
                 return .void
             }
-            if candidates.count > 1, description.namesItsInitializers {
+            if candidates.count > 1, description.names(chosen) {
                 callee = .chosen(callee, overload: chosen.index)
             }
             if chosen.isThrowing { try throwingSite("init") }

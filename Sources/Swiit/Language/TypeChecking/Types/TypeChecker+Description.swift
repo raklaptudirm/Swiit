@@ -57,15 +57,19 @@ extension MemberSet {
     mutating func merge(_ other: MemberSet) {
         properties.merge(other.properties) { $1 }
         for (name, signatures) in other.methods {
-            methods[name, default: []] += signatures.map {
-                var copy = $0; copy.index = methods[name]?.count ?? 0; return copy
-            }
+            let start = methods[name]?.count ?? 0
+            methods[name, default: []] += signatures.enumerated()
+                .map { offset, signature in
+                    var copy = signature; copy.index = start + offset; return copy
+                }
         }
         staticProperties.merge(other.staticProperties) { first, _ in first }
         for (name, signatures) in other.staticMethods {
-            staticMethods[name, default: []] += signatures.map {
-                var copy = $0; copy.index = staticMethods[name]?.count ?? 0; return copy
-            }
+            let start = staticMethods[name]?.count ?? 0
+            staticMethods[name, default: []] += signatures.enumerated()
+                .map { offset, signature in
+                    var copy = signature; copy.index = start + offset; return copy
+                }
         }
         initializers += other.initializers
         subscripts += other.subscripts.map {
@@ -135,18 +139,30 @@ struct TypeProfile {
     var isActor: Bool { kind == .actor }
     var isClass: Bool { kind == .class || kind == .actor }
 
-    /// The initializers a call chooses among: the type's own (or its memberwise one), and those
-    /// extensions add.
+    /// How many of the initializers extensions add are those of the type's own extensions, which
+    /// come first: the ones the interpreter keeps with the type.
+    var ownExtensionInitializers = 0
+
+    /// The initializers a call chooses among: the type's own (or its memberwise one, or for a
+    /// class those it inherits), and those extensions add; each numbered by its place here, which
+    /// is where the interpreter has it too.
     var initializers: [TypeChecker.Signature] {
-        (declared.initializers.isEmpty ? memberwise.map { [$0] } ?? [] : declared.initializers)
-            + extended.initializers
+        let own =
+            declared.initializers.isEmpty ? memberwise.map { [$0] } ?? [] : declared.initializers
+        return (own + extended.initializers).enumerated()
+            .map { position, signature in
+                var numbered = signature
+                numbered.index = position
+                return numbered
+            }
     }
 
-    /// Whether a call of an initializer names which it chose, to the interpreter: it keeps the
-    /// type's own as a set of overloads that a value type's are in, with none added by extensions,
-    /// which it keeps apart.
-    var namesItsInitializers: Bool {
-        !declared.initializers.isEmpty && !isClass && extended.initializers.isEmpty
+    /// Whether the interpreter finds `initializer`, one of `initializers`, by its number: one of
+    /// the type's own or its own extensions'. A class with none of its own has no memberwise one.
+    func names(_ initializer: TypeChecker.Signature) -> Bool {
+        if isClass && declared.initializers.isEmpty { return false }
+        let own = declared.initializers.isEmpty ? 1 : declared.initializers.count
+        return initializer.index < own + ownExtensionInitializers
     }
 
     /// What `name` is on a value of the type: its own members first, then what extensions add.
@@ -209,6 +225,8 @@ extension TypeChecker {
             description.extended = ext.members
             description.conformances += ext.conformances
         }
+        description.ownExtensionInitializers =
+            ownExtensionLayer(forKey: key)?.members.initializers.count ?? 0
         return description
     }
 

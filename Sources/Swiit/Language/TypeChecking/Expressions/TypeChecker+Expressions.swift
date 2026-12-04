@@ -102,8 +102,10 @@ extension TypeChecker {
         switch expr {
         case .literal(let value):
             switch value.storage {
-            case .int where expected == .double || expected == .optional(.double):
-                return .double  // `let x: Double = 1`
+            case .int(let number) where expected == .double || expected == .optional(.double):
+                // `let x: Double = 1`: the literal is a Double, made one now.
+                expr = .literal(.double(Double(number)))
+                return .double
             case .string(let text)
             where try expected.flatMap({ try textLiteral(text, as: $0) }) != nil:
                 // A string literal is whatever text literal type is wanted, as in

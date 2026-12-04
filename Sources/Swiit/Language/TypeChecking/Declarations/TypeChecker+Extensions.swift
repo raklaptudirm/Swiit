@@ -126,11 +126,9 @@ extension TypeChecker {
                 runtime.members.subscriptSettable.append(false)
             }
             runtime.conformances = members.conformances
-            if var existing = info {
-                existing.merge(runtime); info = existing
-            } else {
-                info = runtime
-            }
+            // Those declared before come first, as the interpreter keeps them.
+            if let local = info { runtime.merge(local) }
+            info = runtime
         }
         return info
     }

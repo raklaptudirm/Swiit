@@ -398,6 +398,20 @@ private struct OverloadBinding {
 extension Interpreter {
     // MARK: Overloads
 
+    /// The overload the checker named, bound to the arguments; or, where it named none, the one
+    /// `resolve` picks.
+    func choose(
+        _ candidates: [Function],
+        _ overload: Int?,
+        name: String,
+        _ bind: (Function) throws -> (bindings: Arguments, penalty: Int)
+    ) throws -> (Function, Arguments) {
+        if let overload, candidates.indices.contains(overload) {
+            return (candidates[overload], try bind(candidates[overload]).bindings)
+        }
+        return try resolve(OverloadSet(name: name, candidates: candidates), bind)
+    }
+
     /// Picks the overload that `bind` accepts with the lowest penalty, the
     /// most specific match. Ties are an error, never a guess.
     func resolve(

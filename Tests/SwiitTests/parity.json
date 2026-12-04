@@ -2434,5 +2434,17 @@
   "source": "func run() {\n    let s = \"hello, world\"\n    var counts: [Character: Int] = [:]\n    for c in s { counts[c, default: 0] += 1 }\n    print(counts[\"l\"]!, counts[\"o\"]!, counts[\" \"]!)\n    var vowels = 0\n    for c in s where c == \"a\" || c == \"e\" || c == \"o\" { vowels += 1 }\n    print(vowels)\n    let parts = s.split(separator: \",\")\n    print(parts, parts.count, parts[0], parts[1].count)\n    print(String(reflecting: parts[0]))\n    let words = \"a b  c\".split(separator: \" \").map(String.init)\n    print(words, words.joined(separator: \"-\"))\n    print(s.first!, s.last!, s.first == \"h\", String(s.first!) + \"!\")\n    print(Array(\"abc\"), String(Array(\"abc\").reversed()))\n    print(\"cab\".sorted(), Set(\"aab\").count)\n    let sub = s.prefix(5)\n    print(sub, sub == \"hello\", String(sub).uppercased(), sub.hasPrefix(\"he\"))\n    let c: Character = \"x\"\n    print(c, \"\\(c)y\", c.isLetter, c.uppercased())\n    switch c { case \"x\": print(\"is x\"); default: print(\"not x\") }\n    print(s.contains(\"w\"), s.contains(\",\"), s.filter { $0 != \"l\" })\n    print(\"a,b,,c\".split(separator: \",\", omittingEmptySubsequences: false))\n    print(s.split(separator: \",\").map { (p: Substring) -> Int in p.count })\n    let firstWord = s.split(separator: \",\")[0]\n    print(firstWord < \"help\", [\"b\", \"a\"].sorted())\n}\nrun()\n",
   "expected": "3 2 1\n3\n[\"hello\", \" world\"] 2 hello 6\n\"hello\"\n[\"a\", \"b\", \"c\"] a-b-c\nh d true h!\n[\"a\", \"b\", \"c\"] cba\n[\"a\", \"b\", \"c\"] 2\nhello true HELLO true\nx xy true X\nis x\ntrue true heo, word\n[\"a\", \"b\", \"\", \"c\"]\n[5, 6]\ntrue [\"a\", \"b\"]\n",
   "status": "ok"
+ },
+ {
+  "name": "integer literals as Double",
+  "source": "print([3, 1.5, 2]); let d: Double = 1; print(d); let o: Double? = 2; print(o!); func half(_ x: Double) -> Double { x / 2 }; print(half(3))",
+  "expected": "[3.0, 1.5, 2.0]\n1.0\n2.0\n1.5\n",
+  "status": "ok"
+ },
+ {
+  "name": "initializer chosen by the checker",
+  "source": "class A { init() { print(\"a\") }; init(_ x: Int) { print(\"b\") }; init<T>(_ x: Int, _ y: T) { print(\"c\") } }; extension A { convenience init(text: String) { self.init(1) } }; struct P { var x: Int }; extension P { init(double x: Int) { self.x = 2 * x } }; _ = A(); _ = A(1); _ = A(1, \"2\"); _ = A(text: \"t\"); print(P(x: 1).x, P(double: 2).x)",
+  "expected": "a\nb\nc\nb\n1 4\n",
+  "status": "ok"
  }
 ]

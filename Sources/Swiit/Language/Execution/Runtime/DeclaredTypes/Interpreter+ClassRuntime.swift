@@ -156,17 +156,20 @@ extension Interpreter {
         if type.chain.contains(where: { $0.deinitializer != nil }) {
             instance.onRelease = { [weak self] released in self?.release(released) }
         }
-        let candidates = initializers(of: type)
+        // The class's own or inherited initializers, then those its extensions add, as the checker
+        // numbers them.
+        let candidates =
+            initializers(of: type) + (typeExtensions[type.name]?.initializers?.candidates ?? [])
         if candidates.isEmpty {
             guard values.isEmpty else {
                 throw RuntimeError("\(type.name) has no initializer that takes arguments")
             }
         } else {
-            let (initializer, bindings) = try resolve(
-                OverloadSet(name: "\(type.name).init", candidates: candidates)
-            ) {
-                try self.bind(values, to: $0)
-            }
+            let (initializer, bindings) = try choose(
+                candidates,
+                overload,
+                name: "\(type.name).init"
+            ) { try self.bind(values, to: $0) }
             task.failedInit = false
             try initialize(instance, with: initializer) { receiver in
                 _ = try self.invoke(initializer, with: bindings, receiver: receiver)

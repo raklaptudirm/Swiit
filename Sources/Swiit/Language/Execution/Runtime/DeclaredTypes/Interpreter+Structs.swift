@@ -79,6 +79,13 @@ extension Interpreter {
 
     // MARK: Making values
 
+    /// The initializers a value of the struct is made by, numbered as the checker names them: its
+    /// own, or its memberwise one, then those its extensions add.
+    func initializers(of type: StructType) -> [Function] {
+        (type.members.initializers?.candidates ?? [type.memberwise])
+            + (typeExtensions[type.name]?.initializers?.candidates ?? [])
+    }
+
     /// `Point(x: 1, y: 2)`: through an `init` the struct declares, or the
     /// memberwise one.
     func construct(
@@ -90,21 +97,13 @@ extension Interpreter {
             if case .caseLiteral = argument.value { return argument }
             return Argument(label: argument.label, value: .literal(try evaluate(argument.value)))
         }
-        // What an extension adds is tried when the type's own don't take the arguments.
-        var chosenInitializers = type.members.initializers
-        var overload = overload
-        if let added = typeExtensions[type.name]?.initializers {
-            let ownTakes: Bool
-            if let own = type.members.initializers {
-                ownTakes =
-                    (try? resolve(narrowed(own, overload)) { try self.bind(values, to: $0) }) != nil
-            } else {
-                ownTakes = (try? bind(values, to: type.memberwise)) != nil
-            }
-            if !ownTakes { chosenInitializers = added; overload = nil }
-        }
-        guard let initializers = chosenInitializers else {
-            let bound = try bind(values, to: type.memberwise).bindings
+        let (initializer, bindings) = try choose(
+            initializers(of: type),
+            overload,
+            name: "\(type.name).init"
+        ) { try self.bind(values, to: $0) }
+        if initializer === type.memberwise {
+            let bound = bindings
             var record = Value.Record(typeRef: type.typeRef, capacity: type.stored.count)
             for property in type.stored {
                 if let value = bound[property.name] {
@@ -116,9 +115,6 @@ extension Interpreter {
             return Value(record: record)
         }
 
-        let (initializer, bindings) = try resolve(narrowed(initializers, overload)) {
-            try self.bind(values, to: $0)
-        }
         // Defaults first, then whatever the initializer sets.
         var start = Value.Record(typeRef: type.typeRef, capacity: type.stored.count)
         for property in type.stored {

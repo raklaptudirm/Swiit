@@ -78,10 +78,16 @@ extension TypeChecker {
             return .list(element)
         }
         if expected == .any {
-            // Each by its own type, a `.case` taking its from the others, as in
-            // `[Level.high, .low]`.
+            // A list of its elements' type, as with nothing expected (`[3, 1.5]` is a [Double]);
+            // of Any where they have none in common, each by its own type, a `.case` taking its
+            // from the others, as in `[Level.high, .low]`.
+            var typed = items
+            if let natural = try? listType(&typed, expected: nil) {
+                items = typed
+                return natural
+            }
             _ = try elementTypes(&items)
-            return .any
+            return .list(.any)
         }
         if expected == .unknown {
             // Wherever it goes takes anything: its own type if it has one.
