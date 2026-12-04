@@ -40,6 +40,16 @@ extension TypeChecker {
             error.spot = spot(of: original)
             throw error
         }
+        convert(&expr, from: type, to: expected)
+    }
+
+    /// `expr`, of `actual`, made the `expected` it fits where the two hold their values apart: a
+    /// tuple takes the labels wanted, as in Swift (`return t` where `(lo:, hi:)` is the result).
+    func convert(_ expr: inout Expr, from actual: TypeExpression, to expected: TypeExpression) {
+        guard case .tuple(let given) = actual, case .tuple(let wanted) = expected,
+            given.elements.map(\.label) != wanted.elements.map(\.label)
+        else { return }
+        expr = .cast(expr, expected, .upcast)
     }
 
     /// Where an expression of the statement being checked was written, if it can be told.
@@ -326,7 +336,7 @@ extension TypeChecker {
         case .structure(let structure):
             // A struct value is of its type, a script's or Swift's; one with none is the tuple of
             // its fields.
-            structure.typeRefIfAny.map { .named($0) }
+            structure.typeRefIfAny.map { .named($0.name) }
                 ?? .tuple(
                     .init(structure.record.map { .init(label: $0.key, type: type(of: $0.value)) })
                 )

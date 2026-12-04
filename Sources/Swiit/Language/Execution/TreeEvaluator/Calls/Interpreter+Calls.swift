@@ -156,14 +156,7 @@ extension Interpreter {
             task.inoutOutputs = function.parameters.filter(\.isInout)
                 .map { arguments[$0.name]?.value ?? .nothing }
         }
-        guard let returnType = function.returnType else { return result }
-        guard let conforming = conform(result, to: returnType) else {
-            let what = result == .nothing ? "nothing" : result.typeName
-            throw RuntimeError(
-                "\(function.name ?? "closure") must return \(returnType), but returned \(what)"
-            )
-        }
-        return conforming
+        return result
     }
 
     /// A type parameter the call left to what was passed (a protocol's type) is the type of that
@@ -246,10 +239,12 @@ extension Interpreter {
         let unlabeled = self.unlabeled(positional, for: value)
         switch value.storage {
         case .function(let set as OverloadSet):
+            // The values are the host's, which nothing has checked.
             let (function, bindings) = try resolve(set) { try self.bind(unlabeled, to: $0) }
-            return try invoke(function, with: bindings)
+            return try invoke(function, with: try checked(bindings, for: function).bindings)
         case .function(let function as Function):
-            return try invoke(function, with: try bind(unlabeled, to: function).bindings)
+            let bindings = try bind(unlabeled, to: function)
+            return try invoke(function, with: try checked(bindings, for: function).bindings)
         case .function(let keyPath as KeyPathValue):
             guard arguments.count == 1 else { throw RuntimeError("a key path reads one value") }
             return try keyPath.read(from: arguments[0], in: self)
@@ -278,26 +273,11 @@ extension Interpreter {
     }
 
     /// Matches expression-mode arguments to parameters by Swift's rules:
-    /// in order, labels must match, defaulted parameters may be skipped.
-    ///
-    /// The penalty counts conversions and untyped parameters, so overload
-    /// resolution can prefer the most specific match.
-    func bind(
-        _ arguments: [Argument],
-        to function: Function
-    ) throws -> (bindings: Arguments, penalty: Int) {
+    /// in order, labels must match, defaulted parameters may be skipped. What the arguments are
+    /// is the checker's to have proved; `checked(_:for:)` checks them where it has not.
+    func bind(_ arguments: [Argument], to function: Function) throws -> Arguments {
         let name = function.name ?? "closure"
         var bound = Arguments(capacity: function.parameters.count)
-        var penalty = 0
-        func checked(_ value: Value, for parameter: Parameter) throws -> Value {
-            let result = try self.checked(value, for: parameter, of: name)
-            if parameter.type == .any || !Interpreter.sameKind(result, value)
-                || !result.isEqual(to: value)
-            {
-                penalty += 1
-            }
-            return result
-        }
         var index = 0
         for (position, parameter) in function.parameters.enumerated() {
             if index < arguments.count,
@@ -317,11 +297,11 @@ extension Interpreter {
                         )
                         index += 1
                     } while index < arguments.count && arguments[index].label == nil
-                    bound[parameter.name] = try checked(.list(values), for: parameter)
+                    bound[parameter.name] = .list(values)
                 } else {
-                    bound[parameter.name] = try checked(
-                        try evaluate(arguments[index].value, expecting: parameter.type),
-                        for: parameter
+                    bound[parameter.name] = try evaluate(
+                        arguments[index].value,
+                        expecting: parameter.type
                     )
                     index += 1
                 }
@@ -346,7 +326,29 @@ extension Interpreter {
             let extra = arguments[index].label.map { "'\($0):'" } ?? "#\(index + 1)"
             throw RuntimeError("\(name): unexpected argument \(extra)")
         }
-        return (bound, penalty)
+        return bound
+    }
+
+    /// Arguments bound where nothing checked them (a host's values, or a call whose overload is
+    /// chosen when it runs), each made the type its parameter has; with a penalty that counts the
+    /// conversions and untyped parameters, by which the most specific overload is preferred.
+    func checked(
+        _ arguments: Arguments,
+        for function: Function
+    ) throws -> (bindings: Arguments, penalty: Int) {
+        var checked = arguments
+        var penalty = 0
+        for parameter in function.parameters {
+            guard let value = arguments[parameter.name] else { continue }
+            let result = try self.checked(value, for: parameter, of: function.name ?? "closure")
+            if parameter.type == .any || !Interpreter.sameKind(result, value)
+                || !result.isEqual(to: value)
+            {
+                penalty += 1
+            }
+            checked[parameter.name] = result
+        }
+        return (checked, penalty)
     }
 
     /// Defaults are evaluated at call time, in the scope the function was defined in.
@@ -404,27 +406,28 @@ extension Interpreter {
         _ candidates: [Function],
         _ overload: Int?,
         name: String,
-        _ bind: (Function) throws -> (bindings: Arguments, penalty: Int)
+        _ bind: (Function) throws -> Arguments
     ) throws -> (Function, Arguments) {
         if let overload, candidates.indices.contains(overload) {
-            return (candidates[overload], try bind(candidates[overload]).bindings)
+            return (candidates[overload], try bind(candidates[overload]))
         }
         return try resolve(OverloadSet(name: name, candidates: candidates), bind)
     }
 
-    /// Picks the overload that `bind` accepts with the lowest penalty, the
-    /// most specific match. Ties are an error, never a guess.
+    /// Picks the overload whose parameters take the arguments `bind` gives with the lowest
+    /// penalty, the most specific match. Ties are an error, never a guess. One overload is the one
+    /// the checker proved takes them.
     func resolve(
         _ set: OverloadSet,
-        _ bind: (Function) throws -> (bindings: Arguments, penalty: Int)
+        _ bind: (Function) throws -> Arguments
     ) throws -> (Function, Arguments) {
         if set.candidates.count == 1 {
-            return (set.candidates[0], try bind(set.candidates[0]).bindings)
+            return (set.candidates[0], try bind(set.candidates[0]))
         }
         var matches: [OverloadBinding] = []
         for candidate in set.candidates {
             do {
-                let (bindings, penalty) = try bind(candidate)
+                let (bindings, penalty) = try checked(try bind(candidate), for: candidate)
                 matches.append(
                     OverloadBinding(function: candidate, bindings: bindings, penalty: penalty)
                 )
@@ -552,7 +555,7 @@ extension Interpreter {
             generics: function.generics
         )
         let unlabeled = arguments.map { Argument(label: nil, value: .literal($0)) }
-        let result = try invoke(changing, with: try bind(unlabeled, to: changing).bindings)
+        let result = try invoke(changing, with: try bind(unlabeled, to: changing))
         // Left in the order of the parameters that are `inout`.
         let outputs = task.inoutOutputs
         task.inoutOutputs = []

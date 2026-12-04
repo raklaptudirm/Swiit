@@ -214,7 +214,7 @@ extension Interpreter {
             if let zero = inherited.first(where: {
                 $0.parameters.allSatisfy { $0.hasDefault || $0.variadic }
             }) {
-                let zeroBindings = try bind([], to: zero).bindings
+                let zeroBindings = try bind([], to: zero)
                 try initialize(instance, with: zero) { receiver in
                     _ = try self.invoke(zero, with: zeroBindings, receiver: receiver)
                 }

@@ -5,6 +5,19 @@ import Swiit
 
 let callCases: [Case] = [
     Case(
+        name: "fn: passed a 10k array, called 20k",
+        source: """
+            func first(_ xs: [Int]) -> Int { xs[0] }
+            func run() -> Int {
+                let xs = Array(0..<10_000)
+                var t = 0
+                for _ in 0..<20_000 { t += first(xs) }
+                return t
+            }
+            run()
+            """
+    ),
+    Case(
         name: "closure: empty, called 300k",
         source: """
             func run() -> Int {

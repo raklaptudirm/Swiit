@@ -47,6 +47,10 @@ extension TypeChecker {
                 {
                     elements = labels.compactMap { label in elements.first { $0.label == label } }
                 }
+                // `(1, 3)` where `(min:, max:)` is wanted is `(min: 1, max: 3)`.
+                for index in elements.indices where elements[index].label == nil {
+                    elements[index].label = labels[index]
+                }
             }
             var types: [TypeExpression.Tuple.Element] = []
             for index in elements.indices {

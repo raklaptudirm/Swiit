@@ -328,7 +328,7 @@ extension Interpreter {
             return try invoke(function, with: bindings)
 
         case .function(let function as Function):
-            return try invoke(function, with: try bind(values, to: function).bindings)
+            return try invoke(function, with: try bind(values, to: function))
 
         case .function(let keyPath as KeyPathValue):
             guard values.count == 1 else { throw RuntimeError("a key path reads one value") }

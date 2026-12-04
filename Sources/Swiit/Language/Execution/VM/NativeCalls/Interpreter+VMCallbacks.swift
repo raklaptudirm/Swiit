@@ -73,7 +73,6 @@ extension Interpreter {
         let base = stack.top
         stack.ensure(base + max(code.frameSize, count))
         write(stack.base + base)
-        try checkArguments(of: function, code, at: base, on: stack)
         return try runCompiled(function, code, with: [:], argumentsAt: base)
     }
 }

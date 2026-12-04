@@ -2446,5 +2446,11 @@
   "source": "class A { init() { print(\"a\") }; init(_ x: Int) { print(\"b\") }; init<T>(_ x: Int, _ y: T) { print(\"c\") } }; extension A { convenience init(text: String) { self.init(1) } }; struct P { var x: Int }; extension P { init(double x: Int) { self.x = 2 * x } }; _ = A(); _ = A(1); _ = A(1, \"2\"); _ = A(text: \"t\"); print(P(x: 1).x, P(double: 2).x)",
   "expected": "a\nb\nc\nb\n1 4\n",
   "status": "ok"
+ },
+ {
+  "name": "tuples take the labels wanted",
+  "source": "func f(_ p: (x: Int, y: Int)) -> Int { p.x }\nlet t = (1, 2)\nprint(f(t))\nlet u: (x: Int, y: Int) = t\nprint(u.y, u)\nfunc g() -> (lo: Int, hi: Int) { let t = (1, 2); return t }\nprint(g().hi, g())\nfunc h() -> (min: Int, max: Int) { (3, 4) }\nprint(h().min, h())\n",
+  "expected": "1\n2 (x: 1, y: 2)\n2 (lo: 1, hi: 2)\n3 (min: 3, max: 4)\n",
+  "status": "ok"
  }
 ]

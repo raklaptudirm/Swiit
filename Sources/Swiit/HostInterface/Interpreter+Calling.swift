@@ -72,23 +72,15 @@ extension Interpreter {
         // run of its own.
         do {
             return try inRun { () throws -> Value in
-                // A Swift type's method by that name, when arguments are given: `count { … }` is a
-                // method, not the property `count`. Where the prelude has a sequence method of the
-                // name too, Swift's wins if it takes these arguments, as it does when a script is
-                // checked.
-                if let receiver, let methods = bridgedMethods(name, of: receiver),
-                    !arguments.isEmpty || sequenceMethods[name] != nil
-                {
-                    var fits = true
-                    if sequenceMethods[name] != nil,
-                        case .function(let set as OverloadSet) = methods.storage
-                    {
-                        fits = set.candidates.contains { (try? self.bind(written, to: $0)) != nil }
-                    }
-                    if fits { return try self.evaluate(.call(.literal(methods), written)) }
-                }
+                // Checked as a script's call is, which chooses the overload: Swift's method of the
+                // name before what the prelude adds for sequences, where it takes these arguments.
                 let callee: Expr = receiver.map { .member(.literal($0), name) } ?? .variable(name)
-                return try self.evaluate(.call(callee, written))
+                let checked = try TypeChecker(interpreter: self)
+                    .check(Program(statements: [.expression(.call(callee, written))]))
+                guard case .expression(let call)? = checked.statements.first else {
+                    preconditionFailure("a call is checked as the expression it is")
+                }
+                return try self.evaluate(call)
             }
         } catch {
             throw Diagnostic.of(error)

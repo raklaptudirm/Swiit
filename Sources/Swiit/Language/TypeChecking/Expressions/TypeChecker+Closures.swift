@@ -122,6 +122,11 @@ extension TypeChecker {
                 if let declared, declared != .void, !fits(type, declared) {
                     throw TypeError("the closure must return \(declared), not \(type)")
                 }
+                if declared == .void, type != .void {
+                    // Run, and nothing given back.
+                    closure.body.statements.append(.returnStatement(nil))
+                    closure.body.lines.append(closure.body.lines.last ?? 0)
+                }
                 return closure.returnType ?? settled ?? type
             }
             try checkBlock(&closure.body)
@@ -129,6 +134,8 @@ extension TypeChecker {
             return commonType(context.seen) ?? declared
                 ?? (context.seen.isEmpty ? .void : .unknown)
         }
+        // The function it makes says what it gives, as one written with `->` does.
+        if closure.returnType == nil, !result.mentionsUnknown { closure.returnType = result }
         return .function(
             .init(
                 parameters: parameterTypes,

@@ -5,7 +5,8 @@ import Foundation
 
 extension Interpreter {
     /// Runs a function the VM has code for, called from the tree evaluator or from outside: the
-    /// arguments are in `arguments`, and what it gives is the result, conformed to its return type.
+    /// arguments are in `arguments`, and what it gives is the result, which the checker proved is of
+    /// its return type.
     func runCompiled(
         _ function: Function,
         _ code: Code,
@@ -83,8 +84,7 @@ extension Interpreter {
             if owner != nil { task.owners.removeLast() }
             stack.top = base
         }
-        let result = try execute(function, code, base: base, on: stack)
-        return code.returnKind.accepts(result) ? result : try conformed(result, to: function)
+        return try execute(function, code, base: base, on: stack)
     }
 }
 
@@ -125,24 +125,9 @@ extension Interpreter {
 }
 
 extension Interpreter {
-    /// `result` as the function's return type says, or the error the tree evaluator gives.
-    @inline(never)
-    func conformed(_ result: Value, to function: Function) throws -> Value {
-        guard let returnType = function.returnType else { return result }
-        guard let conforming = conform(result, to: returnType) else {
-            let what = result == .nothing ? "nothing" : result.typeName
-            throw RuntimeError(
-                "\(function.name ?? "closure") must return \(returnType), but returned \(what)"
-            )
-        }
-        return conforming
-    }
-}
-
-extension Interpreter {
     /// A frame returns `result`. The entry frame's is the run's; another's goes to the register its
-    /// caller named, and the caller goes on. The result is conformed to the callee's return type once
-    /// the callee is gone, which is where the tree evaluator does it.
+    /// caller named, and the caller goes on. The checker proved the result is of the callee's return
+    /// type, so it goes as it is.
     @inline(never)
     func leave(
         with result: Value,
@@ -170,10 +155,7 @@ extension Interpreter {
         stack.top = caller.base + caller.code.frameSize
         var made: Value?
         if caller.isMethod { made = try finishMethod(stack.methodExits.removeLast(), on: stack) }
-        let conforming =
-            try made
-            ?? (calleeCode.returnKind.accepts(result) ? result : conformed(result, to: callee))
-        stack.base[caller.destination] = conforming
+        stack.base[caller.destination] = made ?? result
         return nil
     }
 }

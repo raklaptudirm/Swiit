@@ -256,6 +256,7 @@ extension TypeChecker {
                 throw error
             }
             unify(parameter.type, actual, &bindings)
+            convert(&arguments[index].value, from: actual, to: wanted)
             // `print(x)` shows an optional as Swift does, which the type says.
             if parameter.showsByType, TypeChecker.isShownByType(actual) {
                 arguments[index].value = .described(arguments[index].value, actual)

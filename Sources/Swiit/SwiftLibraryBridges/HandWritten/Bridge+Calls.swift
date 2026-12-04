@@ -40,7 +40,7 @@ extension Interpreter {
         receiver: Expr?,
         _ arguments: [Argument]
     ) throws -> Value {
-        let bindings = try bind(arguments, to: function).bindings
+        let bindings = try bind(arguments, to: function)
         if member.isMutating, let receiver,
             let result = try runMutatingInPlace(member, function, bindings, receiver)
         {

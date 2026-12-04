@@ -317,17 +317,6 @@ extension Interpreter {
                             }
                             try tick(stop, run)
                             let facts = calleeCodeRef._withUnsafeGuaranteedRef { $0.facts }
-                            for index in 0..<facts.parameterCount
-                            where !facts.kinds[index].accepts(at: stack.base + argumentBase + index)
-                            {
-                                try checkArguments(
-                                    of: callee,
-                                    calleeCode,
-                                    at: argumentBase,
-                                    on: stack
-                                )
-                                break
-                            }
                             stack.push(
                                 VMCaller(
                                     codeRef: codeRef,
@@ -587,17 +576,7 @@ extension Interpreter {
                             if caller.isMethod {
                                 made = try finishMethod(stack.methodExits.removeLast(), on: stack)
                             }
-                            let conforming: Value
-                            if let made {
-                                conforming = made
-                            } else if finished.returnKind.accepts(result) {
-                                conforming = result
-                            } else {
-                                conforming = try caller.calleeRef._withUnsafeGuaranteedRef {
-                                    try conformed(result, to: $0)
-                                }
-                            }
-                            VMStack.put(conforming, at: stack.base + caller.destination)
+                            VMStack.put(made ?? result, at: stack.base + caller.destination)
                             regs = stack.base + base
                             continue
                         }

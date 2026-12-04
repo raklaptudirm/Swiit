@@ -302,7 +302,7 @@ extension Interpreter {
         }
         try checkInterrupt()
         if case .placed(let mapping) = target.method.arguments {
-            try placeAndCheckArguments(mapping, of: target.function, at: argumentBase)
+            try placeArguments(mapping, of: target.function, at: argumentBase)
         }
         // A method whose body looks names up but has no register for `self` keeps the scope of its
         // own that it always had; any other runs in the scopes it captured.

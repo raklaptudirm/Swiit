@@ -261,6 +261,18 @@ private struct Point: Encodable { var x: Int }
     #expect(throws: Diagnostic.self) { try swiit.make(id, arguments: [("x", Value(3))]) }
 }
 
+@Test func aHostMakesAValueFromValuesOfTheProgramsTypes() throws {
+    let swiit = interpreter()
+    try swiit.declare("struct S { let a: Int }\nenum E { case x }\nstruct F { let s: S; let e: E }")
+    let s = try swiit.make(try #require(TypeRef(named: "S", in: swiit)), arguments: [("a", 1)])
+    let e = try swiit.evaluate("E.x")
+    let f = try swiit.make(
+        try #require(TypeRef(named: "F", in: swiit)),
+        arguments: [("s", s), ("e", e)]
+    )
+    #expect(f == (try swiit.evaluate("F(s: S(a: 1), e: .x)")))
+}
+
 @Test func aHostMakesAValueOfASwiftTypeByCallingItsInitializer() throws {
     let swiit = interpreter()
     #expect(try swiit.call("Int", arguments: [(nil, Value("5"))]) == 5)
