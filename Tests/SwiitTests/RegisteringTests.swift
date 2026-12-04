@@ -205,6 +205,14 @@ private struct Failure: Encodable { var code: Int }
     #expect(swiit.typeExpression(of: Substring("ab").value) == swiit.type("Substring"))
     #expect(swiit.typeExpression(of: Value(3)) == .int)
     #expect(swiit.typeExpression(of: [1, 2]) == .list(.int))
+    // What a value doesn't record is Any: an empty list's element, elements of different types,
+    // what `nil` wraps.
+    #expect(swiit.typeExpression(of: []) == .list(.any))
+    #expect(swiit.typeExpression(of: [1, "a"]) == .list(.any))
+    #expect(swiit.typeExpression(of: .nothing) == .optional(.any))
+    // A class's instance is of its class.
+    _ = try swiit.evaluate("final class Box { var n = 0 }")
+    #expect(try swiit.typeExpression(of: swiit.evaluate("Box()")) == swiit.type("Box"))
     // A type as a value is of its metatype, as `T.self` is given to a host function.
     #expect(try swiit.typeExpression(of: swiit.evaluate("Int.self")) == .metatype(.init(.int)))
     #expect(

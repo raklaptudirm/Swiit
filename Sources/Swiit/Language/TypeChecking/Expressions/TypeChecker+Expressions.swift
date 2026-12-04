@@ -319,20 +319,24 @@ extension TypeChecker {
         TypeError("ambiguous use of '\(name)': say which by the type it is used as")
     }
 
+    /// The type a value has at run time, from what it records. A value records no more than its
+    /// layout, so a part it doesn't say (an empty list's element, `nil`'s wrapped value, a list's
+    /// elements of different types, what an erased Swift value holds) is `Any`: Swift's casts read
+    /// such a value by what it holds, as an `[Any]` that is empty is an `[Int]` to `as?`.
     func type(of value: Value) -> TypeExpression {
         switch value.storage {
-        case .nothing: .optional(.unknown)
+        case .nothing: .optional(.any)
         case .bool: .bool
         case .int: .int
         case .double: .double
         case .string: .string
         case .character: .named("Character")
         case .substring: .named("Substring")
-        case .list(let items): .list(commonType(items.map(type(of:))) ?? .unknown)
+        case .list(let items): .list(commonType(of: items))
         case .dictionary(let dictionary):
             .dictionary(
-                commonType(dictionary.keys.map(type(of:))) ?? .unknown,
-                commonType(dictionary.values.map(type(of:))) ?? .unknown
+                commonType(of: Array(dictionary.keys)),
+                commonType(of: Array(dictionary.values))
             )
         case .structure(let structure):
             // A struct value is of its type, a script's or Swift's; one with none is the tuple of
@@ -357,16 +361,28 @@ extension TypeChecker {
             if let parameters = interpreter.bridged[box.typeName]?.genericParameters,
                 !parameters.isEmpty
             {
-                .named(box.typeName, parameters.map { _ in .unknown })
+                .named(box.typeName, parameters.map { _ in .any })
             } else {
                 .named(box.typeName)
             }
         // A type as a value: `Int.self`, or a type a script or the host declared.
         case .object(let type as NativeTypeName): .metatype(.named(type.name))
         case .object(let type as any DeclaredType): .metatype(.named(type.typeRef.name))
-        case .object: .unknown
+        case .object(let instance as ClassInstance): .named(instance.type.typeRef.name)
+        case .object(let reference as WeakReference):
+            .optional(reference.target.map { .named($0.type.typeRef.name) } ?? .any)
+        // What only the run-time machinery holds (an iteration, a receiver moved out for a call).
+        case .object: .any
         case .function(let function as Function): functionType(signature(function))
-        case .function: .unknown
+        case .function(let set as OverloadSet) where set.candidates.count == 1:
+            functionType(signature(set.candidates[0]))
+        // A key path a host made reads its members from any value; overloads have no one type.
+        case .function: .any
         }
+    }
+
+    /// The one type values all have, or `Any`.
+    private func commonType(of values: [Value]) -> TypeExpression {
+        commonType(values.map(type(of:))) ?? .any
     }
 }
