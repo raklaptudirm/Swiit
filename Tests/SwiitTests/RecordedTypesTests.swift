@@ -102,3 +102,14 @@ private func recordedType(of name: String, in source: String) throws -> [TypeExp
             == [.function(parameters: [.int], returns: .int)]
     )
 }
+
+@Test func aStructValueTheHostGivesIsOfItsType() throws {
+    struct Size: Encodable { var width: Int }
+    let swiit = Interpreter()
+    swiit["size"] = try Value(encoding: Size(width: 2))
+    let checked = try TypeChecker(interpreter: swiit)
+        .check(try swiit.parse("let s = size").get())
+    let recorded = recordedTypes(in: checked).filter { $0.0 == "s" }.map(\.1)
+    // Swift's value is of the Swift type, not of a record whose fields aren't known.
+    #expect(recorded.map(\.description) == ["Size"])
+}

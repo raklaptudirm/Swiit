@@ -108,11 +108,6 @@ extension TypeChecker {
         if let a = actual.plainName, let b = expected.plainName, isSubclass(a, of: b) {
             return true
         }
-        // A struct's value is a record, as builtins that take any record see it.
-        if expected == .record {
-            if let name = erasedName(actual), structInfo(named: name) != nil { return true }
-            if case .tuple(let tuple) = actual, !tuple.elements.isEmpty { return true }
-        }
         return false
     }
 }
@@ -154,7 +149,7 @@ extension TypeChecker {
         if proto == "CustomStringConvertible" { return true }
         // Swiit's own kinds, which aren't Swift types yet (foundations
         // step 4 makes them so, and these rules go).
-        if type == .unknown || type == .record { return true }
+        if type == .unknown { return true }
         if case .parameter = type { return true }
         if type.keyPathTypes != nil { return proto == "Equatable" || proto == "Hashable" }
         if case .metatype = type { return proto == "Equatable" || proto == "Hashable" }

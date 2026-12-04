@@ -69,7 +69,7 @@ extension Value {
         case (.any, _), (.unknown, _), (.bool, .bool), (.int, .int), (.double, .double),
             (.string, .string),
             (.function, .function), (.parameter, _),
-            (.record, .tuple), (.record, .structure), (.void, .nothing):
+            (.void, .nothing):
             return self
         case (.tuple(let tuple), .tuple), (.tuple(let tuple), .structure):
             let elements = tuple.elements

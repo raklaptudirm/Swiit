@@ -327,7 +327,7 @@ extension TypeChecker {
         {
             return substitute(property.returns, bindings)
         }
-        if base == .unknown || base == .record { return .unknown }
+        if base == .unknown { return .unknown }
         if case .metatype = base { return .unknown }
         if base == .any {
             throw TypeError("an Any has no members: cast it first, as in (value as? T)?.\(name)")
@@ -547,7 +547,7 @@ extension TypeChecker {
             try expect(&index, key, "the key")
             return .optional(value)
         }
-        if base == .unknown || base == .record {
+        if base == .unknown {
             _ = try typeOf(&index)
             return .unknown
         }

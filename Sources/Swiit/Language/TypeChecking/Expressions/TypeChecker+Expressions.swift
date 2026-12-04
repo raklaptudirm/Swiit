@@ -322,7 +322,12 @@ extension TypeChecker {
                 commonType(dictionary.values.map(type(of:))) ?? .unknown
             )
         case .structure(let structure):
-            structInfo(named: structure.typeName) != nil ? .named(structure.typeName) : .record
+            // A struct value is of its type, a script's or Swift's; one with none is the tuple of
+            // its fields.
+            structure.typeRefIfAny.map { .named($0) }
+                ?? .tuple(
+                    .init(structure.record.map { .init(label: $0.key, type: type(of: $0.value)) })
+                )
         case .tuple(let tuple):
             .tuple(
                 .init(

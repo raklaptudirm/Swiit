@@ -7,13 +7,10 @@ extension TypeRef {
     /// Not known yet: what a program prints, or a builtin that has not declared its type. It fits
     /// anywhere, and anything fits it.
     static let unknown = TypeRef.native("_")
-    /// A record whose fields are not known.
-    static let record = TypeRef.native("Record")
 }
 
 extension TypeExpression {
     static let unknown = TypeExpression.named(.unknown)
-    static let record = TypeExpression.named(.record)
 
     /// Swift's types that a script writes by name with an expression of its own: `Int`, `Void` (which
     /// is `()`), `Value` (which is `Any`), `Array<Int>` (which is `[Int]`). Nil for any other name, or
@@ -24,7 +21,6 @@ extension TypeExpression {
         case ("Double", 0): .double
         case ("String", 0): .string
         case ("Bool", 0): .bool
-        case ("Record", 0): .record
         case ("Any", 0), ("Value", 0): .any
         case ("Void", 0): .void
         case ("Array", 1), ("Optional", 1), ("Dictionary", 2): .named(name, arguments)
@@ -62,11 +58,10 @@ extension TypeExpression {
     }
 
     /// The name of a type written as a bare name that the interpreter does not store itself: `Point`,
-    /// `Set`, `Error`. Nil for `Int` and the other primitives, `Any`, a record, and a type not known
-    /// yet.
+    /// `Set`, `Error`. Nil for `Int` and the other primitives, `Any`, and a type not known yet.
     var plainName: String? {
         guard case .named(let named) = self, named.arguments.isEmpty, self != .any,
-            self != .unknown, self != .record, !isPrimitive
+            self != .unknown, !isPrimitive
         else { return nil }
         return named.reference.name
     }
@@ -93,11 +88,10 @@ extension TypeExpression {
     }
 
     /// Whether this is written as a name that stands for a type of its own: `Int`, `[T]`, `Set<Int>`,
-    /// `Point`. Not `T?`, `KeyPath<R, V>`, `some Sequence<E>`, `Any`, a record, or a type not known
-    /// yet.
+    /// `Point`. Not `T?`, `KeyPath<R, V>`, `some Sequence<E>`, `Any`, or a type not known yet.
     var isNominal: Bool {
         guard case .named = self else { return false }
-        return self != .any && self != .unknown && self != .record
+        return self != .any && self != .unknown
             && optionalWrapped == nil && keyPathTypes == nil && sequenceElement == nil
     }
 

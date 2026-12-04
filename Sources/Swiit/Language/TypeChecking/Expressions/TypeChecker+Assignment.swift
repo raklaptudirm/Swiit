@@ -175,7 +175,7 @@ extension TypeChecker {
             return element
         }
 
-        if type == .unknown || type == .record || type == .any {
+        if type == .unknown || type == .any {
             return .unknown
         }
 
@@ -224,7 +224,7 @@ extension TypeChecker {
             // Assigning nil removes the entry.
             return last ? .optional(value) : value
         }
-        if type == .unknown || type == .record || type == .any {
+        if type == .unknown || type == .any {
             _ = try typeOf(&indexExpr)
             return .unknown
         }
