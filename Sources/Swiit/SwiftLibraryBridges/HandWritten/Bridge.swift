@@ -40,6 +40,33 @@ enum Bridge {
             .map { ($0.name, $0.lowering()) }
     )
 
+    /// Swift's protocols as the interpreter running script code on this thread has them, its host's
+    /// among them, or the core's where none is.
+    static var currentProtocols: [String: ImplementedType] {
+        Interpreter.running?.bridgedProtocols ?? protocols
+    }
+
+    /// The associated types of one of Swift's protocols and of those it takes in: `Element` for
+    /// Sequence; `Index`, `Indices` and the rest too for Collection.
+    static func associatedTypes(
+        of name: String,
+        in protocols: [String: ImplementedType]
+    ) -> [String] {
+        var found: [String] = []
+        var seen: Set<String> = []
+        var queue = [name]
+        while let next = queue.popLast() {
+            guard seen.insert(next).inserted, let type = protocols[next] else { continue }
+            for member in type.members {
+                if case .associatedType = member.symbol, !found.contains(member.name) {
+                    found.append(member.name)
+                }
+            }
+            queue += type.conformanceNames.sorted()
+        }
+        return found
+    }
+
     /// The types the core bridges, by the name Swiit writes them with: what every interpreter starts
     /// with, and the same for all of them.
     static let core: [String: ImplementedType] = Dictionary(

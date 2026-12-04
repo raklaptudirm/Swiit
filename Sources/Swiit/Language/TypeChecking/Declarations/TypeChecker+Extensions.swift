@@ -43,12 +43,7 @@ extension TypeChecker {
     /// as defaults.
     func extensionLayer(forKey key: String) -> ExtensionLayer? {
         var info = ownExtensionLayer(forKey: key)
-        let declared =
-            (structInfo(named: key)?.conformances ?? enumInfo(named: key)?.conformances ?? [])
-            + (info?.conformances ?? []) + bridgedProtocols(named: key)
-        // Each protocol once, though several it conforms to take it in.
-        var seen: Set<String> = [key]
-        for proto in declared.flatMap(protocolClosure) where seen.insert(proto).inserted {
+        for proto in conformedProtocols(ofKey: key) {
             guard let defaults = ownExtensionLayer(forKey: proto) else { continue }
             if var existing = info {
                 existing.merge(defaults); info = existing
@@ -68,6 +63,34 @@ extension TypeChecker {
             }
         }
         return info
+    }
+
+    /// The protocols the type named `key` conforms to, by its declaration, its extensions or Swift's,
+    /// with those they take in, each once.
+    func conformedProtocols(ofKey key: String) -> [String] {
+        let declared =
+            (structInfo(named: key)?.conformances ?? enumInfo(named: key)?.conformances ?? [])
+            + (ownExtensionLayer(forKey: key)?.conformances ?? []) + bridgedProtocols(named: key)
+        var seen: Set<String> = [key]
+        return declared.flatMap(protocolClosure).filter { seen.insert($0).inserted }
+    }
+
+    /// What a member of a value of `written` has for the type parameters it is written with: the
+    /// type's own arguments (`Element` of `[Int]`), `Self`, and the associated types of the
+    /// protocols it conforms to, whose extensions write their members with them (`Element` of a
+    /// String is Character).
+    func memberBindings(of written: TypeExpression) -> [String: TypeExpression] {
+        var bindings = typeArguments(of: written)
+        let base = erased(written)
+        if bindings["Self"] == nil { bindings["Self"] = base }
+        guard let key = extensionKey(of: base) else { return bindings }
+        for proto in conformedProtocols(ofKey: key) {
+            for name in protocolInfo(named: proto)?.associatedTypes ?? []
+            where bindings[name] == nil {
+                if let type = associatedType(name, of: base) { bindings[name] = type }
+            }
+        }
+        return bindings
     }
 
     /// The protocols of Swift's that a type of Swift's conforms to, which extensions of those give
@@ -213,10 +236,9 @@ extension TypeChecker {
         if structInfo(named: key) != nil || enumInfo(named: key) != nil {
             return .declared(key, generic: describe(named: key)?.typeParameters ?? [])
         }
-        if protocolInfo(named: key) != nil || interpreter.bridged[key] != nil { return .named(key) }
-        // A protocol of Swift's that collections share: `self` is whatever conforms, so what
-        // is asked of it is looked up when it runs (see `hasMember`).
-        if Bridge.sequenceProtocols.contains(key) { return .unknown }
+        // A protocol's: whatever type conforms, `Self`, which `extensionGenerics` declares.
+        if protocolInfo(named: key) != nil { return .parameter("Self") }
+        if interpreter.bridged[key] != nil { return .named(key) }
         throw TypeError("can't extend '\(key)': it isn't a type Swiit knows")
     }
 
@@ -230,9 +252,28 @@ extension TypeChecker {
         return failable ? .optional(made) : made
     }
 
+    /// The type parameters an extension's bodies are generic over: its own, and in an extension of
+    /// a protocol, `Self`, which conforms to it, whose associated types are the ones its members
+    /// name (`Self.Element` is `Element`).
+    func extensionGenerics(_ decl: ExtensionDecl) -> [Symbol.GenericParameter] {
+        guard protocolInfo(named: decl.typeName) != nil else { return decl.generics }
+        let conforming = Symbol.GenericParameter(
+            name: "Self",
+            constraints: [.conforms(to: .named(decl.typeName))]
+        )
+        let associated = decl.generics.filter { !$0.name.contains(".") }
+            .map {
+                Symbol.GenericParameter(
+                    name: "Self." + $0.name,
+                    constraints: [.equals(.parameter(.init($0.name)))]
+                )
+            }
+        return decl.generics + [conforming] + associated
+    }
+
     func checkExtension(_ decl: inout ExtensionDecl) throws {
         let selfType = try selfType(ofExtensionOf: decl.typeName, generics: decl.generics)
-        genericContexts.append(decl.generics)
+        genericContexts.append(extensionGenerics(decl))
         defer { genericContexts.removeLast() }
         var members = decl.members
         for index in members.staticProperties.indices {
@@ -318,10 +359,11 @@ extension TypeChecker {
 
     /// Whether the type has a member by that name, for a bare name inside it to mean `self`'s.
     func hasMember(_ type: TypeExpression, named name: String) -> Bool {
-        // A value of no type known yet (`self` in an extension of `Collection`) has the members the
-        // collections share, which `Array` has all of.
-        if type.isHole { return hasMember(.list(.unknown), named: name) }
-        if describe(type)?.instanceMember(name) != nil { return true }
+        // A type's own, or for a type parameter (`Self` in an extension of a protocol), what its
+        // constraints give it.
+        if describedTypes(of: type).contains(where: { $0.instanceMember(name) != nil }) {
+            return true
+        }
         if type.plainName != nil { return false }
         if let (bridgedType, _) = bridged(type) {
             return bridgedType.lowered.contains { !$0.isStatic && $0.name == name }

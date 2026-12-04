@@ -15,6 +15,29 @@ import Testing
     #expect(try swiit.evaluate("(1...4).size()") == 4)
 }
 
+@Test func anExtensionOfAProtocolGivesWhatEachTypeHasForSelfAndItsAssociatedTypes() throws {
+    let swiit = Interpreter()
+    _ = try swiit.evaluate(
+        "extension Collection { func head() -> Element? { first }; func me() -> Self { self } }"
+    )
+    let types = try ["\"hey\".head()", "[3, 4].head()", "\"ab\".me()", "[1].me()"]
+        .map { try swiit.typeExpression(ofExpression: $0).description }
+    #expect(types == ["Character?", "Int?", "String", "[Int]"])
+    #expect(try swiit.evaluate("[3, 4].head()") == 3)
+}
+
+@Test func aGenericValueHasTheMembersOfSwiftsProtocolsItIsConstrainedTo() throws {
+    let swiit = Interpreter()
+    _ = try swiit.evaluate(
+        """
+        func firstOf<C: Collection>(_ c: C) -> C.Element? { c.first }
+        func shuffledCount<S: Sequence>(_ s: S) -> Int { s.shuffled().count }
+        """
+    )
+    #expect(try swiit.typeExpression(ofExpression: "firstOf(\"ab\")").description == "Character?")
+    #expect(try swiit.evaluate("shuffledCount(1...3)") == 3)
+}
+
 @Test func anExtensionOfSequenceReachesWhatIteratesOnly() throws {
     let swiit = Interpreter()
     _ = try swiit.evaluate("extension Sequence { func marked() -> Int { 1 } }")

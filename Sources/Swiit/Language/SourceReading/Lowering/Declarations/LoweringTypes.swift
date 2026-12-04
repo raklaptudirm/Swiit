@@ -110,7 +110,12 @@ extension Lowering {
             return TypeExpression.spelled(name, arguments) ?? .named(name, arguments)
         }
         if let alias = aliases[name] { return alias }
-        if name == "Self", let current = currentType { return .named(current) }
+        if name == "Self", let current = currentType {
+            // In a protocol or an extension of one, whatever type conforms; in a type, the type.
+            let isProtocol =
+                facts.protocols.contains(current) || Bridge.currentProtocols[current] != nil
+            return isProtocol ? .parameter("Self") : .named(current)
+        }
         if name == "AnyObject", bound[name] == nil, !declaredTypes.contains(name) {
             return .any
         }
@@ -118,12 +123,12 @@ extension Lowering {
         if let nested = nestedNames[name] { return .named(nested) }
         if let spelled = TypeExpression.spelled(name) { return spelled }
         if name == "Void" { return .void }
-        // `any Collection`, `any Numeric`: Swift's protocols as types hold any value of a type
-        // that conforms; a sequence's, any sequence, of elements of any type.
+        // `any Error`, `any Codable`: a protocol Swiit has that the bridge does not describe holds
+        // any value. One it describes is bound, and named.
         if Lowering.protocols.contains(name), bound[name] != .type,
             !declaredTypes.contains(name)
         {
-            return Bridge.sequenceProtocols.contains(name) ? .someSequence(.any) : .any
+            return .any
         }
         guard declaredTypes.contains(name) || bound[name] == .type else {
             throw SyntaxError("unknown type '\(name)'")

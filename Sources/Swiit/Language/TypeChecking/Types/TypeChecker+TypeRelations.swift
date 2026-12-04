@@ -414,6 +414,6 @@ extension TypeChecker {
         guard case .conforms(to: let type) = constraint, let name = type.plainName else {
             return false
         }
-        return Bridge.sequenceProtocols.contains(name)
+        return protocolClosure(name).contains("Sequence")
     }
 }

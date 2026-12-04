@@ -321,7 +321,7 @@ extension TypeChecker {
         let base = erased(written)
         // What the type declares, or an extension (or a protocol's default) adds.
         let description = describe(base)
-        let bindings = typeArguments(of: written)
+        let bindings = memberBindings(of: written)
         switch description?.instanceMember(name) {
         case .property(let property)?: return substitute(property.type, bindings)
         case .methods(let methods, _)?:

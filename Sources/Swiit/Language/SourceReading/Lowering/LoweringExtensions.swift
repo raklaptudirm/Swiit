@@ -32,12 +32,13 @@ extension Lowering {
         currentType = target
         typePrefix = target + "."
         // The type parameters its members name: a generic type's own (`Element` of
-        // `Stack<Element>`, `Key` and `Value` of a Dictionary), or what a collection protocol calls
-        // its items; with what the `where` clause asks of them.
+        // `Stack<Element>`, `Key` and `Value` of a Dictionary), or a protocol of Swift's associated
+        // types (`Element` of Sequence); with what the `where` clause asks of them.
         let declared =
             facts.generics[target]
             ?? Bridge.current[written]?.genericParameters
-            ?? (Bridge.sequenceProtocols.contains(written) ? [.init(name: "Element")] : [])
+            ?? Bridge.associatedTypes(of: written, in: Bridge.currentProtocols)
+            .map { Symbol.GenericParameter(name: $0) }
         let generics = genericParameters(nil, where: node.genericWhereClause, starting: declared)
         typeParameters = Set(declared.map(\.name))
         defer {

@@ -367,7 +367,7 @@ extension TypeChecker {
             let ofAValue =
                 !(description.kind == .protocol
                 || origin == .declaration && description.isClass)
-            var bindings = typeArguments(of: written)
+            var bindings = memberBindings(of: written)
             if description.kind == .protocol {
                 bindings.merge(protocolBindings(of: base, description)) { own, _ in own }
             }
