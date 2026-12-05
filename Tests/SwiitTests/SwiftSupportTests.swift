@@ -569,3 +569,11 @@ private func renderedArticle() -> String {
         "Sources/Swiit/Swiit.docc/SwiftSupport.md is out of date: run SWIIT_WRITE_SUPPORT=1 swift test --filter theSupportArticleIsCurrent"
     )
 }
+
+@Test func aSwiftValueHeldAsItIsThatIsASequenceIsReadAsItsElements() throws {
+    // A Substring is held as Swift's, not boxed: what takes a sequence takes its Characters.
+    let swiit = Interpreter()
+    #expect(try swiit.evaluate(#"Array("hey".prefix(2)) == ["h", "e"]"#) == true)
+    #expect(try swiit.evaluate(#"Set("hey".dropFirst()).count"#) == 2)
+    #expect(try swiit.evaluate(#""abc".dropFirst().map { $0.uppercased() } == ["B", "C"]"#) == true)
+}

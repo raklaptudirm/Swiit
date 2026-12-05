@@ -65,11 +65,12 @@ extension Interpreter {
                 }
                 return AnyIterator(IntegerIterator(next: lower, last: upper - 1))
             }
-            guard let sequence = box.value as? any Sequence else { return nil }
-            return iterator(sequence)
         default:
-            return nil
+            break
         }
+        // A Swift value held as it is that is a sequence: its elements (a Substring's Characters).
+        guard let sequence = value.heldSwiftValue as? any Sequence else { return nil }
+        return iterator(sequence)
     }
 
     /// The Ints from `next` to `last`, one at a time, as values.

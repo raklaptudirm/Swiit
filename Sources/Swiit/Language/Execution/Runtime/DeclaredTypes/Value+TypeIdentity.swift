@@ -35,6 +35,17 @@ extension Value {
         }
     }
 
+    /// The value Swiit holds for Swift, as Swift's: a `Character`, a `Substring`, or a boxed value
+    /// (`Date`). Nil for the rest.
+    var heldSwiftValue: Any? {
+        switch storage {
+        case .character(let character): character
+        case .substring(let substring): substring
+        case .object(let box as SwiftValue): box.value
+        default: nil
+        }
+    }
+
     /// The Swift type of a value Swiit holds for Swift: `Character` and `Substring`, which have
     /// forms of Swiit's own, and a boxed value's (`Date`). Nil for the rest.
     var swiftTypeName: String? {
