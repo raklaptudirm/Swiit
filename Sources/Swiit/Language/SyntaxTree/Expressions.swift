@@ -102,6 +102,10 @@ indirect enum Expr: Equatable, Sendable {
     /// A cast that always succeeds, the value being of that type already: it gives the value
     /// (`true` for `is`). Only the checker makes these.
     case decidedCast(Expr, TypeExpression, CastKind)
+    /// What gives the metatype of a type with no other type among its values (`type(of: x)` for an
+    /// `Int?`): the expression, run for what it does, then the value that stands for the type. Only
+    /// the checker makes these.
+    case decidedType(Expr, Value)
     /// `#filePath`: the path of the script it's in.
     case filePath
     /// `#name(arguments)`: an expression macro the host registered (`ExpressionMacro`), which the

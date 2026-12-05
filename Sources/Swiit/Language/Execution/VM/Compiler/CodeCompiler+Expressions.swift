@@ -244,6 +244,9 @@ extension CodeCompiler {
             // The value, made for what making it does; `is` gives `true`.
             try self.expression(inner, into: destination)
             if kind == .check { try self.expression(.literal(.bool(true)), into: destination) }
+        case .decidedType(let inner, let type):
+            try self.expression(inner, into: destination)
+            try self.expression(.literal(type), into: destination)
         case .cast(let inner, let type, let kind):
             let source = try operand(inner)
             code.types.append(type)

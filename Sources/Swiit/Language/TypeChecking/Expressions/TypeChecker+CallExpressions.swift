@@ -19,6 +19,7 @@ extension TypeChecker {
             } else {
                 expr = .call(callee, arguments)
             }
+            decideType(&expr, type)
             return type
         case .bridged(let typeName, let index, var receiver, var arguments):
             // Made by the checker, and typed again when what holds it is (an
@@ -184,5 +185,27 @@ extension TypeChecker {
             return .variable(parameter.name)
         }
         return .member(base, name)
+    }
+
+    /// `type(of: x)` for an `Int?`: a call that gives the metatype of a type with no other type
+    /// among its values gives that type, which the value doesn't say when it runs.
+    private func decideType(_ call: inout Expr, _ type: TypeExpression) {
+        if case .metatype(let metatype) = type, isOnlyTypeOfItsValues(metatype.instance) {
+            call = .decidedType(call, interpreter.decidedTypeValue(metatype.instance))
+        }
+    }
+
+    /// Whether every value of `type` is of it exactly and doesn't say so when it runs: a tuple, a
+    /// function, or one of Swift's generic types (`Int?`, `[Int]`), so a metatype of it is the type
+    /// itself. A value of Swiit's own types names its type; a class's, a protocol's or a type
+    /// parameter's can be of another type.
+    func isOnlyTypeOfItsValues(_ type: TypeExpression) -> Bool {
+        switch type {
+        case .tuple, .function: return true
+        case .named(let named) where !named.arguments.isEmpty:
+            guard case .swiftType? = lookup(named.reference.name) else { return false }
+            return type.sequenceElement == nil && describe(type)?.kind != .protocol
+        default: return false
+        }
     }
 }

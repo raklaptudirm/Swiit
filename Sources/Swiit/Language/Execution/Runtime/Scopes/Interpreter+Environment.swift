@@ -45,6 +45,9 @@ extension Interpreter {
             return try describing(enumValue, debug: debug)
         case .string(let text):
             return debug ? value.debugDescription : text
+        // What holds nothing, its type unknown, is an optional's nil (Void's, its type knows).
+        case .nothing:
+            return "nil"
         // A type is shown as its name, as `print(Int.self)` does.
         case .object(let type as StructType):
             return type.name
@@ -104,6 +107,8 @@ extension Interpreter {
                     })
                     .joined(separator: ", ") + "]"
             }
+        } else if type == .void, value == .nothing {
+            return "()"
         } else if case .tuple(let tuple) = type, !tuple.elements.isEmpty {
             let elements = tuple.elements
             if let record = value.record, record.typeName == nil,

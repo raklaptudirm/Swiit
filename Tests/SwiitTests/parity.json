@@ -2265,7 +2265,7 @@
   "name": "swift-test/issue-85020",
   "source": "// RUN: %target-run-simple-swift | %FileCheck %s\n\n// https://github.com/swiftlang/swift/issues/85020\n\n// REQUIRES: executable_test\n\nstruct Store {\n  let theType: Any.Type\n\n  init(of theType: Any.Type) {\n    print(\"init from TYPE: \\(theType)\")\n    self.theType = theType\n  }\n\n  init(of instance: Any) {\n    print(\"init from VALUE: \\(instance)\")\n    self.init(of: type(of: instance))\n  }\n}\n\nlet a: (any Numeric)? = 42\nprint(\"a: \\(type(of: a))\")\n// CHECK: a: Optional<Numeric>\n\nlet storeA = Store(of: a!)\n// CHECK-NEXT: init from VALUE: 42\n// CHECK-NEXT: init from TYPE: Int\n\nlet b: (any Numeric.Type)? = type(of: 42)\nprint(\"b: \\(type(of: b))\")\n// CHECK-NEXT: b: Optional<Numeric.Type>\n\nlet storeB = Store(of: b!)\n// CHECK-NEXT: init from TYPE: Int\n\n",
   "expected": "a: Optional<Numeric>\ninit from VALUE: 42\ninit from TYPE: Int\nb: Optional<Numeric.Type>\ninit from TYPE: Int\n",
-  "status": "todo"
+  "status": "ok"
  },
  {
   "name": "swift-test/lifetime_nonmutating_address_only",
@@ -2499,6 +2499,48 @@
   "name": "a type held in a value is made and asked by what its type or its constraints declare",
   "source": "protocol Makeable { init(); static func make(_ n: Int) -> Self }\nstruct Box: Makeable { var n = 0; init() {}; init(n: Int) { self.n = n }; static func make(_ n: Int) -> Box { Box(n: n) } }\nfunc build<T: Makeable>(_ t: T.Type) -> T { t.init() }\nfunc made<T: Makeable>(_ t: T.Type) -> T { t.make(3) }\nprint(build(Box.self).n, made(Box.self).n)\nlet t = Box.self\nprint(t.init(n: 2).n, t.make(5).n)\nlet i = Int.self\nprint(i.init(7), i.init(\"8\") ?? 0)\n",
   "expected": "0 3\n2 5\n7 8\n",
+  "status": "ok"
+ },
+ {
+  "name": "type(of:) of optionals",
+  "source": "let a: Int? = 5; let b: Character? = nil; print(type(of: a), type(of: b))",
+  "expected": "Optional<Int> Optional<Character>\n",
+  "status": "ok"
+ },
+ {
+  "name": "type(of:) of generic types",
+  "source": "let a: Int? = 5; print(type(of: [a]), type(of: [1]), type(of: (1, a)), type(of: [\"a\": 1]))",
+  "expected": "Array<Optional<Int>> Array<Int> (Int, Optional<Int>) Dictionary<String, Int>\n",
+  "status": "ok"
+ },
+ {
+  "name": "type(of:) of void and a function",
+  "source": "print(type(of: ()), type(of: { (x: Int) in x }))",
+  "expected": "() (Int) -> Int\n",
+  "status": "ok"
+ },
+ {
+  "name": "an optional as Any",
+  "source": "let n: Int? = nil; let s: Int? = 3; print(n as Any, s as Any)",
+  "expected": "nil Optional(3)\n",
+  "status": "ok"
+ },
+ {
+  "name": "nil held as Any",
+  "source": "let n: Int? = nil; let y: Any = n as Any; print(y, [y])",
+  "expected": "nil [nil]\n",
+  "status": "ok"
+ },
+ {
+  "name": "void printed",
+  "source": "func v() {}; print(()); print(v())",
+  "expected": "()\n()\n",
+  "status": "ok"
+ },
+ {
+  "name": "a substring as a sequence",
+  "source": "print(Array(\"hey\".prefix(2)), Set(\"hey\".dropFirst()).count)",
+  "expected": "[\"h\", \"e\"] 2\n",
   "status": "ok"
  }
 ]

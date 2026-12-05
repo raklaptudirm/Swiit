@@ -19,9 +19,9 @@ extension TypeChecker {
     }
 
     /// Whether showing a value of this type needs the type: one holding an
-    /// optional, whose `nil` and `Optional(5)` the value alone doesn't tell.
+    /// optional, whose `nil` and `Optional(5)` the value alone doesn't tell, or Void's `()`.
     static func isShownByType(_ type: TypeExpression) -> Bool {
-        if type.optionalWrapped != nil { return true }
+        if type.optionalWrapped != nil || type == .void { return true }
         if let element = type.arrayElement { return isShownByType(element) }
         if let (key, value) = type.dictionaryTypes {
             return isShownByType(key) || isShownByType(value)
@@ -97,7 +97,7 @@ extension TypeChecker {
             .chosen, .extensionMethod,
             .specialized,
             .voidValue, .described,
-            .inoutArgument, .cast, .decidedCast:
+            .inoutArgument, .cast, .decidedCast, .decidedType:
             return try typeOfWrapper(&expr, expecting: expected)
         case .macro(let name, let arguments):
             return try typeOfMacro(&expr, name, arguments, expecting: expected)

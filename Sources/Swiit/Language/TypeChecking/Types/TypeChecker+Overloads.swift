@@ -313,10 +313,7 @@ extension TypeChecker {
             unify(parameter.type, actual, &bindings)
             solveSameTypeRequirements(of: signature, &bindings)
             convert(&arguments[index].value, from: actual, to: wanted)
-            // `print(x)` shows an optional as Swift does, which the type says.
-            if parameter.showsByType, TypeChecker.isShownByType(actual) {
-                arguments[index].value = .described(arguments[index].value, actual)
-            }
+            if parameter.showsByType { try showByType(&arguments[index].value, actual) }
             if case .function(let function) = actual, function.isThrowing { argumentsThrow = true }
             // Measured against the parameter as the argument bound it: binding a type parameter
             // is no conversion.
@@ -500,6 +497,18 @@ extension TypeChecker {
     /// `some Sequence<E>`, the form Swiit writes Swift's sequences in.
     private func isProtocol(_ type: TypeExpression) -> Bool {
         type.sequenceElement != nil || describe(type)?.kind == .protocol
+    }
+
+    /// `print(x)` shows an optional as Swift does, which the type says: `x as Any`'s is x's, which is
+    /// what the `Any` holds.
+    private func showByType(_ argument: inout Expr, _ type: TypeExpression) throws {
+        var shown = type
+        if case .cast(var inner, _, .upcast) = argument {
+            shown = try typeOf(&inner)
+        } else if case .decidedCast(var inner, _, .upcast) = argument {
+            shown = try typeOf(&inner)
+        }
+        if TypeChecker.isShownByType(shown) { argument = .described(argument, shown) }
     }
 
     /// Each type parameter is bound, and what it is bound to meets what the signature asks of it.

@@ -140,6 +140,11 @@ extension TypeChecker {
             let checked = try typeOfAnnotated(&inner, type)
             expr = .annotated(inner, type)
             return checked
+        // Typed again: the call it holds decides it again.
+        case .decidedType(var inner, _):
+            let type = try typeOf(&inner, expecting: expected)
+            expr = inner
+            return type
         case .forceUnwrap(var inner):
             let type = try typeOf(&inner)
             expr = .forceUnwrap(inner)

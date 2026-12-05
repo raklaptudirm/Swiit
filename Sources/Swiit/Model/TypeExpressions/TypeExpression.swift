@@ -203,6 +203,29 @@ public indirect enum TypeExpression: Sendable, Hashable, CustomStringConvertible
     }
 }
 
+extension TypeExpression {
+    /// The type as Swift prints it when a program runs (`print(type(of: x))`): each generic type
+    /// with its arguments, none of the sugar, so `Optional<Int>`, `Array<Int>`, `()`.
+    var printedName: String {
+        switch self {
+        case .named(let named) where named.arguments.isEmpty: named.reference.name
+        case .named(let named):
+            "\(named.reference.name)<\(named.arguments.map(\.printedName).joined(separator: ", "))>"
+        case .parameter(let parameter): parameter.name
+        case .function(let function):
+            "(\(function.parameters.map(\.type.printedName).joined(separator: ", ")))"
+                + (function.isAsync ? " async" : "") + function.throwingText
+                + " -> \(function.returns.printedName)"
+        case .metatype(let metatype): "\(metatype.instance.printedName).Type"
+        case .tuple(let tuple):
+            "("
+                + tuple.elements.map { ($0.label.map { "\($0): " } ?? "") + $0.type.printedName }
+                .joined(separator: ", ")
+                + ")"
+        }
+    }
+}
+
 extension TypeExpression.Named: CustomStringConvertible {
     /// As Swift writes it: `[Int]`, `[String: Int]`, `Int?`, or the name with its arguments.
     public var description: String {

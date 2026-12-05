@@ -315,7 +315,22 @@ extension FrameResolver {
     /// An expression with the locals it names read from their slots, and its closures each with
     /// a frame of its own. What is not looked into is left as it was, to be run by name: an `if`
     /// expression that binds a name, and a pattern, whose bindings are made by name as they run.
+    /// What holds one expression and says more of it: the same, holding it resolved. Nil for
+    /// anything else.
+    private func operation(_ value: Expr) -> Expr? {
+        switch value {
+        case .forceUnwrap(let inner): .forceUnwrap(expression(inner))
+        case .cast(let inner, let type, let kind): .cast(expression(inner), type, kind)
+        case .decidedCast(let inner, let type, let kind):
+            .decidedCast(expression(inner), type, kind)
+        case .decidedType(let inner, let type): .decidedType(expression(inner), type)
+        case .described(let inner, let type): .described(expression(inner), type)
+        default: nil
+        }
+    }
+
     private func expression(_ value: Expr) -> Expr {
+        if let operation = operation(value) { return operation }
         switch value {
         case .variable(let name):
             return visible.last(where: { $0.name == name }).map(Expr.local) ?? value
@@ -332,16 +347,8 @@ extension FrameResolver {
             return .indexDefault(expression(base), expression(key), expression(fallback))
         case .subscripted(let base, let arguments):
             return .subscripted(expression(base), arguments.map(argument))
-        case .forceUnwrap(let inner):
-            return .forceUnwrap(expression(inner))
         case .optionalMember(let base, let name):
             return .optionalMember(expression(base), name)
-        case .cast(let inner, let type, let kind):
-            return .cast(expression(inner), type, kind)
-        case .decidedCast(let inner, let type, let kind):
-            return .decidedCast(expression(inner), type, kind)
-        case .described(let inner, let type):
-            return .described(expression(inner), type)
         case .closure(var literal):
             // A local it names is shared with it, and so is kept where both can reach it.
             for name in literal.names.names {

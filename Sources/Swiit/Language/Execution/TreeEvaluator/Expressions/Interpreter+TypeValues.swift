@@ -57,6 +57,17 @@ extension Interpreter {
         return lookup(name)?.value
     }
 
+    /// The value that stands for a type the checker decided: a declared type's own, or one that
+    /// prints as Swift prints the type (`Optional<Int>`).
+    func decidedTypeValue(_ type: TypeExpression) -> Value {
+        if case .named(let named) = type, named.arguments.isEmpty,
+            let value = typeValue(of: type)
+        {
+            return value
+        }
+        return .object(NativeTypeName(type.printedName))
+    }
+
     /// The type a type value stands for, to test a value against.
     func representedType(ofTypeValue value: Value) -> TypeExpression? {
         guard case .object(let object) = value.storage else { return nil }
