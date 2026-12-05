@@ -127,12 +127,11 @@ extension TypeChecker {
     }
 
     func conforms(_ type: TypeExpression, to proto: String) -> Bool {
-        // `=String`: a bridged member for one element type only
-        // (`joined(separator:)` where Element == String).
-        if TypeChecker.looseProtocols.contains(proto) { return true }
         if proto.contains(" & ") {
             return proto.components(separatedBy: " & ").allSatisfy { conforms(type, to: $0) }
         }
+        // `=String`: a bridged member for one element type only
+        // (`joined(separator:)` where Element == String).
         if proto.hasPrefix("=") {
             return type.isHole || type.description == String(proto.dropFirst())
         }
@@ -146,7 +145,6 @@ extension TypeChecker {
             }
             return false
         }
-        if proto == "CustomStringConvertible" { return true }
         // Swiit's own kinds, which aren't Swift types yet (foundations
         // step 4 makes them so, and these rules go).
         if type.isHole { return true }

@@ -107,3 +107,38 @@ import Testing
         try swiit.evaluate("var fs: [() -> Int] = [{ 10 }, { 20 }]\nfs[1]()") == 20
     )
 }
+
+@Test func aTypeHasWhatTheProtocolsItNamesRequireUnlessSwiftDerivesIt() throws {
+    let swiit = Interpreter()
+    // Swift writes Equatable from the fields; CustomStringConvertible asks for a description.
+    _ = try swiit.evaluate("struct Pair: Equatable { var a: Int; var b: Int }")
+    #expect(throws: Error.self) { try swiit.evaluate("struct Shown: CustomStringConvertible {}") }
+    _ = try swiit.evaluate(
+        "struct Named: CustomStringConvertible { var description: String { \"n\" } }"
+    )
+    // A protocol a generic asks for is met only by a type that conforms to it.
+    _ = try swiit.evaluate("func same<T: Numeric>(_ x: T) -> T { x }")
+    #expect(try swiit.evaluate("same(2)") == 2)
+    #expect(throws: Error.self) { try swiit.evaluate("same(\"a\")") }
+}
+
+@Test func swiftsNameForProtocolsTogetherStandsForEach() throws {
+    let swiit = Interpreter()
+    _ = try swiit.evaluate(
+        """
+        struct Point: Codable { var x: Int }
+        func encoded<T: Encodable>(_ value: T) -> Int { 1 }
+        func decoded<T: Decodable>(_ value: T) -> Int { 2 }
+        """
+    )
+    #expect(try swiit.evaluate("encoded(Point(x: 1)) + decoded(Point(x: 1))") == 3)
+    #expect(try swiit.evaluate("let any: any Codable = Point(x: 1); 0") == 0)
+}
+
+@Test func aTypeParameterPassesAsTheProtocolsItsConstraintsMakeItConformTo() throws {
+    // `init<S: Sequence & LosslessStringConvertible>(_:) where S.Element == Character` is more
+    // specific than `init(_: some Sequence<Character>)` and `init<T: LosslessStringConvertible>`.
+    let swiit = Interpreter()
+    #expect(try swiit.evaluate(#"String("x")"#) == "x")
+    #expect(try swiit.evaluate(#"String("ab".dropFirst())"#) == "b")
+}

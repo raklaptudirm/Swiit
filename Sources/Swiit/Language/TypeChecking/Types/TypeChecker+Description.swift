@@ -241,15 +241,18 @@ extension TypeChecker {
         return description
     }
 
-    /// What a protocol asks, with what each protocol it takes in asks.
+    /// What a value of a protocol has: what it asks, with what each protocol it takes in asks, and
+    /// what Swift's extensions of them give.
     private func requirementMembers(of name: String) -> MemberSet {
         var members = MemberSet()
-        for required in protocolClosure(name).compactMap({ protocolInfo(named: $0) }) {
-            for (property, requirement) in required.declared.properties
+        let protocols = protocolClosure(name).compactMap { protocolInfo(named: $0) }
+        // What each asks, then what Swift's extensions of each give.
+        for required in protocols.map(\.declared) + protocols.map(\.extended) {
+            for (property, requirement) in required.properties
             where members.properties[property] == nil {
                 members.properties[property] = requirement
             }
-            for (method, signatures) in required.declared.methods {
+            for (method, signatures) in required.methods {
                 // A protocol restates what one it takes in asks, more precisely (`Collection`'s
                 // `prefix(_:)` gives a SubSequence): the closer one is the member.
                 let found = members.methods[method] ?? []
@@ -260,14 +263,14 @@ extension TypeChecker {
                     }
                 }
             }
-            for (property, requirement) in required.declared.staticProperties
+            for (property, requirement) in required.staticProperties
             where members.staticProperties[property] == nil {
                 members.staticProperties[property] = requirement
             }
-            for (method, signatures) in required.declared.staticMethods {
+            for (method, signatures) in required.staticMethods {
                 members.staticMethods[method, default: []] += signatures
             }
-            members.initializers += required.declared.initializers
+            members.initializers += required.initializers
         }
         for (method, signatures) in members.methods {
             members.methods[method] = signatures.enumerated()

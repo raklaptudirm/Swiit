@@ -31,6 +31,12 @@ enum Bridge {
             .map { ($0.name, $0.lowering()) }
     )
 
+    /// Swift's names for several protocols together, with the protocols each stands for: `Codable`
+    /// is `Decodable` and `Encodable`.
+    static let protocolCompositions: [String: [String]] = StandardLibraryBridge.protocolCompositions
+        .merging(SystemBridge.protocolCompositions) { first, _ in first }
+        .merging(FoundationBridge.protocolCompositions) { first, _ in first }
+
     /// Swift's protocols as the interpreter running script code on this thread has them, its host's
     /// among them, or the core's where none is.
     static var currentProtocols: [String: ImplementedType] {

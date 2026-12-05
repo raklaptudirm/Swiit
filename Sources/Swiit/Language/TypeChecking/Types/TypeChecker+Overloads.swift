@@ -126,7 +126,13 @@ extension TypeChecker {
         // Every type parameter `b` takes, its own and its type's (`init(_: T)` of a `B<T>`).
         let general = Set(b.parameters.flatMap { $0.type.parameterNames })
         for (given, wanted) in zip(a.parameters, b.parameters)
-        where !isPassable(given.type, as: wanted.type, general: general, &bindings) {
+        where !isPassable(
+            given.type,
+            as: wanted.type,
+            general: general,
+            given: a.generics,
+            &bindings
+        ) {
             return false
         }
 
@@ -148,11 +154,13 @@ extension TypeChecker {
     }
 
     /// Whether a value of type `given` can be passed where `wanted` is, `general` being the type
-    /// parameters of `wanted`'s, bound in `bindings` as they are met.
+    /// parameters of `wanted`'s, bound in `bindings` as they are met, and `givenGenerics` what the
+    /// type parameters of `given`'s ask.
     private func isPassable(
         _ given: TypeExpression,
         as wanted: TypeExpression,
         general: Set<String>,
+        given givenGenerics: [Symbol.GenericParameter],
         _ bindings: inout [String: TypeExpression]
     ) -> Bool {
         if case .parameter(let parameter) = wanted, general.contains(parameter.name) {
@@ -162,36 +170,84 @@ extension TypeChecker {
         }
         if wanted == .any { return true }
         switch (given, wanted) {
+        case (.parameter(let parameter), _) where isProtocol(wanted):
+            // A type its constraints make conform, and a sequence whose elements go where the
+            // protocol's do: `S: Sequence` with `S.Element == Character` as a
+            // `some Sequence<Character>`.
+            func asked(of name: String) -> [Symbol.Constraint] {
+                givenGenerics.first { $0.name == name }?.constraints ?? []
+            }
+            let conformed = asked(of: parameter.name).flatMap { protocolClosure($0.refinementKey) }
+            guard let name = extensionKey(of: wanted), conformed.contains(name) else {
+                return false
+            }
+            guard let element = wanted.sequenceElement else { return true }
+            let elements = asked(of: "\(parameter.name).Element")
+                .compactMap {
+                    if case .equals(let type) = $0 { type } else { nil }
+                }
+            guard let given = elements.first else { return false }
+            return isPassable(given, as: element, general: general, given: givenGenerics, &bindings)
         case (.parameter, _):
             // Any type at all can't go where one type is wanted.
             return given == wanted
         case (.named(let a), .named(let b)) where a.reference == b.reference:
             guard a.arguments.count == b.arguments.count else { return false }
             return zip(a.arguments, b.arguments)
-                .allSatisfy { isPassable($0, as: $1, general: general, &bindings) }
+                .allSatisfy {
+                    isPassable($0, as: $1, general: general, given: givenGenerics, &bindings)
+                }
         case (.metatype(let a), .metatype(let b)):
-            return isPassable(a.instance, as: b.instance, general: general, &bindings)
+            return isPassable(
+                a.instance,
+                as: b.instance,
+                general: general,
+                given: givenGenerics,
+                &bindings
+            )
         case (.function(let a), .function(let b)):
             // Matched part by part: `(T) -> Void` goes where `(T) -> U` is wanted.
             guard a.parameters.count == b.parameters.count, a.isAsync == b.isAsync else {
                 return false
             }
             return zip(a.parameters, b.parameters)
-                .allSatisfy { isPassable($0.type, as: $1.type, general: general, &bindings) }
-                && isPassable(a.returns, as: b.returns, general: general, &bindings)
+                .allSatisfy {
+                    isPassable(
+                        $0.type,
+                        as: $1.type,
+                        general: general,
+                        given: givenGenerics,
+                        &bindings
+                    )
+                }
+                && isPassable(
+                    a.returns,
+                    as: b.returns,
+                    general: general,
+                    given: givenGenerics,
+                    &bindings
+                )
         case (.tuple(let a), .tuple(let b)):
             // Labels go where they are wanted, or where none are: `(key:value:)` as `(K, V)`.
             guard a.elements.count == b.elements.count,
                 zip(a.elements, b.elements).allSatisfy({ $1.label == nil || $0.label == $1.label })
             else { return false }
             return zip(a.elements, b.elements)
-                .allSatisfy { isPassable($0.type, as: $1.type, general: general, &bindings) }
+                .allSatisfy {
+                    isPassable(
+                        $0.type,
+                        as: $1.type,
+                        general: general,
+                        given: givenGenerics,
+                        &bindings
+                    )
+                }
         case (_, _) where isProtocol(wanted):
             // Any type conforming to it, and a sequence whose elements go where its elements do.
             guard fits(given, wanted) else { return false }
             guard let element = wanted.sequenceElement else { return true }
             guard let given = associatedType("Element", of: given) else { return false }
-            return isPassable(given, as: element, general: general, &bindings)
+            return isPassable(given, as: element, general: general, given: givenGenerics, &bindings)
         default:
             return given == wanted || !wanted.mentionsParameters && fits(given, wanted)
         }

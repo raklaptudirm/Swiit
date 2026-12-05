@@ -56,12 +56,14 @@ extension TypeChecker {
     }
 
     func checkEnum(_ decl: inout EnumDecl) throws {
-        for proto in decl.conformances where !TypeChecker.askNothingOfMembers.contains(proto) {
-            if protocolInfo(named: proto) != nil, !hasOwnConformanceRules(proto) {
-                try checkConformance(of: decl.name, to: proto); continue
-            }
-            // Iterating needs a `makeIterator` of its own, which nothing declared in Swiit has yet.
-            if proto == "Sequence" { throw TypeError("\(decl.name) can't be a Sequence yet") }
+        if decl.conformances.contains(where: { protocolClosure($0).contains("Sequence") }) {
+            throw TypeError("\(decl.name) can't be a Sequence yet")
+        }
+        try checkConformances(
+            of: decl.name,
+            to: decl.conformances,
+            derived: TypeChecker.derivedConformances.union(["Comparable"])
+        ) { proto in
             for enumCase in decl.cases {
                 for value in enumCase.associated where !conforms(value.type, to: proto) {
                     throw TypeError(

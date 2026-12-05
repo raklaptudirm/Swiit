@@ -567,6 +567,25 @@ let protocolDescriptions = protocolsToDescribe.map {
 output +=
     "    \(access) static let protocols: [ImplementedType] = [\n"
     + protocolDescriptions.map { "        \($0),\n" }.joined() + "    ]\n"
+// The module's names for protocols together (`Codable` is `Decodable & Encodable`).
+let compositions = graph.symbols
+    .filter {
+        $0.kind.identifier == "swift.typealias" && $0.pathComponents.count == 1
+            && $0.accessLevel == "public" && isDescribable($0.pathComponents[0]) && available($0)
+    }
+    .compactMap { symbol -> String? in
+        let text = (symbol.declarationFragments ?? []).map(\.spelling).joined()
+        guard let equals = text.range(of: "=") else { return nil }
+        let parts = text[equals.upperBound...].split(separator: "&")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        guard parts.count > 1, parts.allSatisfy(describedProtocols.contains) else { return nil }
+        return "\(quoted(symbol.pathComponents[0])): [\(parts.map(quoted).joined(separator: ", "))]"
+    }
+    .sorted()
+output +=
+    "    \(access) static let protocolCompositions: [String: [String]] = [\n"
+    + (compositions.isEmpty ? "        :\n" : compositions.map { "        \($0),\n" }.joined())
+    + "    ]\n"
 if !functionNames.isEmpty {
     var functions: [String] = []
     for name in functionNames {

@@ -8,12 +8,12 @@ extension Lowering {
         let name = typePrefix + node.name.text
         var declaration = ProtocolDecl(name: name)
         // `protocol P: class` limits it to classes, as AnyObject does.
-        declaration.inherited =
+        declaration.inherited = try conformedProtocols(
             node.inheritanceClause?.inheritedTypes
-            .map {
-                $0.type.trimmedDescription == "class" ? "AnyObject" : $0.type.trimmedDescription
-            } ?? []
-        try checkProtocols(declaration.inherited)
+                .map {
+                    $0.type.trimmedDescription == "class" ? "AnyObject" : $0.type.trimmedDescription
+                } ?? []
+        )
         // The types the conforming type chooses are only known to it.
         let outerParameters = typeParameters
         defer { typeParameters = outerParameters }
@@ -97,33 +97,23 @@ extension Lowering {
         return declaration
     }
 
-    /// What a type can say it conforms to: the protocols Swiit has, and those declared.
-    func checkProtocols(_ names: [String]) throws {
-        for name in names
-        where !Lowering.protocols.contains(name)
-            && !declaredTypes.contains(nestedNames[name] ?? name)
-            && bound[name] != .type
-        {
-            throw SyntaxError(
-                "unknown protocol '\(name)'; Swiit has \(Lowering.protocols.sorted().joined(separator: ", "))"
-            )
+    /// The protocols a type says it conforms to, each one the program can name: Swift's, or one it
+    /// declares. Swift's name for several together (`Codable`) stands for each of them, and
+    /// `AnyObject` is the language's own.
+    func conformedProtocols(_ names: [String]) throws -> [String] {
+        try names.flatMap { name -> [String] in
+            if let parts = Bridge.protocolCompositions[name], bound[name] == nil,
+                !declaredTypes.contains(name)
+            {
+                return parts
+            }
+            guard
+                name == "AnyObject" || declaredTypes.contains(nestedNames[name] ?? name)
+                    || bound[name] == .type || Bridge.currentProtocols[name] != nil
+            else {
+                throw SyntaxError("unknown protocol '\(name)'")
+            }
+            return [name]
         }
     }
-
-    /// The first group has a meaning here (the checker checks what they ask
-    /// for); the second are markers Swift's own code writes, with nothing to
-    /// check or do yet.
-    static let protocols: Set = [
-        "Equatable", "Hashable", "Comparable", "CustomStringConvertible", "Encodable", "Sequence",
-        "Error",
-        "CaseIterable", "Sendable", "Decodable", "Codable", "AnyObject",
-        "CustomDebugStringConvertible",
-        "Collection", "BidirectionalCollection", "RandomAccessCollection", "MutableCollection",
-        "RangeReplaceableCollection",
-        "Numeric", "SignedNumeric", "BinaryInteger", "FixedWidthInteger", "SignedInteger",
-        "UnsignedInteger",
-        "FloatingPoint", "BinaryFloatingPoint", "IteratorProtocol", "LosslessStringConvertible",
-        "Identifiable",
-        "ExpressibleByArrayLiteral", "ExpressibleByStringLiteral", "ExpressibleByIntegerLiteral",
-    ]
 }

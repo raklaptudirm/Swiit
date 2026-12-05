@@ -98,12 +98,13 @@ struct Reader {
     mutating func type() throws -> SType {
         var result: SType
         pos = skipSpacesCopy()
-        for word in [
-            "some ", "any ", "borrowing ", "consuming ", "sending ", "__owned ",
-            "__shared ",
-        ]
-        where consume(word.trimmingCharacters(in: .whitespaces)) {
+        for word in ["some ", "any "] where consume(word.trimmingCharacters(in: .whitespaces)) {
             throw Unsupported(reason: word)
+        }
+        // How a parameter is passed: a script's value is a copy, whichever it is.
+        for word in ["borrowing", "consuming", "sending", "__owned", "__shared"] where consume(word)
+        {
+            return try type()
         }
         if consume("inout") { return .inOut(try type()) }
         while consume("@escaping") {}

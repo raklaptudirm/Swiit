@@ -92,9 +92,9 @@ extension Lowering {
                 .map(\.name)
         )
         defer { typeParameters = outerParameters }
-        let conformances =
+        let conformances = try conformedProtocols(
             node.inheritanceClause?.inheritedTypes.map { $0.type.trimmedDescription } ?? []
-        try checkProtocols(conformances)
+        )
         let qualified = typePrefix + node.name.text
         var declaration = StructDecl(
             name: qualified,

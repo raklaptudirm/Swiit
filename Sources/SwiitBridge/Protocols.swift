@@ -64,15 +64,30 @@ func describedProtocol(
         }
     let kinds = [
         "swift.method", "swift.property", "swift.init", "swift.type.method", "swift.type.property",
+        "swift.func.op",
     ]
+    let own = graph.symbols.filter {
+        $0.pathComponents.count == 2 && $0.pathComponents[0] == name
+            && kinds.contains($0.kind.identifier) && $0.accessLevel == "public" && available($0)
+    }
+    func declaration(of symbol: Symbol) -> String {
+        (symbol.declarationFragments ?? []).map(\.spelling).joined()
+    }
+    // What the protocol's extensions give every type that conforms to it: a requirement one of
+    // them gives too (Comparable's `>`) has a default, which such a type need not write.
+    let given = Set(
+        own.filter { $0.swiftExtension != nil && $0.swiftExtension?.constraints?.isEmpty != false }
+            .map(declaration)
+    )
     var seen: Set<String> = []
-    for symbol in graph.symbols
-    where symbol.pathComponents.count == 2 && symbol.pathComponents[0] == name
-        && kinds.contains(symbol.kind.identifier) && symbol.accessLevel == "public"
-        && available(symbol)
-    {
+    for symbol in own {
         let title = symbol.pathComponents[1]
-        guard !title.hasPrefix("_"), title.first?.isLetter ?? false else { continue }
+        // An operator the protocol asks for (Comparable's `<`); one an extension adds is Swift's
+        // own code, which a value of a script's type has no part in.
+        let isOperator = symbol.kind.identifier == "swift.func.op"
+        guard !title.hasPrefix("_"),
+            title.first?.isLetter ?? false || isOperator && symbol.swiftExtension == nil
+        else { continue }
         // What every platform declares, as for a type's members.
         let declared = "\(name)\t\(symbol.kind.identifier)\t\(title)"
         thisPlatform.insert(declared)
@@ -83,15 +98,16 @@ func describedProtocol(
             guard (symbol.swiftExtension?.constraints ?? []).isEmpty else {
                 throw Unsupported(reason: "constrained protocol extension member")
             }
+            let declaration = declaration(of: symbol)
             let code = try describedRequirement(
                 symbol,
                 of: name,
                 associated: associatedNames,
-                described: described
+                described: described,
+                isGiven: given.contains(declaration)
             )
             // A requirement and the default an extension gives for it are declared alike: one is
             // enough.
-            let declaration = (symbol.declarationFragments ?? []).map(\.spelling).joined()
             guard seen.insert(declaration).inserted else { continue }
             members.append(declare(code))
         } catch let unsupported as Unsupported {
@@ -244,19 +260,20 @@ private func associatedConformances(of symbol: Symbol) -> [String] {
         .map { $0.trimmingCharacters(in: .whitespaces) }
 }
 
-/// A member of a protocol as a requirement: its signature, with `Self` and the protocol's associated
-/// types (`Self.Element`, `Element`) its type parameters.
+/// A member of a protocol as a requirement, or as a default implementation where an extension
+/// gives it (`isGiven`): its signature, with `Self` and the protocol's associated types
+/// (`Self.Element`, `Element`) its type parameters.
 private func describedRequirement(
     _ symbol: Symbol,
     of protocolName: String,
     associated: Set<String>,
-    described: Set<String>
+    described: Set<String>,
+    isGiven: Bool
 ) throws -> String {
+    let made = isGiven ? "ImplementedSymbol.defaultImplementation" : "ImplementedSymbol.requirement"
     let text = (symbol.declarationFragments ?? []).map(\.spelling).joined()
     let declaration = try parseDeclaration(text)
-    if declaration.isSubscript || declaration.isOperator {
-        throw Unsupported(reason: "protocol subscript or operator")
-    }
+    if declaration.isSubscript { throw Unsupported(reason: "protocol subscript") }
     let parameterNames = associated.union(declaration.generics.keys).union(["Self"])
 
     // A type as the requirement writes it, or nil if Swiit can't say it.
@@ -312,13 +329,13 @@ private func describedRequirement(
     switch declaration.kind {
     case .initializer:
         return
-            "ImplementedSymbol.requirement(.initializer(Symbol.Initializer(summary: \(quoted(symbol.summary)), \(attributesCode(of: text))signature: \(signature))))"
+            "\(made)(.initializer(Symbol.Initializer(summary: \(quoted(symbol.summary)), \(attributesCode(of: text))signature: \(signature))))"
     case .property:
         let settable = text.contains("set }") || text.contains("set}")
         return
-            "ImplementedSymbol.requirement(.property(Symbol.Property(\(head)type: \(typeExpression(returns)), isSettable: \(settable), isStatic: \(declaration.isStatic))))"
+            "\(made)(.property(Symbol.Property(\(head)type: \(typeExpression(returns)), isSettable: \(settable), isStatic: \(declaration.isStatic))))"
     case .method:
         return
-            "ImplementedSymbol.requirement(.method(Symbol.Method(\(head)signature: \(signature), isMutating: \(declaration.isMutating), isStatic: \(declaration.isStatic))))"
+            "\(made)(.method(Symbol.Method(\(head)signature: \(signature), isMutating: \(declaration.isMutating), isStatic: \(declaration.isStatic))))"
     }
 }

@@ -18,13 +18,13 @@ extension Lowering {
         typeParameters.formUnion(genericParameters(generics, where: whereClause).map(\.name))
         defer { typeParameters = outerParameters }
         // `Base<String>` is Base: its arguments only say what it holds.
-        let inherited =
+        let inherited = try conformedProtocols(
             inheritance?.inheritedTypes
-            .map { inheritedType -> String in
-                let text = inheritedType.type.trimmedDescription
-                return text.firstIndex(of: "<").map { String(text[..<$0]) } ?? text
-            } ?? []
-        try checkProtocols(inherited)
+                .map { inheritedType -> String in
+                    let text = inheritedType.type.trimmedDescription
+                    return text.firstIndex(of: "<").map { String(text[..<$0]) } ?? text
+                } ?? []
+        )
         let qualified = typePrefix + written
         var members = StructDecl(
             name: qualified,

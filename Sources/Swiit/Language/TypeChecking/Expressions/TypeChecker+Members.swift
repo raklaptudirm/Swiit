@@ -82,9 +82,7 @@ extension TypeChecker {
         _ bindings: [String: TypeExpression],
         to proto: String
     ) -> Bool {
-        guard let needs = bridgedType.conformance(named: proto) else {
-            return proto == "CustomStringConvertible"
-        }
+        guard let needs = bridgedType.conformance(named: proto) else { return false }
         // What nothing binds asks nothing of it.
         return needs.allSatisfy { parameter in
             guard let bound = bindings[parameter.name] else { return true }

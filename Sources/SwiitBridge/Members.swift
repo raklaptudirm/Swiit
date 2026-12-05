@@ -208,6 +208,13 @@ func bridge(
     }
     var returns: SType = .tuple([])
     if declaration.kind == .initializer {
+        // One taking a lone Swiit value unlabeled has the shape of `BridgedValue.init(_:)`, which
+        // converts a value: the glue's call would reach that instead.
+        if parameters.count == 1, parameters[0].0.label == nil,
+            spelling(parameters[0].1) == "Value"
+        {
+            throw Unsupported(reason: "BridgedValue's initializer")
+        }
         returns = selfType(owner)
         if declaration.isFailable { returns = .optional(returns) }
     } else if let declared = declaration.returns {

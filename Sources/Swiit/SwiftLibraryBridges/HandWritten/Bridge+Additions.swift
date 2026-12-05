@@ -82,8 +82,32 @@ extension Bridge {
                     generics: [
                         Symbol.GenericParameter(
                             name: "T",
-                            constraints: [.conforms(to: "CustomStringConvertible")]
+                            constraints: [.conforms(to: "LosslessStringConvertible")]
                         )
+                    ]
+                )
+            ) { arguments in
+                .string(try running().describing(arguments[0]))
+            },
+            // Swift's, for what is both of the others' (a String, a Substring): this one is
+            // the more specific.
+            .initializer(
+                summary: "The characters of text: String(\"ab\"), String(line.dropFirst()).",
+                signature: Symbol.Signature(
+                    parameters: [Symbol.Parameter(name: "other", type: .parameter("S"))],
+                    returns: .string,
+                    generics: [
+                        Symbol.GenericParameter(
+                            name: "S",
+                            constraints: [
+                                .conforms(to: "Sequence"),
+                                .conforms(to: "LosslessStringConvertible"),
+                            ]
+                        ),
+                        Symbol.GenericParameter(
+                            name: "S.Element",
+                            constraints: [.equals(.named(.init(nativeType: "Character")))]
+                        ),
                     ]
                 )
             ) { arguments in

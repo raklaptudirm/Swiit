@@ -22,7 +22,7 @@ extension Lowering {
                 conformances.append(name)
             }
         }
-        try checkProtocols(conformances)
+        conformances = try conformedProtocols(conformances)
         var cases: [EnumCaseDecl] = []
         let qualified = typePrefix + node.name.text
         var declaration = EnumDecl(

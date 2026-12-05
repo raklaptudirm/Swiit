@@ -16,9 +16,9 @@ extension Lowering {
         defer { typeParameters = outerParameters }
         // A type declared inside another, or by the short name it goes by there.
         let target = nestedNames[written] ?? written
-        let conformances =
+        let conformances = try conformedProtocols(
             node.inheritanceClause?.inheritedTypes.map { $0.type.trimmedDescription } ?? []
-        try checkProtocols(conformances)
+        )
         var declaration = StructDecl(
             name: target,
             properties: [],

@@ -40,7 +40,8 @@ nonisolated(unsafe) var topLevelAliases: [String: SType] = [:]
 /// values for their generic parameters: a `Set<Int>` is a `Set<Value>`.
 let boxes: Set = ["Set", "ArraySlice", "Range", "ClosedRange"]
 
-/// What Swiit's values (the stand-in for every generic parameter) can be.
+/// The protocols Swiit's `Value` conforms to in Swift. The glue binds every generic parameter to
+/// `Value`, so a member whose parameters ask for anything else can't be called through it.
 let valueProtocols: Set = ["Equatable", "Hashable", "Comparable"]
 /// Constraints every Swiit value meets, so they say nothing: Swift's implicit conformances.
 let alwaysMet: Set = ["Copyable", "Escapable", "Sendable", "SendableMetatype"]

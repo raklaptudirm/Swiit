@@ -135,26 +135,18 @@ extension TypeChecker {
         }
     }
 
-    /// Checks what a type says it conforms to against what it declares.
+    /// Checks what a type says it conforms to against what it declares. Iterating needs a
+    /// `makeIterator` of its own, which nothing declared in Swiit has yet. Swift derives nothing
+    /// for a class from its fields.
     private func checkConformances(of decl: StructDecl, isClass: Bool) throws {
-        // Equatable, Hashable and Encodable come from the fields, which must
-        // have them too; Comparable would need a `<` of its own.
-        for proto in decl.conformances {
-            // A protocol asks what it says, unless Swiit has rules of its own for it.
-            if protocolInfo(named: proto) != nil, !hasOwnConformanceRules(proto) {
-                try checkConformance(of: decl.name, to: proto)
-                continue
-            }
-            // What a class conforms to by saying so isn't made from its fields.
-            if isClass { continue }
-            if proto == "Comparable", !decl.staticMethods.contains(where: { $0.name == "<" }) {
-                throw TypeError(
-                    "\(decl.name) can't be Comparable without a '<' of its own: static func < (a: \(decl.name), b: \(decl.name)) -> Bool"
-                )
-            }
-            // Iterating needs a `makeIterator` of its own, which nothing declared in Swiit has yet.
-            if proto == "Sequence" { throw TypeError("\(decl.name) can't be a Sequence yet") }
-            guard !TypeChecker.askNothingOfMembers.contains(proto) else { continue }
+        if decl.conformances.contains(where: { protocolClosure($0).contains("Sequence") }) {
+            throw TypeError("\(decl.name) can't be a Sequence yet")
+        }
+        try checkConformances(
+            of: decl.name,
+            to: decl.conformances,
+            derived: isClass ? [] : TypeChecker.derivedConformances
+        ) { proto in
             for property in decl.properties where property.getter == nil {
                 if let type = property.type, !conforms(type, to: proto) {
                     throw TypeError(
@@ -323,24 +315,4 @@ extension TypeChecker {
             }
         }
     }
-
-    /// Protocols a type conforms to by saying so, whatever its members are:
-    /// it describes itself, or can be thrown.
-    static let askNothingOfMembers: Set<String> = Set([
-        "CustomStringConvertible", "Error", "CaseIterable", "Sendable", "Decodable", "Codable",
-        "AnyObject",
-    ])
-    .union(looseProtocols)
-
-    /// Swift's protocols that Swiit takes on trust: a type that says it has one is believed, and a
-    /// generic asking for one is given any type.
-    static let looseProtocols: Set<String> = [
-        "Collection", "BidirectionalCollection", "RandomAccessCollection", "MutableCollection",
-        "RangeReplaceableCollection",
-        "Numeric", "SignedNumeric", "BinaryInteger", "FixedWidthInteger", "SignedInteger",
-        "UnsignedInteger",
-        "FloatingPoint",
-        "BinaryFloatingPoint", "IteratorProtocol", "LosslessStringConvertible", "Identifiable",
-        "ExpressibleByArrayLiteral", "ExpressibleByStringLiteral", "ExpressibleByIntegerLiteral",
-    ]
 }

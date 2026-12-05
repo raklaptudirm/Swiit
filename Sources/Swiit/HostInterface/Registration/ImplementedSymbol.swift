@@ -42,6 +42,10 @@ public struct ImplementedSymbol: Sendable {
         /// What a protocol asks of the types that conform to it. Nothing of the protocol's runs: a
         /// call reaches the member of the value it is made on.
         case requirement
+        /// What a protocol's extension gives the types that conform to it, as the default for a
+        /// requirement or as a member of its own. It runs no more than a requirement does: a call
+        /// reaches the member of the value it is made on, which Swift's types have.
+        case defaultImplementation
     }
 
     init(_ symbol: Symbol, body: Body) {
@@ -549,6 +553,24 @@ extension ImplementedSymbol {
         switch symbol {
         case .method, .property, .initializer: ImplementedSymbol(symbol, body: .requirement)
         default: preconditionFailure("a protocol asks for methods, properties and initializers")
+        }
+    }
+
+    /// A member a protocol's extension gives the types that conform to it: a default for a
+    /// requirement, which such a type need not write, or a member of the extension's own.
+    public static func defaultImplementation(_ symbol: Symbol) -> ImplementedSymbol {
+        switch symbol {
+        case .method, .property, .initializer:
+            ImplementedSymbol(symbol, body: .defaultImplementation)
+        default: preconditionFailure("an extension gives methods, properties and initializers")
+        }
+    }
+
+    /// Whether it is a protocol's, which runs nothing: a requirement or a default implementation.
+    var isProtocolMember: Bool {
+        switch body {
+        case .requirement, .defaultImplementation: true
+        default: false
         }
     }
 

@@ -360,7 +360,12 @@ extension TypeChecker {
             members.initializers[index].body = function.body
         }
         decl.members = members
-        for proto in decl.conformances { try checkConformance(of: decl.typeName, to: proto) }
+        // What Swift derives, an extension doesn't make again: the type's declaration did.
+        try checkConformances(
+            of: decl.typeName,
+            to: decl.conformances,
+            derived: TypeChecker.derivedConformances
+        ) { _ in }
     }
 
     /// Whether the type has a member by that name, for a bare name inside it to mean `self`'s.

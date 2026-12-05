@@ -70,7 +70,20 @@ extension TypeChecker {
         }
         info.requirements = requirements + type.genericParameters
         let settable = Set(type.lowered.filter { $0.kind == .setter }.map(\.name))
+        // What its extensions give is what they add, not what a type that conforms must write.
+        let given = type.members
+            .filter { if case .defaultImplementation = $0.body { true } else { false } }
+            .flatMap { BridgedMember.members(of: $0, in: type.name, from: .bridged) }
         for member in type.lowered {
+            let isGiven = given.contains {
+                $0.kind == member.kind && $0.name == member.name && $0.isStatic == member.isStatic
+                    && $0.parameters.map(\.label) == member.parameters.map(\.label)
+            }
+            if isGiven { add(member, to: &info.extended) } else { add(member, to: &info.declared) }
+        }
+        return info
+
+        func add(_ member: BridgedMember, to members: inout MemberSet) {
             var signature = Signature(
                 name: member.kind == .initializer ? "init" : member.name,
                 parameters: member.parameters,
@@ -88,20 +101,19 @@ extension TypeChecker {
             )
             switch (member.kind, member.isStatic) {
             case (.method, false):
-                signature.index = info.declared.methods[member.name]?.count ?? 0
-                info.declared.methods[member.name, default: []].append(signature)
+                signature.index = members.methods[member.name]?.count ?? 0
+                members.methods[member.name, default: []].append(signature)
             case (.method, true):
-                signature.index = info.declared.staticMethods[member.name]?.count ?? 0
-                info.declared.staticMethods[member.name, default: []].append(signature)
-            case (.property, false): info.declared.properties[member.name] = property
-            case (.property, true): info.declared.staticProperties[member.name] = property
+                signature.index = members.staticMethods[member.name]?.count ?? 0
+                members.staticMethods[member.name, default: []].append(signature)
+            case (.property, false): members.properties[member.name] = property
+            case (.property, true): members.staticProperties[member.name] = property
             case (.initializer, _):
-                signature.index = info.declared.initializers.count
-                info.declared.initializers.append(signature)
+                signature.index = members.initializers.count
+                members.initializers.append(signature)
             case (.setter, _): break
             }
         }
-        return info
     }
 
     func protocolInfo(named name: String) -> TypeProfile? {
@@ -128,16 +140,30 @@ extension TypeChecker {
         return result
     }
 
-    /// What every protocol in the closure asks.
-    private func requirements(_ name: String) -> [TypeProfile] {
-        protocolClosure(name).compactMap(protocolInfo(named:))
-    }
+    /// Swift's protocols whose requirements the compiler writes for a struct or an enum that says
+    /// it conforms, when what it holds conforms too: its stored properties, or its cases'
+    /// associated values. A rule of the language's, as Swift's compiler has it; an enum's
+    /// Comparable is derived as well.
+    static let derivedConformances: Set = ["Equatable", "Hashable", "Encodable", "Decodable"]
 
-    /// Whether `name` is one of Swift's protocols that Swiit has rules of its own for
-    /// (`Lowering.protocols`: Equatable from the fields, Collection on trust), which say whether a
-    /// type conforms in place of what the protocol requires.
-    func hasOwnConformanceRules(_ name: String) -> Bool {
-        Bridge.protocols[name] != nil && Lowering.protocols.contains(name)
+    /// Checks the protocols a type says it conforms to, with those they take in, each once: one in
+    /// `derived` asks it of what the type holds (`checkHeld`), any other asks what it requires.
+    func checkConformances(
+        of typeName: String,
+        to declared: [String],
+        derived: Set<String>,
+        checkHeld: (String) throws -> Void
+    ) throws {
+        var seen: Set<String> = []
+        for proto in declared {
+            for required in protocolClosure(proto) where seen.insert(required).inserted {
+                if derived.contains(required) {
+                    try checkHeld(required)
+                } else {
+                    try checkRequirements(of: typeName, to: required, saying: proto)
+                }
+            }
+        }
     }
 
     /// Whether a value of `type` may be used as the protocol: it conforms.
@@ -146,10 +172,14 @@ extension TypeChecker {
         return conforms(type, to: name)
     }
 
-    /// A type that says it conforms to a protocol of the program's has what the protocol asks, or a
-    /// default for it.
-    func checkConformance(of typeName: String, to protocolName: String) throws {
-        guard protocolInfo(named: protocolName) != nil else { return }
+    /// A type that says it conforms to a protocol has what the protocol itself asks, or a default
+    /// for it; `declared` is the protocol it said, which takes this one in.
+    private func checkRequirements(
+        of typeName: String,
+        to protocolName: String,
+        saying declared: String
+    ) throws {
+        guard let required = protocolInfo(named: protocolName) else { return }
         let description = describe(named: typeName) ?? TypeProfile(name: typeName, kind: nil)
         func has(method name: String, labels: [String?]) -> Bool {
             ((description.declared.methods[name] ?? []) + (description.extended.methods[name] ?? []))
@@ -164,52 +194,50 @@ extension TypeChecker {
             }
             return settable ? property.isSettable : true
         }
-        for required in requirements(protocolName) where !hasOwnConformanceRules(required.name) {
-            for (name, signatures) in required.declared.methods.sorted(by: { $0.key < $1.key }) {
-                for signature in signatures
-                where !has(method: name, labels: signature.parameters.map(\.label)) {
-                    throw TypeError(
-                        "\(typeName) doesn't conform to \(protocolName): it needs \(name)(\(signature.parameters.map { ($0.label ?? "_") + ":" }.joined()))"
-                    )
-                }
-            }
-            for (name, property) in required.declared.properties.sorted(by: { $0.key < $1.key })
-            where !has(property: name, settable: property.isSettable) {
+        for (name, signatures) in required.declared.methods.sorted(by: { $0.key < $1.key }) {
+            for signature in signatures
+            where !has(method: name, labels: signature.parameters.map(\.label)) {
                 throw TypeError(
-                    "\(typeName) doesn't conform to \(protocolName): it needs the \(property.isSettable ? "settable " : "")property '\(name)'"
+                    "\(typeName) doesn't conform to \(declared): it needs \(name)(\(signature.parameters.map { ($0.label ?? "_") + ":" }.joined()))"
                 )
             }
-            for (name, signatures) in required.declared.staticMethods.sorted(by: { $0.key < $1.key }
-            ) {
-                for signature in signatures
-                where !has(staticMethod: name, labels: signature.parameters.map(\.label)) {
-                    throw TypeError(
-                        "\(typeName) doesn't conform to \(protocolName): it needs static \(name)(\(signature.parameters.map { ($0.label ?? "_") + ":" }.joined()))"
-                    )
-                }
+        }
+        for (name, property) in required.declared.properties.sorted(by: { $0.key < $1.key })
+        where !has(property: name, settable: property.isSettable) {
+            throw TypeError(
+                "\(typeName) doesn't conform to \(declared): it needs the \(property.isSettable ? "settable " : "")property '\(name)'"
+            )
+        }
+        for (name, signatures) in required.declared.staticMethods.sorted(by: { $0.key < $1.key }
+        ) {
+            for signature in signatures
+            where !has(staticMethod: name, labels: signature.parameters.map(\.label)) {
+                throw TypeError(
+                    "\(typeName) doesn't conform to \(declared): it needs static \(name)(\(signature.parameters.map { ($0.label ?? "_") + ":" }.joined()))"
+                )
             }
-            for (name, property) in required.declared.staticProperties.sorted(by: {
-                $0.key < $1.key
-            }) {
-                guard case .property(let found)? = description.staticMember(name),
-                    found.type == property.type
-                else {
-                    throw TypeError(
-                        "\(typeName) doesn't conform to \(protocolName): it needs a static '\(name)' of \(property.type): static let \(name): \(property.type) = …"
-                    )
-                }
+        }
+        for (name, property) in required.declared.staticProperties.sorted(by: {
+            $0.key < $1.key
+        }) {
+            guard case .property(let found)? = description.staticMember(name),
+                found.type == property.type
+            else {
+                throw TypeError(
+                    "\(typeName) doesn't conform to \(declared): it needs a static '\(name)' of \(property.type): static let \(name): \(property.type) = …"
+                )
             }
-            for initializer in required.declared.initializers {
-                let labels = initializer.parameters.map(\.label)
-                guard
-                    description.initializers.contains(where: {
-                        $0.parameters.map(\.label) == labels
-                    })
-                else {
-                    throw TypeError(
-                        "\(typeName) doesn't conform to \(protocolName): it needs init(\(labels.map { ($0 ?? "_") + ":" }.joined()))"
-                    )
-                }
+        }
+        for initializer in required.declared.initializers {
+            let labels = initializer.parameters.map(\.label)
+            guard
+                description.initializers.contains(where: {
+                    $0.parameters.map(\.label) == labels
+                })
+            else {
+                throw TypeError(
+                    "\(typeName) doesn't conform to \(declared): it needs init(\(labels.map { ($0 ?? "_") + ":" }.joined()))"
+                )
             }
         }
     }

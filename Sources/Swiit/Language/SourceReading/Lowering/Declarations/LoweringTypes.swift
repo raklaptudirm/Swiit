@@ -123,12 +123,11 @@ extension Lowering {
         if let nested = nestedNames[name] { return .named(nested) }
         if let spelled = TypeExpression.spelled(name) { return spelled }
         if name == "Void" { return .void }
-        // `any Error`, `any Codable`: a protocol Swiit has that the bridge does not describe holds
-        // any value. One it describes is bound, and named.
-        if Lowering.protocols.contains(name), bound[name] != .type,
+        // Swift's name for protocols together: `any Codable` is `any Decodable & Encodable`.
+        if let parts = Bridge.protocolCompositions[name], bound[name] == nil,
             !declaredTypes.contains(name)
         {
-            return .any
+            return .named(parts.joined(separator: " & "))
         }
         guard declaredTypes.contains(name) || bound[name] == .type else {
             throw SyntaxError("unknown type '\(name)'")

@@ -39,9 +39,10 @@ public struct ImplementedType: Sendable {
         self.members = members
     }
 
-    /// A protocol of Swift's: the protocols it takes in, and what it asks of the types that conform
-    /// to it, as ``ImplementedSymbol/requirement(_:)`` and
-    /// ``ImplementedSymbol/associatedType(_:summary:constraints:)`` write it. `requirements` are what
+    /// A protocol of Swift's: the protocols it takes in, what it asks of the types that conform to
+    /// it, as ``ImplementedSymbol/requirement(_:)`` and
+    /// ``ImplementedSymbol/associatedType(_:summary:constraints:)`` write it, and what its
+    /// extensions give them, as ``ImplementedSymbol/defaultImplementation(_:)`` does. `requirements` are what
     /// its where clauses ask of its associated types, by the name each constrains, as a function's
     /// where clause is written: `SubSequence.Element` equal to `Element`, `SubSequence` conforming
     /// to `BidirectionalCollection`. They are its ``genericParameters``.

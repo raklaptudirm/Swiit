@@ -8,14 +8,14 @@ import Foundation
 internal enum FoundationBridge {
     internal static let types: [ImplementedType] = [
 
-        type29,
-        type35,
+        type30,
+        type37,
     ]
     internal static let protocols: [ImplementedType] = [
         ImplementedType(protocol: "AttributeScope", inheriting: ["DecodingConfigurationProviding", "EncodingConfigurationProviding"], requirements: [], members: []),
         ImplementedType(protocol: "AttributedStringAttributeMutation", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "AttributedStringKey", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("Value", summary: "The type of the key's value.", constraints: [])]),
-        ImplementedType(protocol: "AttributedStringProtocol", inheriting: ["AttributedStringAttributeMutation"], requirements: [], members: [member36]),
+        ImplementedType(protocol: "AttributedStringProtocol", inheriting: ["AttributedStringAttributeMutation"], requirements: [], members: [member38]),
         ImplementedType(protocol: "ContiguousBytes", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "CustomLocalizedStringResourceConvertible", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "CustomNSError", inheriting: [], requirements: [], members: []),
@@ -82,6 +82,10 @@ internal enum FoundationBridge {
         ImplementedType(protocol: "URLSessionWebSocketDelegate", inheriting: ["URLSessionDelegate", "URLSessionTaskDelegate"], requirements: [], members: []),
         ImplementedType(protocol: "XMLParserDelegate", inheriting: [], requirements: [], members: []),
     ]
+    internal static let protocolCompositions: [String: [String]] = [
+        "CodableAttributedStringKey": ["DecodableAttributedStringKey", "EncodableAttributedStringKey"],
+        "CodableWithConfiguration": ["DecodableWithConfiguration", "EncodableWithConfiguration"],
+    ]
     private static let member0: ImplementedSymbol = ImplementedSymbol.staticMethod("...", summary: "Returns a closed range that contains both of its bounds.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "minimum", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "maximum", type: .named(.init(nativeType: "Date")))], returns: .named(.init(nativeType: "ClosedRange"), [.named(.init(nativeType: "Date"))]), throwing: .no, isAsync: false, generics: [])) { arguments in
 let _0 = try arguments[0].unboxing(Date.self)
                 let _1 = try arguments[1].unboxing(Date.self)
@@ -90,7 +94,27 @@ let _0 = try arguments[0].unboxing(Date.self)
                 return Value.Bridging.box(result, as: .init(nativeType: "ClosedRange")) { r in ClosedRange<Value>(uncheckedBounds: (lower: Value(boxing: r.lowerBound, as: .init(nativeType: "Date")), upper: Value(boxing: r.upperBound, as: .init(nativeType: "Date")))) }
 }
 
-    private static let member1: ImplementedSymbol = ImplementedSymbol.staticMethod("..<", summary: "Returns a half-open range that contains its lower bound but not its upper bound.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "minimum", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "maximum", type: .named(.init(nativeType: "Date")))], returns: .named(.init(nativeType: "Range"), [.named(.init(nativeType: "Date"))]), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member1: ImplementedSymbol = ImplementedSymbol.staticMethod(">", summary: "Returns a Boolean value indicating whether the value of the first argument is greater than that of the second argument.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "Date")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
+let result = (try arguments[0].unboxing(Date.self)) > (try arguments[1].unboxing(Date.self))
+                return result.value
+}
+
+    private static let member2: ImplementedSymbol = ImplementedSymbol.staticMethod("<=", summary: "Returns a Boolean value indicating whether the value of the first argument is less than or equal to that of the second argument.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "Date")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
+let result = (try arguments[0].unboxing(Date.self)) <= (try arguments[1].unboxing(Date.self))
+                return result.value
+}
+
+    private static let member3: ImplementedSymbol = ImplementedSymbol.staticMethod(">=", summary: "Returns a Boolean value indicating whether the value of the first argument is greater than or equal to that of the second argument.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "Date")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
+let result = (try arguments[0].unboxing(Date.self)) >= (try arguments[1].unboxing(Date.self))
+                return result.value
+}
+
+    private static let member4: ImplementedSymbol = ImplementedSymbol.staticMethod("!=", summary: "Returns a Boolean value indicating whether two values are not equal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "Date")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
+let result = (try arguments[0].unboxing(Date.self)) != (try arguments[1].unboxing(Date.self))
+                return result.value
+}
+
+    private static let member5: ImplementedSymbol = ImplementedSymbol.staticMethod("..<", summary: "Returns a half-open range that contains its lower bound but not its upper bound.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "minimum", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "maximum", type: .named(.init(nativeType: "Date")))], returns: .named(.init(nativeType: "Range"), [.named(.init(nativeType: "Date"))]), throwing: .no, isAsync: false, generics: [])) { arguments in
 let _0 = try arguments[0].unboxing(Date.self)
                 let _1 = try arguments[1].unboxing(Date.self)
                 try Value.Bridging.require(!(_0 > _1), "a range needs its lower bound not past its upper")
@@ -98,82 +122,82 @@ let _0 = try arguments[0].unboxing(Date.self)
                 return Value.Bridging.box(result, as: .init(nativeType: "Range")) { r in Range<Value>(uncheckedBounds: (lower: Value(boxing: r.lowerBound, as: .init(nativeType: "Date")), upper: Value(boxing: r.upperBound, as: .init(nativeType: "Date")))) }
 }
 
-    private static let member2: ImplementedSymbol = ImplementedSymbol.staticMethod("<", summary: "Returns a Boolean value indicating whether the value of the first argument is less than that of the second argument.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "x", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "y", type: .named(.init(nativeType: "Date")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member6: ImplementedSymbol = ImplementedSymbol.staticMethod("<", summary: "Returns a Boolean value indicating whether the value of the first argument is less than that of the second argument.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "x", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "y", type: .named(.init(nativeType: "Date")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = (try arguments[0].unboxing(Date.self)) < (try arguments[1].unboxing(Date.self))
                 return result.value
 }
 
-    private static let member3: ImplementedSymbol = ImplementedSymbol.staticMethod("==", summary: "Returns a Boolean value indicating whether two values are equal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "x", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "y", type: .named(.init(nativeType: "Date")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member7: ImplementedSymbol = ImplementedSymbol.staticMethod("==", summary: "Returns a Boolean value indicating whether two values are equal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "x", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "y", type: .named(.init(nativeType: "Date")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = (try arguments[0].unboxing(Date.self)) == (try arguments[1].unboxing(Date.self))
                 return result.value
 }
 
-    private static let member4: ImplementedSymbol = ImplementedSymbol.staticProperty("timeIntervalBetween1970AndReferenceDate", summary: "The number of seconds from 1 January 1970 to the reference date, 1 January 2001.", type: .double, get: {
+    private static let member8: ImplementedSymbol = ImplementedSymbol.staticProperty("timeIntervalBetween1970AndReferenceDate", summary: "The number of seconds from 1 January 1970 to the reference date, 1 January 2001.", type: .double, get: {
 let result = Date.timeIntervalBetween1970AndReferenceDate
                 return result.value
 })
 
-    private static let member5: ImplementedSymbol = ImplementedSymbol.staticProperty("timeIntervalSinceReferenceDate", summary: "The interval between 00:00:00 UTC on 1 January 2001 and the current date and time.", type: .double, get: {
+    private static let member9: ImplementedSymbol = ImplementedSymbol.staticProperty("timeIntervalSinceReferenceDate", summary: "The interval between 00:00:00 UTC on 1 January 2001 and the current date and time.", type: .double, get: {
 let result = Date.timeIntervalSinceReferenceDate
                 return result.value
 })
 
-    private static let member6: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a date value initialized to the current date and time.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member10: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a date value initialized to the current date and time.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = Date()
                 return Value(boxing: result, as: .init(nativeType: "Date"))
 }
 
-    private static let member7: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a date value initialized relative to the current date and time by a given number of seconds.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "timeIntervalSinceNow", name: "timeIntervalSinceNow", type: .double)], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member11: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a date value initialized relative to the current date and time by a given number of seconds.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "timeIntervalSinceNow", name: "timeIntervalSinceNow", type: .double)], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = Date(timeIntervalSinceNow: try Double(arguments[0]))
                 return Value(boxing: result, as: .init(nativeType: "Date"))
 }
 
-    private static let member8: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a date value initialized relative to 00:00:00 UTC on 1 January 1970 by a given number of seconds.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "timeIntervalSince1970", name: "timeIntervalSince1970", type: .double)], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member12: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a date value initialized relative to 00:00:00 UTC on 1 January 1970 by a given number of seconds.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "timeIntervalSince1970", name: "timeIntervalSince1970", type: .double)], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = Date(timeIntervalSince1970: try Double(arguments[0]))
                 return Value(boxing: result, as: .init(nativeType: "Date"))
 }
 
-    private static let member9: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a date value initialized relative to another given date by a given number of seconds.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "timeInterval", name: "timeInterval", type: .double), Symbol.Parameter(label: "since", name: "date", type: .named(.init(nativeType: "Date")))], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member13: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a date value initialized relative to another given date by a given number of seconds.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "timeInterval", name: "timeInterval", type: .double), Symbol.Parameter(label: "since", name: "date", type: .named(.init(nativeType: "Date")))], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = Date(timeInterval: try Double(arguments[0]), since: try arguments[1].unboxing(Date.self))
                 return Value(boxing: result, as: .init(nativeType: "Date"))
 }
 
-    private static let member10: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a date value initialized relative to 00:00:00 UTC on 1 January 2001 by a given number of seconds.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "timeIntervalSinceReferenceDate", name: "ti", type: .double)], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member14: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a date value initialized relative to 00:00:00 UTC on 1 January 2001 by a given number of seconds.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "timeIntervalSinceReferenceDate", name: "ti", type: .double)], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = Date(timeIntervalSinceReferenceDate: try Double(arguments[0]))
                 return Value(boxing: result, as: .init(nativeType: "Date"))
 }
 
-    private static let member11: ImplementedSymbol = ImplementedSymbol.property("timeIntervalSinceReferenceDate", summary: "The interval between the date value and 00:00:00 UTC on 1 January 2001.", type: .double, get: { selfValue in
+    private static let member15: ImplementedSymbol = ImplementedSymbol.property("timeIntervalSinceReferenceDate", summary: "The interval between the date value and 00:00:00 UTC on 1 January 2001.", type: .double, get: { selfValue in
 let receiver: Date = try selfValue.unboxing(Date.self)
                 let result = receiver.timeIntervalSinceReferenceDate
                 return result.value
 })
 
-    private static let member12: ImplementedSymbol = ImplementedSymbol.method("timeIntervalSince", summary: "Returns the interval between this date and another given date.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "date", type: .named(.init(nativeType: "Date")))], returns: .double, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member16: ImplementedSymbol = ImplementedSymbol.method("timeIntervalSince", summary: "Returns the interval between this date and another given date.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "date", type: .named(.init(nativeType: "Date")))], returns: .double, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: Date = try selfValue.unboxing(Date.self)
                 let result = receiver.timeIntervalSince(try arguments[0].unboxing(Date.self))
                 return result.value
 }
 
-    private static let member13: ImplementedSymbol = ImplementedSymbol.property("timeIntervalSinceNow", summary: "The time interval between the date value and the current date and time.", type: .double, get: { selfValue in
+    private static let member17: ImplementedSymbol = ImplementedSymbol.property("timeIntervalSinceNow", summary: "The time interval between the date value and the current date and time.", type: .double, get: { selfValue in
 let receiver: Date = try selfValue.unboxing(Date.self)
                 let result = receiver.timeIntervalSinceNow
                 return result.value
 })
 
-    private static let member14: ImplementedSymbol = ImplementedSymbol.property("timeIntervalSince1970", summary: "The interval between the date value and 00:00:00 UTC on 1 January 1970.", type: .double, get: { selfValue in
+    private static let member18: ImplementedSymbol = ImplementedSymbol.property("timeIntervalSince1970", summary: "The interval between the date value and 00:00:00 UTC on 1 January 1970.", type: .double, get: { selfValue in
 let receiver: Date = try selfValue.unboxing(Date.self)
                 let result = receiver.timeIntervalSince1970
                 return result.value
 })
 
-    private static let member15: ImplementedSymbol = ImplementedSymbol.method("addingTimeInterval", summary: "Creates a new date value by adding a time interval to this date.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "timeInterval", type: .double)], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member19: ImplementedSymbol = ImplementedSymbol.method("addingTimeInterval", summary: "Creates a new date value by adding a time interval to this date.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "timeInterval", type: .double)], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: Date = try selfValue.unboxing(Date.self)
                 let result = receiver.addingTimeInterval(try Double(arguments[0]))
                 return Value(boxing: result, as: .init(nativeType: "Date"))
 }
 
-    private static let member16: ImplementedSymbol = ImplementedSymbol.mutatingMethod("addTimeInterval", summary: "Adds a time interval to this date.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "timeInterval", type: .double)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member20: ImplementedSymbol = ImplementedSymbol.mutatingMethod("addTimeInterval", summary: "Adds a time interval to this date.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "timeInterval", type: .double)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: Date = try (consume taken).unboxing(Date.self)
@@ -182,109 +206,99 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member17: ImplementedSymbol = ImplementedSymbol.staticProperty("distantFuture", summary: "A date value representing a date in the distant future.", type: .named(.init(nativeType: "Date")), get: {
+    private static let member21: ImplementedSymbol = ImplementedSymbol.staticProperty("distantFuture", summary: "A date value representing a date in the distant future.", type: .named(.init(nativeType: "Date")), get: {
 let result = Date.distantFuture
                 return Value(boxing: result, as: .init(nativeType: "Date"))
 })
 
-    private static let member18: ImplementedSymbol = ImplementedSymbol.staticProperty("distantPast", summary: "A date value representing a date in the distant past.", type: .named(.init(nativeType: "Date")), get: {
+    private static let member22: ImplementedSymbol = ImplementedSymbol.staticProperty("distantPast", summary: "A date value representing a date in the distant past.", type: .named(.init(nativeType: "Date")), get: {
 let result = Date.distantPast
                 return Value(boxing: result, as: .init(nativeType: "Date"))
 })
 
-    private static let member19: ImplementedSymbol = ImplementedSymbol.staticProperty("now", summary: "Returns a date instance that represents the current date and time, at the moment of access.", attributes: [Symbol.Attribute(name: "backDeployed", arguments: ["before: macOS 12", "iOS 15", "tvOS 15", "watchOS 8"])], type: .named(.init(nativeType: "Date")), get: {
+    private static let member23: ImplementedSymbol = ImplementedSymbol.staticProperty("now", summary: "Returns a date instance that represents the current date and time, at the moment of access.", attributes: [Symbol.Attribute(name: "backDeployed", arguments: ["before: macOS 12", "iOS 15", "tvOS 15", "watchOS 8"])], type: .named(.init(nativeType: "Date")), get: {
 let result = Date.now
                 return Value(boxing: result, as: .init(nativeType: "Date"))
 })
 
-    private static let member20: ImplementedSymbol = ImplementedSymbol.staticMethod(">", summary: "Returns true if the left hand `Date` is later in time than the right hand `Date`.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "Date")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
-let result = (try arguments[0].unboxing(Date.self)) > (try arguments[1].unboxing(Date.self))
-                return result.value
-}
-
-    private static let member21: ImplementedSymbol = ImplementedSymbol.staticMethod("<=", summary: "Returns true if the left hand `Date` is earlier in time than or equal to the right hand `Date`.", attributes: [Symbol.Attribute(name: "backDeployed", arguments: ["before: macOS 27.2", "iOS 27.2", "tvOS 27.2", "watchOS 27.2", "visionOS 27.2"])], signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "Date")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
-let result = (try arguments[0].unboxing(Date.self)) <= (try arguments[1].unboxing(Date.self))
-                return result.value
-}
-
-    private static let member22: ImplementedSymbol = ImplementedSymbol.staticMethod(">=", summary: "Returns true if the left hand `Date` is later in time than or equal to the right hand `Date`.", attributes: [Symbol.Attribute(name: "backDeployed", arguments: ["before: macOS 27.2", "iOS 27.2", "tvOS 27.2", "watchOS 27.2", "visionOS 27.2"])], signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "Date")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
-let result = (try arguments[0].unboxing(Date.self)) >= (try arguments[1].unboxing(Date.self))
-                return result.value
-}
-
-    private static let member23: ImplementedSymbol = ImplementedSymbol.staticMethod("+", summary: "Returns a date with a specified amount of time added to it.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "rhs", type: .double)], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member24: ImplementedSymbol = ImplementedSymbol.staticMethod("+", summary: "Returns a date with a specified amount of time added to it.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "rhs", type: .double)], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = (try arguments[0].unboxing(Date.self)) + (try Double(arguments[1]))
                 return Value(boxing: result, as: .init(nativeType: "Date"))
 }
 
-    private static let member24: ImplementedSymbol = ImplementedSymbol.staticMethod("-", summary: "Returns a `Date` with a specified amount of time subtracted from it.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "rhs", type: .double)], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member25: ImplementedSymbol = ImplementedSymbol.staticMethod("-", summary: "Returns a `Date` with a specified amount of time subtracted from it.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "rhs", type: .double)], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = (try arguments[0].unboxing(Date.self)) - (try Double(arguments[1]))
                 return Value(boxing: result, as: .init(nativeType: "Date"))
 }
 
-    private static let member25: ImplementedSymbol = ImplementedSymbol.property("debugDescription", summary: "A textual representation of this instance, suitable for debugging.", type: .string, get: { selfValue in
+    private static let member26: ImplementedSymbol = ImplementedSymbol.property("debugDescription", summary: "A textual representation of this instance, suitable for debugging.", type: .string, get: { selfValue in
 let receiver: Date = try selfValue.unboxing(Date.self)
                 let result = receiver.debugDescription
                 return result.value
 })
 
-    private static let member26: ImplementedSymbol = ImplementedSymbol.method("distance", summary: "Returns the distance from this date to another date, specified as a time interval.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "to", name: "other", type: .named(.init(nativeType: "Date")))], returns: .double, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member27: ImplementedSymbol = ImplementedSymbol.method("distance", summary: "Returns the distance from this date to another date, specified as a time interval.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "to", name: "other", type: .named(.init(nativeType: "Date")))], returns: .double, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: Date = try selfValue.unboxing(Date.self)
                 let result = receiver.distance(to: try arguments[0].unboxing(Date.self))
                 return result.value
 }
 
-    private static let member27: ImplementedSymbol = ImplementedSymbol.method("advanced", summary: "Returns a date offset the specified time interval from this date.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "by", name: "n", type: .double)], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member28: ImplementedSymbol = ImplementedSymbol.method("advanced", summary: "Returns a date offset the specified time interval from this date.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "by", name: "n", type: .double)], returns: .named(.init(nativeType: "Date")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: Date = try selfValue.unboxing(Date.self)
                 let result = receiver.advanced(by: try Double(arguments[0]))
                 return Value(boxing: result, as: .init(nativeType: "Date"))
 }
 
-    private static let member28: ImplementedSymbol = ImplementedSymbol.property("description", summary: "The representation is useful for debugging only. There are a number of options to acquire a formatted string for a date including: date formatters (see [NSDateFormatter](//apple_ref/occ/cl/NSDateFormatter) and [Data Formatting Guide](//apple_ref/doc/uid/10000029i)), and the `Date` function `description(locale:)`.", type: .string, get: { selfValue in
+    private static let member29: ImplementedSymbol = ImplementedSymbol.property("description", summary: "The representation is useful for debugging only. There are a number of options to acquire a formatted string for a date including: date formatters (see [NSDateFormatter](//apple_ref/occ/cl/NSDateFormatter) and [Data Formatting Guide](//apple_ref/doc/uid/10000029i)), and the `Date` function `description(locale:)`.", type: .string, get: { selfValue in
 let receiver: Date = try selfValue.unboxing(Date.self)
                 let result = receiver.description
                 return result.value
 })
 
-    fileprivate static let type29: ImplementedType = {
-        var type = ImplementedType(name: "Date", members: [member0, member1, member2, member3, member4, member5, member6, member7, member8, member9, member10, member11, member12, member13, member14, member15, member16, member17, member18, member19, member20, member21, member22, member23, member24, member25, member26, member27, member28, .associatedType("Stride", binding: .double)])
+    fileprivate static let type30: ImplementedType = {
+        var type = ImplementedType(name: "Date", members: [member0, member1, member2, member3, member4, member5, member6, member7, member8, member9, member10, member11, member12, member13, member14, member15, member16, member17, member18, member19, member20, member21, member22, member23, member24, member25, member26, member27, member28, member29, .associatedType("Stride", binding: .double)])
         type.genericParameters = []
         type.conformances = [TypeRef(nativeType: "Comparable"): [], TypeRef(nativeType: "Copyable"): [], TypeRef(nativeType: "CustomDebugStringConvertible"): [], TypeRef(nativeType: "CustomReflectable"): [], TypeRef(nativeType: "CustomStringConvertible"): [], TypeRef(nativeType: "Decodable"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "Escapable"): [], TypeRef(nativeType: "Hashable"): [], TypeRef(nativeType: "ReferenceConvertible"): [], TypeRef(nativeType: "Sendable"): [], TypeRef(nativeType: "SendableMetatype"): [], TypeRef(nativeType: "Strideable"): []]
         return type
     }()
 
-    private static let member30: ImplementedSymbol = ImplementedSymbol.property("description", summary: "A textual representation of this instance.", type: .string, get: { selfValue in
+    private static let member31: ImplementedSymbol = ImplementedSymbol.property("description", summary: "A textual representation of this instance.", type: .string, get: { selfValue in
 let receiver: AttributedString = try selfValue.unboxing(AttributedString.self)
                 let result = receiver.description
                 return result.value
 })
 
-    private static let member31: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates an empty attributed string.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "AttributedString")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member32: ImplementedSymbol = ImplementedSymbol.staticMethod("!=", summary: "Returns a Boolean value indicating whether two values are not equal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "AttributedString"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "AttributedString")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
+let result = (try arguments[0].unboxing(AttributedString.self)) != (try arguments[1].unboxing(AttributedString.self))
+                return result.value
+}
+
+    private static let member33: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates an empty attributed string.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "AttributedString")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = AttributedString()
                 return Value(boxing: result, as: .init(nativeType: "AttributedString"))
 }
 
-    private static let member32: ImplementedSymbol = ImplementedSymbol.staticMethod("==", summary: "Returns a Boolean value indicating whether two values are equal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "AttributedString"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "AttributedString")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member34: ImplementedSymbol = ImplementedSymbol.staticMethod("==", summary: "Returns a Boolean value indicating whether two values are equal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "AttributedString"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "AttributedString")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = (try arguments[0].unboxing(AttributedString.self)) == (try arguments[1].unboxing(AttributedString.self))
                 return result.value
 }
 
-    private static let member33: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates an attributed string from the specified string literal, with no attributes.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "stringLiteral", name: "value", type: .string)], returns: .named(.init(nativeType: "AttributedString")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member35: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates an attributed string from the specified string literal, with no attributes.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "stringLiteral", name: "value", type: .string)], returns: .named(.init(nativeType: "AttributedString")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = AttributedString(stringLiteral: try String(arguments[0]))
                 return Value(boxing: result, as: .init(nativeType: "AttributedString"))
 }
 
-    private static let member34: ImplementedSymbol = ImplementedSymbol.staticMethod("+", summary: "Concatenates two attributed strings.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "AttributedString"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "AttributedString")))], returns: .named(.init(nativeType: "AttributedString")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member36: ImplementedSymbol = ImplementedSymbol.staticMethod("+", summary: "Concatenates two attributed strings.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "AttributedString"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "AttributedString")))], returns: .named(.init(nativeType: "AttributedString")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = (try arguments[0].unboxing(AttributedString.self)) + (try arguments[1].unboxing(AttributedString.self))
                 return Value(boxing: result, as: .init(nativeType: "AttributedString"))
 }
 
-    fileprivate static let type35: ImplementedType = {
-        var type = ImplementedType(name: "AttributedString", members: [member30, member31, member32, member33, member34, .associatedType("ExtendedGraphemeClusterLiteralType", binding: .string), .associatedType("StringLiteralType", binding: .string), .associatedType("UnicodeScalarLiteralType", binding: .string)])
+    fileprivate static let type37: ImplementedType = {
+        var type = ImplementedType(name: "AttributedString", members: [member31, member32, member33, member34, member35, member36, .associatedType("ExtendedGraphemeClusterLiteralType", binding: .string), .associatedType("StringLiteralType", binding: .string), .associatedType("UnicodeScalarLiteralType", binding: .string)])
         type.genericParameters = []
         type.conformances = [TypeRef(nativeType: "AttributedStringAttributeMutation"): [], TypeRef(nativeType: "AttributedStringProtocol"): [], TypeRef(nativeType: "Copyable"): [], TypeRef(nativeType: "CustomStringConvertible"): [], TypeRef(nativeType: "Decodable"): [], TypeRef(nativeType: "DecodableWithConfiguration"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "EncodableWithConfiguration"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "Escapable"): [], TypeRef(nativeType: "ExpressibleByExtendedGraphemeClusterLiteral"): [], TypeRef(nativeType: "ExpressibleByStringLiteral"): [], TypeRef(nativeType: "ExpressibleByUnicodeScalarLiteral"): [], TypeRef(nativeType: "Hashable"): [], TypeRef(nativeType: "Sendable"): [], TypeRef(nativeType: "SendableMetatype"): []]
         return type
     }()
 
-    private static let member36: ImplementedSymbol = ImplementedSymbol.requirement(.property(Symbol.Property(name: "description", summary: "A textual representation of this instance.", type: .string, isSettable: false, isStatic: false)))
+    private static let member38: ImplementedSymbol = ImplementedSymbol.defaultImplementation(.property(Symbol.Property(name: "description", summary: "A textual representation of this instance.", type: .string, isSettable: false, isStatic: false)))
 }

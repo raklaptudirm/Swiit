@@ -164,7 +164,7 @@ extension BridgedMember {
         from origin: Origin
     ) -> [BridgedMember] {
         let symbol = member.symbol
-        if case .requirement = member.body {
+        if member.isProtocolMember {
             return members(of: member.standingIn(for: typeName), in: typeName, from: origin)
         }
         let make = Lowering(member: member, typeName: typeName, origin: origin)
@@ -264,13 +264,13 @@ extension BridgedMember {
 }
 
 extension ImplementedSymbol {
-    /// A protocol's requirement as the member it asks for, with a body that is never run: a call
+    /// A protocol's requirement or default as the member it is, with a body that is never run: a call
     /// reaches the member of the conforming value it is made on, which the checker sees as one of
     /// the protocol's.
     fileprivate func standingIn(for protocolName: String) -> ImplementedSymbol {
         let name = "\(protocolName).\(symbol.name)"
         @Sendable func fails() throws -> Value {
-            throw RuntimeError("\(name) is a requirement: a value of a type that conforms has it")
+            throw RuntimeError("\(name) is the protocol's: a value of a type that conforms has it")
         }
         var made = self
         switch symbol {
@@ -285,7 +285,7 @@ extension ImplementedSymbol {
             made.body = .settableProperty(get: { _ in try fails() }, set: { _, _ in try fails() })
         case .property: made.body = .property { _ in try fails() }
         case .initializer: made.body = .initializer { _ in try fails() }
-        default: preconditionFailure("\(name) is not a requirement")
+        default: preconditionFailure("\(name) is not a protocol's")
         }
         return made
     }

@@ -8,25 +8,33 @@ import SystemPackage
 internal enum SystemBridge {
     internal static let types: [ImplementedType] = [
 
-        type32,
-        type41,
-        type86,
+        type33,
+        type43,
+        type89,
     ]
     internal static let protocols: [ImplementedType] = [
         ImplementedType(protocol: "MachPortRight", inheriting: [], requirements: [], members: []),
     ]
-    private static let member0: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates an empty, null-terminated path.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    internal static let protocolCompositions: [String: [String]] = [
+        :
+    ]
+    private static let member0: ImplementedSymbol = ImplementedSymbol.staticMethod("!=", summary: "Returns a Boolean value indicating whether two values are not equal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "FilePath"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "FilePath")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
+let result = (try arguments[0].unboxing(FilePath.self)) != (try arguments[1].unboxing(FilePath.self))
+                return result.value
+}
+
+    private static let member1: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates an empty, null-terminated path.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = FilePath()
                 return Value(boxing: result, as: .init(nativeType: "FilePath"))
 }
 
-    private static let member1: ImplementedSymbol = ImplementedSymbol.property("length", summary: "The length of the file path, excluding the null terminator.", type: .int, get: { selfValue in
+    private static let member2: ImplementedSymbol = ImplementedSymbol.property("length", summary: "The length of the file path, excluding the null terminator.", type: .int, get: { selfValue in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.length
                 return result.value
 })
 
-    private static let member2: ImplementedSymbol = ImplementedSymbol.property("components", summary: "View the non-root components that make up this path.", type: .named(.init(nativeType: "FilePath.ComponentView")), get: { selfValue in
+    private static let member3: ImplementedSymbol = ImplementedSymbol.property("components", summary: "View the non-root components that make up this path.", type: .named(.init(nativeType: "FilePath.ComponentView")), get: { selfValue in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.components
                 return Value(boxing: result, as: .init(nativeType: "FilePath.ComponentView"))
@@ -36,83 +44,83 @@ receiver.components = try newValue.unboxing(FilePath.ComponentView.self)
 return Value(boxing: receiver, as: .init(nativeType: "FilePath"))
 })
 
-    private static let member3: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a file path from a string literal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "stringLiteral", name: "stringLiteral", type: .string)], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member4: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a file path from a string literal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "stringLiteral", name: "stringLiteral", type: .string)], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = FilePath(stringLiteral: try String(arguments[0]))
                 return Value(boxing: result, as: .init(nativeType: "FilePath"))
 }
 
-    private static let member4: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a file path from a string.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "string", type: .string)], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member5: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a file path from a string.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "string", type: .string)], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = FilePath(try String(arguments[0]))
                 return Value(boxing: result, as: .init(nativeType: "FilePath"))
 }
 
-    private static let member5: ImplementedSymbol = ImplementedSymbol.property("description", summary: "A textual representation of the file path.", type: .string, get: { selfValue in
+    private static let member6: ImplementedSymbol = ImplementedSymbol.property("description", summary: "A textual representation of the file path.", type: .string, get: { selfValue in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.description
                 return result.value
 })
 
-    private static let member6: ImplementedSymbol = ImplementedSymbol.property("debugDescription", summary: "A textual representation of the file path, suitable for debugging.", type: .string, get: { selfValue in
+    private static let member7: ImplementedSymbol = ImplementedSymbol.property("debugDescription", summary: "A textual representation of the file path, suitable for debugging.", type: .string, get: { selfValue in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.debugDescription
                 return result.value
 })
 
-    private static let member7: ImplementedSymbol = ImplementedSymbol.property("string", summary: "Creates a string by interpreting the path’s content as UTF-8 on Unix and UTF-16 on Windows.", type: .string, get: { selfValue in
+    private static let member8: ImplementedSymbol = ImplementedSymbol.property("string", summary: "Creates a string by interpreting the path’s content as UTF-8 on Unix and UTF-16 on Windows.", type: .string, get: { selfValue in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.string
                 return result.value
 })
 
-    private static let member8: ImplementedSymbol = ImplementedSymbol.property("isAbsolute", summary: "Returns true if this path uniquely identifies the location of a file without reference to an additional starting location.", type: .bool, get: { selfValue in
+    private static let member9: ImplementedSymbol = ImplementedSymbol.property("isAbsolute", summary: "Returns true if this path uniquely identifies the location of a file without reference to an additional starting location.", type: .bool, get: { selfValue in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.isAbsolute
                 return result.value
 })
 
-    private static let member9: ImplementedSymbol = ImplementedSymbol.property("isRelative", summary: "Returns true if this path is not absolute (see `isAbsolute`).", type: .bool, get: { selfValue in
+    private static let member10: ImplementedSymbol = ImplementedSymbol.property("isRelative", summary: "Returns true if this path is not absolute (see `isAbsolute`).", type: .bool, get: { selfValue in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.isRelative
                 return result.value
 })
 
-    private static let member10: ImplementedSymbol = ImplementedSymbol.method("starts", summary: "Returns whether `other` is a prefix of `self`, only considering whole path components.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "with", name: "other", type: .named(.init(nativeType: "FilePath")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member11: ImplementedSymbol = ImplementedSymbol.method("starts", summary: "Returns whether `other` is a prefix of `self`, only considering whole path components.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "with", name: "other", type: .named(.init(nativeType: "FilePath")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.starts(with: try arguments[0].unboxing(FilePath.self))
                 return result.value
 }
 
-    private static let member11: ImplementedSymbol = ImplementedSymbol.method("ends", summary: "Returns whether `other` is a suffix of `self`, only considering whole path components.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "with", name: "other", type: .named(.init(nativeType: "FilePath")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member12: ImplementedSymbol = ImplementedSymbol.method("ends", summary: "Returns whether `other` is a suffix of `self`, only considering whole path components.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "with", name: "other", type: .named(.init(nativeType: "FilePath")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.ends(with: try arguments[0].unboxing(FilePath.self))
                 return result.value
 }
 
-    private static let member12: ImplementedSymbol = ImplementedSymbol.property("isEmpty", summary: "Whether this path is empty", type: .bool, get: { selfValue in
+    private static let member13: ImplementedSymbol = ImplementedSymbol.property("isEmpty", summary: "Whether this path is empty", type: .bool, get: { selfValue in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.isEmpty
                 return result.value
 })
 
-    private static let member13: ImplementedSymbol = ImplementedSymbol.method("removingRoot", summary: "Creates a new path containing just the components, i.e. everything after `root`.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member14: ImplementedSymbol = ImplementedSymbol.method("removingRoot", summary: "Creates a new path containing just the components, i.e. everything after `root`.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.removingRoot()
                 return Value(boxing: result, as: .init(nativeType: "FilePath"))
 }
 
-    private static let member14: ImplementedSymbol = ImplementedSymbol.property("lastComponent", summary: "Returns the final component of the path. Returns `nil` if the path is empty or only contains a root.", type: .optional(.named(.init(nativeType: "FilePath.Component"))), get: { selfValue in
+    private static let member15: ImplementedSymbol = ImplementedSymbol.property("lastComponent", summary: "Returns the final component of the path. Returns `nil` if the path is empty or only contains a root.", type: .optional(.named(.init(nativeType: "FilePath.Component"))), get: { selfValue in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.lastComponent
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "FilePath.Component")) } ?? .nothing)
 })
 
-    private static let member15: ImplementedSymbol = ImplementedSymbol.method("removingLastComponent", summary: "Creates a new path with everything up to but not including `lastComponent`.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member16: ImplementedSymbol = ImplementedSymbol.method("removingLastComponent", summary: "Creates a new path with everything up to but not including `lastComponent`.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.removingLastComponent()
                 return Value(boxing: result, as: .init(nativeType: "FilePath"))
 }
 
-    private static let member16: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeLastComponent", summary: "In-place mutating variant of `removingLastComponent`.", attributes: [Symbol.Attribute(name: "discardableResult")], signature: Symbol.Signature(parameters: [], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member17: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeLastComponent", summary: "In-place mutating variant of `removingLastComponent`.", attributes: [Symbol.Attribute(name: "discardableResult")], signature: Symbol.Signature(parameters: [], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath = try (consume taken).unboxing(FilePath.self)
@@ -121,7 +129,7 @@ let taken = selfValue
                 return result.value
 }
 
-    private static let member17: ImplementedSymbol = ImplementedSymbol.property("extension", summary: "The extension of the file or directory last component.", type: .optional(.string), get: { selfValue in
+    private static let member18: ImplementedSymbol = ImplementedSymbol.property("extension", summary: "The extension of the file or directory last component.", type: .optional(.string), get: { selfValue in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.`extension`
                 return (result.map { $0.value } ?? .nothing)
@@ -131,19 +139,19 @@ receiver.`extension` = (newValue == .nothing ? nil : try String(newValue))
 return Value(boxing: receiver, as: .init(nativeType: "FilePath"))
 })
 
-    private static let member18: ImplementedSymbol = ImplementedSymbol.property("stem", summary: "The non-extension portion of the file or directory last component.", type: .optional(.string), get: { selfValue in
+    private static let member19: ImplementedSymbol = ImplementedSymbol.property("stem", summary: "The non-extension portion of the file or directory last component.", type: .optional(.string), get: { selfValue in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.stem
                 return (result.map { $0.value } ?? .nothing)
 })
 
-    private static let member19: ImplementedSymbol = ImplementedSymbol.property("isLexicallyNormal", summary: "Whether the path is in lexical-normal form, that is `.` and `..` components have been collapsed lexically (i.e. without following symlinks).", type: .bool, get: { selfValue in
+    private static let member20: ImplementedSymbol = ImplementedSymbol.property("isLexicallyNormal", summary: "Whether the path is in lexical-normal form, that is `.` and `..` components have been collapsed lexically (i.e. without following symlinks).", type: .bool, get: { selfValue in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.isLexicallyNormal
                 return result.value
 })
 
-    private static let member20: ImplementedSymbol = ImplementedSymbol.mutatingMethod("lexicallyNormalize", summary: "Collapse `.` and `..` components lexically (i.e. without following symlinks).", signature: Symbol.Signature(parameters: [], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member21: ImplementedSymbol = ImplementedSymbol.mutatingMethod("lexicallyNormalize", summary: "Collapse `.` and `..` components lexically (i.e. without following symlinks).", signature: Symbol.Signature(parameters: [], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath = try (consume taken).unboxing(FilePath.self)
@@ -152,19 +160,19 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member21: ImplementedSymbol = ImplementedSymbol.method("lexicallyNormalized", summary: "Returns a copy of `self` in lexical-normal form, that is `.` and `..` components have been collapsed lexically (i.e. without following symlinks). See `lexicallyNormalize`", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member22: ImplementedSymbol = ImplementedSymbol.method("lexicallyNormalized", summary: "Returns a copy of `self` in lexical-normal form, that is `.` and `..` components have been collapsed lexically (i.e. without following symlinks). See `lexicallyNormalize`", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.lexicallyNormalized()
                 return Value(boxing: result, as: .init(nativeType: "FilePath"))
 }
 
-    private static let member22: ImplementedSymbol = ImplementedSymbol.method("lexicallyResolving", summary: "Create a new `FilePath` by resolving `subpath` relative to `self`, ensuring that the result is lexically contained within `self`.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "subpath", type: .named(.init(nativeType: "FilePath")))], returns: .optional(.named(.init(nativeType: "FilePath"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member23: ImplementedSymbol = ImplementedSymbol.method("lexicallyResolving", summary: "Create a new `FilePath` by resolving `subpath` relative to `self`, ensuring that the result is lexically contained within `self`.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "subpath", type: .named(.init(nativeType: "FilePath")))], returns: .optional(.named(.init(nativeType: "FilePath"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.lexicallyResolving(try arguments[0].unboxing(FilePath.self))
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "FilePath")) } ?? .nothing)
 }
 
-    private static let member23: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removePrefix", summary: "If `prefix` is a prefix of `self`, removes it and returns `true`. Otherwise returns `false`.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "prefix", type: .named(.init(nativeType: "FilePath")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member24: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removePrefix", summary: "If `prefix` is a prefix of `self`, removes it and returns `true`. Otherwise returns `false`.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "prefix", type: .named(.init(nativeType: "FilePath")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath = try (consume taken).unboxing(FilePath.self)
@@ -173,7 +181,7 @@ let taken = selfValue
                 return result.value
 }
 
-    private static let member24: ImplementedSymbol = ImplementedSymbol.mutatingMethod("append", summary: "Append a `component` on to the end of this path.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "component", type: .named(.init(nativeType: "FilePath.Component")))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member25: ImplementedSymbol = ImplementedSymbol.mutatingMethod("append", summary: "Append a `component` on to the end of this path.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "component", type: .named(.init(nativeType: "FilePath.Component")))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath = try (consume taken).unboxing(FilePath.self)
@@ -182,7 +190,7 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member25: ImplementedSymbol = ImplementedSymbol.mutatingMethod("append", summary: "Append the contents of `other`, ignoring any spurious leading separators.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .string)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member26: ImplementedSymbol = ImplementedSymbol.mutatingMethod("append", summary: "Append the contents of `other`, ignoring any spurious leading separators.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .string)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath = try (consume taken).unboxing(FilePath.self)
@@ -191,19 +199,19 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member26: ImplementedSymbol = ImplementedSymbol.method("appending", summary: "Non-mutating version of `append(_:Component)`.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.init(nativeType: "FilePath.Component")))], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member27: ImplementedSymbol = ImplementedSymbol.method("appending", summary: "Non-mutating version of `append(_:Component)`.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.init(nativeType: "FilePath.Component")))], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.appending(try arguments[0].unboxing(FilePath.Component.self))
                 return Value(boxing: result, as: .init(nativeType: "FilePath"))
 }
 
-    private static let member27: ImplementedSymbol = ImplementedSymbol.method("appending", summary: "Non-mutating version of `append(_:String)`.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .string)], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member28: ImplementedSymbol = ImplementedSymbol.method("appending", summary: "Non-mutating version of `append(_:String)`.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .string)], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.appending(try String(arguments[0]))
                 return Value(boxing: result, as: .init(nativeType: "FilePath"))
 }
 
-    private static let member28: ImplementedSymbol = ImplementedSymbol.mutatingMethod("push", summary: "If `other` does not have a root, append each component of `other`. If `other` has a root, replaces `self` with other.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.init(nativeType: "FilePath")))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member29: ImplementedSymbol = ImplementedSymbol.mutatingMethod("push", summary: "If `other` does not have a root, append each component of `other`. If `other` has a root, replaces `self` with other.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.init(nativeType: "FilePath")))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath = try (consume taken).unboxing(FilePath.self)
@@ -212,13 +220,13 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member29: ImplementedSymbol = ImplementedSymbol.method("pushing", summary: "Non-mutating version of `push()`.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.init(nativeType: "FilePath")))], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member30: ImplementedSymbol = ImplementedSymbol.method("pushing", summary: "Non-mutating version of `push()`.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.init(nativeType: "FilePath")))], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: FilePath = try selfValue.unboxing(FilePath.self)
                 let result = receiver.pushing(try arguments[0].unboxing(FilePath.self))
                 return Value(boxing: result, as: .init(nativeType: "FilePath"))
 }
 
-    private static let member30: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeAll", summary: "Remove the contents of the path, keeping the null terminator.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "keepingCapacity", name: "keepingCapacity", type: .bool, arity: .defaulted(.value(false)))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member31: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeAll", summary: "Remove the contents of the path, keeping the null terminator.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "keepingCapacity", name: "keepingCapacity", type: .bool, arity: .defaulted(.value(false)))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath = try (consume taken).unboxing(FilePath.self)
@@ -227,7 +235,7 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member31: ImplementedSymbol = ImplementedSymbol.mutatingMethod("reserveCapacity", summary: "Reserve enough storage space to store `minimumCapacity` platform characters.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "minimumCapacity", type: .int)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member32: ImplementedSymbol = ImplementedSymbol.mutatingMethod("reserveCapacity", summary: "Reserve enough storage space to store `minimumCapacity` platform characters.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "minimumCapacity", type: .int)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath = try (consume taken).unboxing(FilePath.self)
@@ -238,66 +246,76 @@ let taken = selfValue
                 return .nothing
 }
 
-    fileprivate static let type32: ImplementedType = {
-        var type = ImplementedType(name: "FilePath", members: [member0, member1, member2, member3, member4, member5, member6, member7, member8, member9, member10, member11, member12, member13, member14, member15, member16, member17, member18, member19, member20, member21, member22, member23, member24, member25, member26, member27, member28, member29, member30, member31])
+    fileprivate static let type33: ImplementedType = {
+        var type = ImplementedType(name: "FilePath", members: [member0, member1, member2, member3, member4, member5, member6, member7, member8, member9, member10, member11, member12, member13, member14, member15, member16, member17, member18, member19, member20, member21, member22, member23, member24, member25, member26, member27, member28, member29, member30, member31, member32])
         type.genericParameters = []
         type.conformances = [TypeRef(nativeType: "Copyable"): [], TypeRef(nativeType: "CustomDebugStringConvertible"): [], TypeRef(nativeType: "CustomStringConvertible"): [], TypeRef(nativeType: "Decodable"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "Escapable"): [], TypeRef(nativeType: "ExpressibleByExtendedGraphemeClusterLiteral"): [], TypeRef(nativeType: "ExpressibleByStringLiteral"): [], TypeRef(nativeType: "ExpressibleByUnicodeScalarLiteral"): [], TypeRef(nativeType: "Hashable"): [], TypeRef(nativeType: "Sendable"): [], TypeRef(nativeType: "SendableMetatype"): []]
         return type
     }()
 
-    private static let member33: ImplementedSymbol = ImplementedSymbol.staticMethod("==", summary: "Returns a Boolean value indicating whether two values are equal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "FilePath.Component"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "FilePath.Component")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member34: ImplementedSymbol = ImplementedSymbol.staticMethod("==", summary: "Returns a Boolean value indicating whether two values are equal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "FilePath.Component"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "FilePath.Component")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = (try arguments[0].unboxing(FilePath.Component.self)) == (try arguments[1].unboxing(FilePath.Component.self))
                 return result.value
 }
 
-    private static let member34: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Create a file path component from a string literal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "stringLiteral", name: "stringLiteral", type: .string)], returns: .named(.init(nativeType: "FilePath.Component")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member35: ImplementedSymbol = ImplementedSymbol.staticMethod("!=", summary: "Returns a Boolean value indicating whether two values are not equal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "FilePath.Component"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "FilePath.Component")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
+let result = (try arguments[0].unboxing(FilePath.Component.self)) != (try arguments[1].unboxing(FilePath.Component.self))
+                return result.value
+}
+
+    private static let member36: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Create a file path component from a string literal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "stringLiteral", name: "stringLiteral", type: .string)], returns: .named(.init(nativeType: "FilePath.Component")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = FilePath.Component(stringLiteral: try String(arguments[0]))
                 return Value(boxing: result, as: .init(nativeType: "FilePath.Component"))
 }
 
-    private static let member35: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Create a file path component from a string.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "string", type: .string)], returns: .optional(.named(.init(nativeType: "FilePath.Component"))), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member37: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Create a file path component from a string.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "string", type: .string)], returns: .optional(.named(.init(nativeType: "FilePath.Component"))), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = FilePath.Component(try String(arguments[0]))
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "FilePath.Component")) } ?? .nothing)
 }
 
-    private static let member36: ImplementedSymbol = ImplementedSymbol.property("description", summary: "A textual representation of the path component.", type: .string, get: { selfValue in
+    private static let member38: ImplementedSymbol = ImplementedSymbol.property("description", summary: "A textual representation of the path component.", type: .string, get: { selfValue in
 let receiver: FilePath.Component = try selfValue.unboxing(FilePath.Component.self)
                 let result = receiver.description
                 return result.value
 })
 
-    private static let member37: ImplementedSymbol = ImplementedSymbol.property("debugDescription", summary: "A textual representation of the path component, suitable for debugging.", type: .string, get: { selfValue in
+    private static let member39: ImplementedSymbol = ImplementedSymbol.property("debugDescription", summary: "A textual representation of the path component, suitable for debugging.", type: .string, get: { selfValue in
 let receiver: FilePath.Component = try selfValue.unboxing(FilePath.Component.self)
                 let result = receiver.debugDescription
                 return result.value
 })
 
-    private static let member38: ImplementedSymbol = ImplementedSymbol.property("string", summary: "Creates a string by interpreting the component’s content as UTF-8 on Unix and UTF-16 on Windows.", type: .string, get: { selfValue in
+    private static let member40: ImplementedSymbol = ImplementedSymbol.property("string", summary: "Creates a string by interpreting the component’s content as UTF-8 on Unix and UTF-16 on Windows.", type: .string, get: { selfValue in
 let receiver: FilePath.Component = try selfValue.unboxing(FilePath.Component.self)
                 let result = receiver.string
                 return result.value
 })
 
-    private static let member39: ImplementedSymbol = ImplementedSymbol.property("extension", summary: "The extension of this file or directory component.", type: .optional(.string), get: { selfValue in
+    private static let member41: ImplementedSymbol = ImplementedSymbol.property("extension", summary: "The extension of this file or directory component.", type: .optional(.string), get: { selfValue in
 let receiver: FilePath.Component = try selfValue.unboxing(FilePath.Component.self)
                 let result = receiver.`extension`
                 return (result.map { $0.value } ?? .nothing)
 })
 
-    private static let member40: ImplementedSymbol = ImplementedSymbol.property("stem", summary: "The non-extension portion of this file or directory  component.", type: .string, get: { selfValue in
+    private static let member42: ImplementedSymbol = ImplementedSymbol.property("stem", summary: "The non-extension portion of this file or directory  component.", type: .string, get: { selfValue in
 let receiver: FilePath.Component = try selfValue.unboxing(FilePath.Component.self)
                 let result = receiver.stem
                 return result.value
 })
 
-    fileprivate static let type41: ImplementedType = {
-        var type = ImplementedType(name: "FilePath.Component", members: [member33, member34, member35, member36, member37, member38, member39, member40])
+    fileprivate static let type43: ImplementedType = {
+        var type = ImplementedType(name: "FilePath.Component", members: [member34, member35, member36, member37, member38, member39, member40, member41, member42])
         type.genericParameters = []
         type.conformances = [TypeRef(nativeType: "Copyable"): [], TypeRef(nativeType: "CustomDebugStringConvertible"): [], TypeRef(nativeType: "CustomStringConvertible"): [], TypeRef(nativeType: "Decodable"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "Escapable"): [], TypeRef(nativeType: "ExpressibleByExtendedGraphemeClusterLiteral"): [], TypeRef(nativeType: "ExpressibleByStringLiteral"): [], TypeRef(nativeType: "ExpressibleByUnicodeScalarLiteral"): [], TypeRef(nativeType: "Hashable"): [], TypeRef(nativeType: "Sendable"): [], TypeRef(nativeType: "SendableMetatype"): []]
         return type
     }()
 
-    private static let member42: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeFirst", summary: "Removes the specified number of elements from the beginning of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member44: ImplementedSymbol = ImplementedSymbol.staticMethod("!=", summary: "Returns a Boolean value indicating whether two values are not equal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "FilePath.ComponentView"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "FilePath.ComponentView")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
+let result = (try arguments[0].unboxing(FilePath.ComponentView.self)) != (try arguments[1].unboxing(FilePath.ComponentView.self))
+                return result.value
+}
+
+    private static let member45: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeFirst", summary: "Removes the specified number of elements from the beginning of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath.ComponentView = try (consume taken).unboxing(FilePath.ComponentView.self)
@@ -308,7 +326,7 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member43: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeAll", summary: "Removes all elements from the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "keepingCapacity", name: "keepCapacity", type: .bool, arity: .defaulted(.value(false)))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member46: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeAll", summary: "Removes all elements from the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "keepingCapacity", name: "keepCapacity", type: .bool, arity: .defaulted(.value(false)))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath.ComponentView = try (consume taken).unboxing(FilePath.ComponentView.self)
@@ -317,7 +335,7 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member44: ImplementedSymbol = ImplementedSymbol.mutatingMethod("reserveCapacity", summary: "Prepares the collection to store the specified number of elements, when doing so is appropriate for the underlying type.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "n", type: .int)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member47: ImplementedSymbol = ImplementedSymbol.mutatingMethod("reserveCapacity", summary: "Prepares the collection to store the specified number of elements, when doing so is appropriate for the underlying type.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "n", type: .int)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath.ComponentView = try (consume taken).unboxing(FilePath.ComponentView.self)
@@ -328,7 +346,7 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member45: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeLast", summary: "Removes the specified number of elements from the end of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member48: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeLast", summary: "Removes the specified number of elements from the end of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int)], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath.ComponentView = try (consume taken).unboxing(FilePath.ComponentView.self)
@@ -339,61 +357,61 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member46: ImplementedSymbol = ImplementedSymbol.staticMethod("==", summary: "Returns a Boolean value indicating whether two values are equal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "FilePath.ComponentView"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "FilePath.ComponentView")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member49: ImplementedSymbol = ImplementedSymbol.staticMethod("==", summary: "Returns a Boolean value indicating whether two values are equal.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "lhs", type: .named(.init(nativeType: "FilePath.ComponentView"))), Symbol.Parameter(label: nil, name: "rhs", type: .named(.init(nativeType: "FilePath.ComponentView")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = (try arguments[0].unboxing(FilePath.ComponentView.self)) == (try arguments[1].unboxing(FilePath.ComponentView.self))
                 return result.value
 }
 
-    private static let member47: ImplementedSymbol = ImplementedSymbol.property("isEmpty", summary: "A Boolean value indicating whether the collection is empty.", type: .bool, get: { selfValue in
+    private static let member50: ImplementedSymbol = ImplementedSymbol.property("isEmpty", summary: "A Boolean value indicating whether the collection is empty.", type: .bool, get: { selfValue in
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = receiver.isEmpty
                 return result.value
 })
 
-    private static let member48: ImplementedSymbol = ImplementedSymbol.property("underestimatedCount", summary: "A value less than or equal to the number of elements in the collection.", type: .int, get: { selfValue in
+    private static let member51: ImplementedSymbol = ImplementedSymbol.property("underestimatedCount", summary: "A value less than or equal to the number of elements in the collection.", type: .int, get: { selfValue in
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = receiver.underestimatedCount
                 return result.value
 })
 
-    private static let member49: ImplementedSymbol = ImplementedSymbol.property("count", summary: "The number of elements in the collection.", type: .int, get: { selfValue in
+    private static let member52: ImplementedSymbol = ImplementedSymbol.property("count", summary: "The number of elements in the collection.", type: .int, get: { selfValue in
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = receiver.count
                 return result.value
 })
 
-    private static let member50: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a new, empty collection.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath.ComponentView")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member53: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a new, empty collection.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath.ComponentView")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = FilePath.ComponentView()
                 return Value(boxing: result, as: .init(nativeType: "FilePath.ComponentView"))
 }
 
-    private static let member51: ImplementedSymbol = ImplementedSymbol.method("map", summary: "Returns an array containing the results of mapping the given closure over the sequence's elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "transform", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .parameter("T"), isThrowing: true, isAsync: false))], returns: .list(.parameter("T")), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "T")])) { selfValue, arguments in
+    private static let member54: ImplementedSymbol = ImplementedSymbol.method("map", summary: "Returns an array containing the results of mapping the given closure over the sequence's elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "transform", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .parameter("T"), isThrowing: true, isAsync: false))], returns: .list(.parameter("T")), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "T")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result: [Value] = try receiver.map(({ () -> (FilePath.Component) throws -> Value in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: FilePath.Component) throws -> Value in try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component"))) } })())
                 return Value(list: result)
 }
 
-    private static let member52: ImplementedSymbol = ImplementedSymbol.property("last", summary: "The last element of the collection.", type: .optional(.named(.init(nativeType: "FilePath.Component"))), get: { selfValue in
+    private static let member55: ImplementedSymbol = ImplementedSymbol.property("last", summary: "The last element of the collection.", type: .optional(.named(.init(nativeType: "FilePath.Component"))), get: { selfValue in
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = receiver.last
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "FilePath.Component")) } ?? .nothing)
 })
 
-    private static let member53: ImplementedSymbol = ImplementedSymbol.method("last", summary: "Returns the last element of the sequence that satisfies the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "FilePath.Component"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member56: ImplementedSymbol = ImplementedSymbol.method("last", summary: "Returns the last element of the sequence that satisfies the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "FilePath.Component"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = try receiver.last(where: ({ () -> (FilePath.Component) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: FilePath.Component) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component")))) } })())
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "FilePath.Component")) } ?? .nothing)
 }
 
-    private static let member54: ImplementedSymbol = ImplementedSymbol.method("shuffled", summary: "Returns the elements of the sequence, shuffled.", signature: Symbol.Signature(parameters: [], returns: .list(.named(.init(nativeType: "FilePath.Component"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member57: ImplementedSymbol = ImplementedSymbol.method("shuffled", summary: "Returns the elements of the sequence, shuffled.", signature: Symbol.Signature(parameters: [], returns: .list(.named(.init(nativeType: "FilePath.Component"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result: [FilePath.Component] = receiver.shuffled()
                 return Value(list: result.map { Value(boxing: $0, as: .init(nativeType: "FilePath.Component")) })
 }
 
-    private static let member55: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a new collection containing the specified number of a single, repeated value.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "repeating", name: "repeatedValue", type: .named(.init(nativeType: "FilePath.Component"))), Symbol.Parameter(label: "count", name: "count", type: .int)], returns: .named(.init(nativeType: "FilePath.ComponentView")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member58: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a new collection containing the specified number of a single, repeated value.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "repeating", name: "repeatedValue", type: .named(.init(nativeType: "FilePath.Component"))), Symbol.Parameter(label: "count", name: "count", type: .int)], returns: .named(.init(nativeType: "FilePath.ComponentView")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let repeating = try arguments[0].unboxing(FilePath.Component.self)
                 let count = try Int(arguments[1])
                 try Value.Bridging.require(!(count < 0), "a count can't be negative: \(count)")
@@ -401,12 +419,12 @@ let repeating = try arguments[0].unboxing(FilePath.Component.self)
                 return Value(boxing: result, as: .init(nativeType: "FilePath.ComponentView"))
 }
 
-    private static let member56: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a new instance of a collection containing the elements of a sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "elements", type: .named(.sequence, [.named(.init(nativeType: "FilePath.Component"))]))], returns: .named(.init(nativeType: "FilePath.ComponentView")), throwing: .no, isAsync: false, generics: [])) { arguments in
+    private static let member59: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates a new instance of a collection containing the elements of a sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "elements", type: .named(.sequence, [.named(.init(nativeType: "FilePath.Component"))]))], returns: .named(.init(nativeType: "FilePath.ComponentView")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = FilePath.ComponentView(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(FilePath.Component.self) })
                 return Value(boxing: result, as: .init(nativeType: "FilePath.ComponentView"))
 }
 
-    private static let member57: ImplementedSymbol = ImplementedSymbol.mutatingMethod("append", summary: "Adds an element to the end of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "newElement", type: .named(.init(nativeType: "FilePath.Component")))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member60: ImplementedSymbol = ImplementedSymbol.mutatingMethod("append", summary: "Adds an element to the end of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "newElement", type: .named(.init(nativeType: "FilePath.Component")))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath.ComponentView = try (consume taken).unboxing(FilePath.ComponentView.self)
@@ -415,7 +433,7 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member58: ImplementedSymbol = ImplementedSymbol.mutatingMethod("append", summary: "Adds the elements of a sequence or collection to the end of this collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "contentsOf", name: "newElements", type: .named(.sequence, [.named(.init(nativeType: "FilePath.Component"))]))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member61: ImplementedSymbol = ImplementedSymbol.mutatingMethod("append", summary: "Adds the elements of a sequence or collection to the end of this collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "contentsOf", name: "newElements", type: .named(.sequence, [.named(.init(nativeType: "FilePath.Component"))]))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath.ComponentView = try (consume taken).unboxing(FilePath.ComponentView.self)
@@ -424,7 +442,7 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member59: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeFirst", summary: "Removes and returns the first element of the collection.", attributes: [Symbol.Attribute(name: "discardableResult")], signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath.Component")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member62: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeFirst", summary: "Removes and returns the first element of the collection.", attributes: [Symbol.Attribute(name: "discardableResult")], signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath.Component")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath.ComponentView = try (consume taken).unboxing(FilePath.ComponentView.self)
@@ -434,7 +452,7 @@ let taken = selfValue
                 return Value(boxing: result, as: .init(nativeType: "FilePath.Component"))
 }
 
-    private static let member60: ImplementedSymbol = ImplementedSymbol.mutatingMethod("popLast", summary: "Removes and returns the last element of the collection.", signature: Symbol.Signature(parameters: [], returns: .optional(.named(.init(nativeType: "FilePath.Component"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member63: ImplementedSymbol = ImplementedSymbol.mutatingMethod("popLast", summary: "Removes and returns the last element of the collection.", signature: Symbol.Signature(parameters: [], returns: .optional(.named(.init(nativeType: "FilePath.Component"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath.ComponentView = try (consume taken).unboxing(FilePath.ComponentView.self)
@@ -443,7 +461,7 @@ let taken = selfValue
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "FilePath.Component")) } ?? .nothing)
 }
 
-    private static let member61: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeLast", summary: "Removes and returns the last element of the collection.", attributes: [Symbol.Attribute(name: "discardableResult")], signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath.Component")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member64: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeLast", summary: "Removes and returns the last element of the collection.", attributes: [Symbol.Attribute(name: "discardableResult")], signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath.Component")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath.ComponentView = try (consume taken).unboxing(FilePath.ComponentView.self)
@@ -453,14 +471,14 @@ let taken = selfValue
                 return Value(boxing: result, as: .init(nativeType: "FilePath.Component"))
 }
 
-    private static let member62: ImplementedSymbol = ImplementedSymbol.method("filter", summary: "Returns a new collection of the same type containing, in order, the elements of the original collection that satisfy the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "isIncluded", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .named(.init(nativeType: "FilePath.ComponentView")), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member65: ImplementedSymbol = ImplementedSymbol.method("filter", summary: "Returns a new collection of the same type containing, in order, the elements of the original collection that satisfy the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "isIncluded", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .named(.init(nativeType: "FilePath.ComponentView")), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = try receiver.filter(({ () -> (FilePath.Component) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: FilePath.Component) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component")))) } })())
                 return Value(boxing: result, as: .init(nativeType: "FilePath.ComponentView"))
 }
 
-    private static let member63: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeAll", summary: "Removes all the elements that satisfy the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "shouldBeRemoved", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .void, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member66: ImplementedSymbol = ImplementedSymbol.mutatingMethod("removeAll", summary: "Removes all the elements that satisfy the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "shouldBeRemoved", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .void, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let taken = selfValue
                 selfValue = .nothing
@@ -470,95 +488,95 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member64: ImplementedSymbol = ImplementedSymbol.method("forEach", summary: "Calls the given closure on each element in the sequence in the same order as a `for`-`in` loop.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "body", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .void, isThrowing: true, isAsync: false))], returns: .void, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member67: ImplementedSymbol = ImplementedSymbol.method("forEach", summary: "Calls the given closure on each element in the sequence in the same order as a `for`-`in` loop.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "body", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .void, isThrowing: true, isAsync: false))], returns: .void, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 try receiver.forEach(({ () -> (FilePath.Component) throws -> Void in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: FilePath.Component) throws -> Void in _ = try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component"))) } })())
                 return .nothing
 }
 
-    private static let member65: ImplementedSymbol = ImplementedSymbol.method("first", summary: "Returns the first element of the sequence that satisfies the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "FilePath.Component"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member68: ImplementedSymbol = ImplementedSymbol.method("first", summary: "Returns the first element of the sequence that satisfies the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "FilePath.Component"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = try receiver.first(where: ({ () -> (FilePath.Component) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: FilePath.Component) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component")))) } })())
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "FilePath.Component")) } ?? .nothing)
 }
 
-    private static let member66: ImplementedSymbol = ImplementedSymbol.method("min", summary: "Returns the minimum element in the sequence, using the given predicate as the comparison between elements.", attributes: [Symbol.Attribute(name: "warn_unqualified_access")], signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component")), .named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "FilePath.Component"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member69: ImplementedSymbol = ImplementedSymbol.method("min", summary: "Returns the minimum element in the sequence, using the given predicate as the comparison between elements.", attributes: [Symbol.Attribute(name: "warn_unqualified_access")], signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component")), .named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "FilePath.Component"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = try receiver.min(by: ({ () -> (FilePath.Component, FilePath.Component) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: FilePath.Component, a1: FilePath.Component) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component")), Value(boxing: a1, as: .init(nativeType: "FilePath.Component")))) } })())
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "FilePath.Component")) } ?? .nothing)
 }
 
-    private static let member67: ImplementedSymbol = ImplementedSymbol.method("max", summary: "Returns the maximum element in the sequence, using the given predicate as the comparison between elements.", attributes: [Symbol.Attribute(name: "warn_unqualified_access")], signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component")), .named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "FilePath.Component"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member70: ImplementedSymbol = ImplementedSymbol.method("max", summary: "Returns the maximum element in the sequence, using the given predicate as the comparison between elements.", attributes: [Symbol.Attribute(name: "warn_unqualified_access")], signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component")), .named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .optional(.named(.init(nativeType: "FilePath.Component"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = try receiver.max(by: ({ () -> (FilePath.Component, FilePath.Component) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: FilePath.Component, a1: FilePath.Component) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component")), Value(boxing: a1, as: .init(nativeType: "FilePath.Component")))) } })())
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "FilePath.Component")) } ?? .nothing)
 }
 
-    private static let member68: ImplementedSymbol = ImplementedSymbol.method("starts", summary: "Returns a Boolean value indicating whether the initial elements of the sequence are equivalent to the elements in another sequence, using the given predicate as the equivalence test.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "with", name: "possiblePrefix", type: .named(.sequence, [.parameter("PossiblePrefix.Element")])), Symbol.Parameter(label: "by", name: "areEquivalent", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component")), .parameter("PossiblePrefix.Element")], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "PossiblePrefix.Element")])) { selfValue, arguments in
+    private static let member71: ImplementedSymbol = ImplementedSymbol.method("starts", summary: "Returns a Boolean value indicating whether the initial elements of the sequence are equivalent to the elements in another sequence, using the given predicate as the equivalence test.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "with", name: "possiblePrefix", type: .named(.sequence, [.parameter("PossiblePrefix.Element")])), Symbol.Parameter(label: "by", name: "areEquivalent", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component")), .parameter("PossiblePrefix.Element")], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "PossiblePrefix.Element")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = try receiver.starts(with: try Value.Bridging.sequence(arguments[0]), by: ({ () -> (FilePath.Component, Value) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: FilePath.Component, a1: Value) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component")), a1)) } })())
                 return result.value
 }
 
-    private static let member69: ImplementedSymbol = ImplementedSymbol.method("starts", summary: "Returns a Boolean value indicating whether the initial elements of the sequence are the same as the elements in another sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "with", name: "possiblePrefix", type: .named(.sequence, [.named(.init(nativeType: "FilePath.Component"))]))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member72: ImplementedSymbol = ImplementedSymbol.method("starts", summary: "Returns a Boolean value indicating whether the initial elements of the sequence are the same as the elements in another sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "with", name: "possiblePrefix", type: .named(.sequence, [.named(.init(nativeType: "FilePath.Component"))]))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = receiver.starts(with: try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(FilePath.Component.self) })
                 return result.value
 }
 
-    private static let member70: ImplementedSymbol = ImplementedSymbol.method("elementsEqual", summary: "Returns a Boolean value indicating whether this sequence and another sequence contain equivalent elements in the same order, using the given predicate as the equivalence test.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.sequence, [.parameter("OtherSequence.Element")])), Symbol.Parameter(label: "by", name: "areEquivalent", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component")), .parameter("OtherSequence.Element")], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "OtherSequence.Element")])) { selfValue, arguments in
+    private static let member73: ImplementedSymbol = ImplementedSymbol.method("elementsEqual", summary: "Returns a Boolean value indicating whether this sequence and another sequence contain equivalent elements in the same order, using the given predicate as the equivalence test.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.sequence, [.parameter("OtherSequence.Element")])), Symbol.Parameter(label: "by", name: "areEquivalent", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component")), .parameter("OtherSequence.Element")], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "OtherSequence.Element")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = try receiver.elementsEqual(try Value.Bridging.sequence(arguments[0]), by: ({ () -> (FilePath.Component, Value) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: FilePath.Component, a1: Value) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component")), a1)) } })())
                 return result.value
 }
 
-    private static let member71: ImplementedSymbol = ImplementedSymbol.method("elementsEqual", summary: "Returns a Boolean value indicating whether this sequence and another sequence contain the same elements in the same order.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.sequence, [.named(.init(nativeType: "FilePath.Component"))]))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member74: ImplementedSymbol = ImplementedSymbol.method("elementsEqual", summary: "Returns a Boolean value indicating whether this sequence and another sequence contain the same elements in the same order.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.sequence, [.named(.init(nativeType: "FilePath.Component"))]))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = receiver.elementsEqual(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(FilePath.Component.self) })
                 return result.value
 }
 
-    private static let member72: ImplementedSymbol = ImplementedSymbol.method("lexicographicallyPrecedes", summary: "Returns a Boolean value indicating whether the sequence precedes another sequence in a lexicographical (dictionary) ordering, using the given predicate to compare elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.sequence, [.named(.init(nativeType: "FilePath.Component"))])), Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component")), .named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member75: ImplementedSymbol = ImplementedSymbol.method("lexicographicallyPrecedes", summary: "Returns a Boolean value indicating whether the sequence precedes another sequence in a lexicographical (dictionary) ordering, using the given predicate to compare elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "other", type: .named(.sequence, [.named(.init(nativeType: "FilePath.Component"))])), Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component")), .named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = try receiver.lexicographicallyPrecedes(try Value.Bridging.sequence(arguments[0]).map { try $0.unboxing(FilePath.Component.self) }, by: ({ () -> (FilePath.Component, FilePath.Component) throws -> Bool in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: FilePath.Component, a1: FilePath.Component) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component")), Value(boxing: a1, as: .init(nativeType: "FilePath.Component")))) } })())
                 return result.value
 }
 
-    private static let member73: ImplementedSymbol = ImplementedSymbol.method("contains", summary: "Returns a Boolean value indicating whether the sequence contains an element that satisfies the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member76: ImplementedSymbol = ImplementedSymbol.method("contains", summary: "Returns a Boolean value indicating whether the sequence contains an element that satisfies the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = try receiver.contains(where: ({ () -> (FilePath.Component) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: FilePath.Component) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component")))) } })())
                 return result.value
 }
 
-    private static let member74: ImplementedSymbol = ImplementedSymbol.method("allSatisfy", summary: "Returns a Boolean value indicating whether every element of a sequence satisfies a given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "predicate", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member77: ImplementedSymbol = ImplementedSymbol.method("allSatisfy", summary: "Returns a Boolean value indicating whether every element of a sequence satisfies a given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "predicate", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .bool, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = try receiver.allSatisfy(({ () -> (FilePath.Component) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: FilePath.Component) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component")))) } })())
                 return result.value
 }
 
-    private static let member75: ImplementedSymbol = ImplementedSymbol.method("contains", summary: "Returns a Boolean value indicating whether the sequence contains the given element.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "element", type: .named(.init(nativeType: "FilePath.Component")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member78: ImplementedSymbol = ImplementedSymbol.method("contains", summary: "Returns a Boolean value indicating whether the sequence contains the given element.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "element", type: .named(.init(nativeType: "FilePath.Component")))], returns: .bool, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = receiver.contains(try arguments[0].unboxing(FilePath.Component.self))
                 return result.value
 }
 
-    private static let member76: ImplementedSymbol = ImplementedSymbol.method("reduce", summary: "Returns the result of combining the elements of the sequence using the given closure.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "initialResult", type: .parameter("Result")), Symbol.Parameter(label: nil, name: "nextPartialResult", type: .function(parameters: [.parameter("Result"), .named(.init(nativeType: "FilePath.Component"))], returns: .parameter("Result"), isThrowing: true, isAsync: false))], returns: .parameter("Result"), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "Result")])) { selfValue, arguments in
+    private static let member79: ImplementedSymbol = ImplementedSymbol.method("reduce", summary: "Returns the result of combining the elements of the sequence using the given closure.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "initialResult", type: .parameter("Result")), Symbol.Parameter(label: nil, name: "nextPartialResult", type: .function(parameters: [.parameter("Result"), .named(.init(nativeType: "FilePath.Component"))], returns: .parameter("Result"), isThrowing: true, isAsync: false))], returns: .parameter("Result"), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "Result")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = try receiver.reduce(arguments[0], ({ () -> (Value, FilePath.Component) throws -> Value in let call = Value.Bridging.callback(for: arguments[1], in: interpreter); return { (a0: Value, a1: FilePath.Component) throws -> Value in try call(a0, Value(boxing: a1, as: .init(nativeType: "FilePath.Component"))) } })())
                 return result
 }
 
-    private static let member77: ImplementedSymbol = ImplementedSymbol.method("reduce", summary: "Returns the result of combining the elements of the sequence using the given closure.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "into", name: "initialResult", type: .parameter("Result")), Symbol.Parameter(label: nil, name: "updateAccumulatingResult", type: .function(TypeExpression.FunctionType(parameters: [.init(.parameter("Result"), isInout: true), .init(.named(.init(nativeType: "FilePath.Component")))], returns: .void, throwing: .any, isAsync: false)))], returns: .parameter("Result"), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "Result")])) { selfValue, arguments in
+    private static let member80: ImplementedSymbol = ImplementedSymbol.method("reduce", summary: "Returns the result of combining the elements of the sequence using the given closure.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "into", name: "initialResult", type: .parameter("Result")), Symbol.Parameter(label: nil, name: "updateAccumulatingResult", type: .function(TypeExpression.FunctionType(parameters: [.init(.parameter("Result"), isInout: true), .init(.named(.init(nativeType: "FilePath.Component")))], returns: .void, throwing: .any, isAsync: false)))], returns: .parameter("Result"), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "Result")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = try receiver.reduce(into: arguments[0], { (a0: inout Value, a1: FilePath.Component) throws -> Void in
@@ -568,28 +586,28 @@ a0 = outcome.changed[0]
                 return result
 }
 
-    private static let member78: ImplementedSymbol = ImplementedSymbol.method("flatMap", summary: "Returns an array containing the concatenated results of calling the given transformation with each element of this sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "transform", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .named(.sequence, [.parameter("SegmentOfResult.Element")]), isThrowing: true, isAsync: false))], returns: .list(.parameter("SegmentOfResult.Element")), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "SegmentOfResult.Element")])) { selfValue, arguments in
+    private static let member81: ImplementedSymbol = ImplementedSymbol.method("flatMap", summary: "Returns an array containing the concatenated results of calling the given transformation with each element of this sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "transform", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .named(.sequence, [.parameter("SegmentOfResult.Element")]), isThrowing: true, isAsync: false))], returns: .list(.parameter("SegmentOfResult.Element")), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "SegmentOfResult.Element")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result: [Value] = try receiver.flatMap(({ () -> (FilePath.Component) throws -> [Value] in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: FilePath.Component) throws -> [Value] in try Value.Bridging.sequence(try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component")))) } })())
                 return Value(list: result)
 }
 
-    private static let member79: ImplementedSymbol = ImplementedSymbol.method("compactMap", summary: "Returns an array containing the non-`nil` results of calling the given transformation with each element of this sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "transform", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .optional(.parameter("ElementOfResult")), isThrowing: true, isAsync: false))], returns: .list(.parameter("ElementOfResult")), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "ElementOfResult")])) { selfValue, arguments in
+    private static let member82: ImplementedSymbol = ImplementedSymbol.method("compactMap", summary: "Returns an array containing the non-`nil` results of calling the given transformation with each element of this sequence.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "transform", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .optional(.parameter("ElementOfResult")), isThrowing: true, isAsync: false))], returns: .list(.parameter("ElementOfResult")), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "ElementOfResult")])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result: [Value] = try receiver.compactMap(({ () -> (FilePath.Component) throws -> Value? in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: FilePath.Component) throws -> Value? in Value.Bridging.optional(try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component")))) { $0 } } })())
                 return Value(list: result)
 }
 
-    private static let member80: ImplementedSymbol = ImplementedSymbol.method("sorted", summary: "Returns the elements of the sequence, sorted using the given predicate as the comparison between elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component")), .named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .list(.named(.init(nativeType: "FilePath.Component"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member83: ImplementedSymbol = ImplementedSymbol.method("sorted", summary: "Returns the elements of the sequence, sorted using the given predicate as the comparison between elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "by", name: "areInIncreasingOrder", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component")), .named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .list(.named(.init(nativeType: "FilePath.Component"))), throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result: [FilePath.Component] = try receiver.sorted(by: ({ () -> (FilePath.Component, FilePath.Component) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: FilePath.Component, a1: FilePath.Component) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component")), Value(boxing: a1, as: .init(nativeType: "FilePath.Component")))) } })())
                 return Value(list: result.map { Value(boxing: $0, as: .init(nativeType: "FilePath.Component")) })
 }
 
-    private static let member81: ImplementedSymbol = ImplementedSymbol.mutatingMethod("trimPrefix", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "while", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .void, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member84: ImplementedSymbol = ImplementedSymbol.mutatingMethod("trimPrefix", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "while", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .void, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let taken = selfValue
                 selfValue = .nothing
@@ -599,7 +617,7 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member82: ImplementedSymbol = ImplementedSymbol.mutatingMethod("trimPrefix", summary: "Removes `prefix` from the start of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "prefix", type: .named(.sequence, [.named(.init(nativeType: "FilePath.Component"))]))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member85: ImplementedSymbol = ImplementedSymbol.mutatingMethod("trimPrefix", summary: "Removes `prefix` from the start of the collection.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "prefix", type: .named(.sequence, [.named(.init(nativeType: "FilePath.Component"))]))], returns: .void, throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let taken = selfValue
                 selfValue = .nothing
                 var receiver: FilePath.ComponentView = try (consume taken).unboxing(FilePath.ComponentView.self)
@@ -608,27 +626,27 @@ let taken = selfValue
                 return .nothing
 }
 
-    private static let member83: ImplementedSymbol = ImplementedSymbol.method("count", summary: "Returns the number of elements in the sequence that satisfy the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .int, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member86: ImplementedSymbol = ImplementedSymbol.method("count", summary: "Returns the number of elements in the sequence that satisfy the given predicate.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "where", name: "predicate", type: .function(parameters: [.named(.init(nativeType: "FilePath.Component"))], returns: .bool, isThrowing: true, isAsync: false))], returns: .int, throwing: .rethrowing, isAsync: false, generics: [])) { selfValue, arguments in
 let interpreter = Interpreter.running!
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = try receiver.count(where: ({ () -> (FilePath.Component) throws -> Bool in let call = Value.Bridging.callback(for: arguments[0], in: interpreter); return { (a0: FilePath.Component) throws -> Bool in try Bool(try call(Value(boxing: a0, as: .init(nativeType: "FilePath.Component")))) } })())
                 return result.value
 }
 
-    private static let member84: ImplementedSymbol = ImplementedSymbol.method("randomElement", summary: "Returns a random element of the collection.", signature: Symbol.Signature(parameters: [], returns: .optional(.named(.init(nativeType: "FilePath.Component"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member87: ImplementedSymbol = ImplementedSymbol.method("randomElement", summary: "Returns a random element of the collection.", signature: Symbol.Signature(parameters: [], returns: .optional(.named(.init(nativeType: "FilePath.Component"))), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = receiver.randomElement()
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "FilePath.Component")) } ?? .nothing)
 }
 
-    private static let member85: ImplementedSymbol = ImplementedSymbol.property("first", summary: "The first element of the collection.", type: .optional(.named(.init(nativeType: "FilePath.Component"))), get: { selfValue in
+    private static let member88: ImplementedSymbol = ImplementedSymbol.property("first", summary: "The first element of the collection.", type: .optional(.named(.init(nativeType: "FilePath.Component"))), get: { selfValue in
 let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.ComponentView.self)
                 let result = receiver.first
                 return (result.map { Value(boxing: $0, as: .init(nativeType: "FilePath.Component")) } ?? .nothing)
 })
 
-    fileprivate static let type86: ImplementedType = {
-        var type = ImplementedType(name: "FilePath.ComponentView", members: [member42, member43, member44, member45, member46, member47, member48, member49, member50, member51, member52, member53, member54, member55, member56, member57, member58, member59, member60, member61, member62, member63, member64, member65, member66, member67, member68, member69, member70, member71, member72, member73, member74, member75, member76, member77, member78, member79, member80, member81, member82, member83, member84, member85, .associatedType("Element", binding: .named(.init(nativeType: "FilePath.Component")))])
+    fileprivate static let type89: ImplementedType = {
+        var type = ImplementedType(name: "FilePath.ComponentView", members: [member44, member45, member46, member47, member48, member49, member50, member51, member52, member53, member54, member55, member56, member57, member58, member59, member60, member61, member62, member63, member64, member65, member66, member67, member68, member69, member70, member71, member72, member73, member74, member75, member76, member77, member78, member79, member80, member81, member82, member83, member84, member85, member86, member87, member88, .associatedType("Element", binding: .named(.init(nativeType: "FilePath.Component")))])
         type.genericParameters = []
         type.conformances = [TypeRef(nativeType: "BidirectionalCollection"): [], TypeRef(nativeType: "Collection"): [], TypeRef(nativeType: "Copyable"): [], TypeRef(nativeType: "Decodable"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "Escapable"): [], TypeRef(nativeType: "Hashable"): [], TypeRef(nativeType: "RangeReplaceableCollection"): [], TypeRef(nativeType: "Sendable"): [], TypeRef(nativeType: "SendableMetatype"): [], TypeRef(nativeType: "Sequence"): []]
         return type
