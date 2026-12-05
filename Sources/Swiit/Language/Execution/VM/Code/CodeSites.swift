@@ -264,8 +264,9 @@ final class MethodSite {
 
     /// Where the method is looked for.
     enum Lookup {
-        /// The one method of the name the receiver's type has.
-        case member
+        /// The method of the name the receiver's type has: the one at `overload` among them where
+        /// the checker had a choice (`narrowed(_:_:)`), else the only one.
+        case member(overload: Int?)
         /// `super.name(…)`: the one method of the name the class above the running method's has.
         case superclass
         /// A computed property read: the getter the receiver's type declares for the name.
@@ -273,6 +274,12 @@ final class MethodSite {
         /// The method the checker chose: the one at `overload` among those of the name an extension
         /// of `owner` (a type or a protocol) adds, whatever the receiver.
         case extensionMethod(owner: String, overload: Int)
+
+        /// The overload the checker chose among the methods of the receiver's type, if it had a
+        /// choice.
+        var overload: Int? {
+            if case .member(let overload) = self { overload } else { nil }
+        }
     }
 
     struct Found {
@@ -335,7 +342,7 @@ final class MethodSite {
         name: String,
         labels: [String?],
         mayMutate: Bool,
-        lookup: Lookup = .member,
+        lookup: Lookup = .member(overload: nil),
         receiverIsSelf: Bool = false,
         global: GlobalSite? = nil
     ) {

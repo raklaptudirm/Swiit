@@ -149,6 +149,26 @@ let vmStructMembers: [VMSample] = [
             """,
         compiles: ["f"]
     ),
+    VMSample(
+        name: "a struct's overloaded methods, called as the checker chose them",
+        source: """
+            struct P {
+                var x: Int
+                func f(_ a: Int) -> Int { x + a }
+                func f(_ a: String) -> Int { x + a.count }
+                func f(label a: Int) -> Int { x * a }
+            }
+            func f() -> Int {
+                let p = P(x: 2)
+                var t = 0
+                for i in 0..<5 { t += p.f(i) + p.f("ab") + p.f(label: i) }
+                return t
+            }
+            f()
+            """,
+        compiles: ["f"],
+        treeRuns: 0
+    ),
 ]
 
 let vmFailingStructMembers: [VMSample] = [

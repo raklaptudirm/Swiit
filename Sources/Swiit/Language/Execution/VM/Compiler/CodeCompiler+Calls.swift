@@ -118,7 +118,7 @@ extension CodeCompiler {
         _ name: String,
         _ arguments: [Argument],
         _ expression: Expr,
-        lookup methodLookup: MethodSite.Lookup = .member,
+        lookup methodLookup: MethodSite.Lookup = .member(overload: nil),
         into destination: Register
     ) throws -> Bool {
         var held: Local?

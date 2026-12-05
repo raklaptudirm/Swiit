@@ -169,7 +169,8 @@ extension Interpreter {
             else { return nil }
             return method(getter, code, .asWritten, from: caller)
         }
-        let methods = type.allMethods(site.name)
+        let all = OverloadSet(name: site.name, candidates: type.allMethods(site.name))
+        let methods = narrowed(all, site.lookup.overload).candidates
         guard methods.count == 1, case let method = methods[0], !method.isThrowing,
             let mapping = argumentMapping(of: method, labels: site.labels),
             let code = compiled(method), code.takesArgumentsAsWritten
@@ -193,7 +194,8 @@ extension Interpreter {
             return method(getter, code, .asWritten, from: caller)
         }
         guard record[site.name] == nil, let type = structType(of: record),
-            let methods = type.members.methods[site.name], methods.candidates.count == 1,
+            let all = type.members.methods[site.name],
+            case let methods = narrowed(all, site.lookup.overload), methods.candidates.count == 1,
             case let method = methods.candidates[0], !method.isMutating || site.mayMutate,
             !method.isThrowing,
             let mapping = argumentMapping(of: method, labels: site.labels),

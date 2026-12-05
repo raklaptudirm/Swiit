@@ -90,6 +90,16 @@ extension CodeCompiler {
         case .call(.member(let base, let name), let arguments)
         where try method(base, name, arguments, expression, into: destination):
             break
+        case .call(.chosen(.member(let base, let name), let overload), let arguments)
+        where try method(
+            base,
+            name,
+            arguments,
+            expression,
+            lookup: .member(overload: overload),
+            into: destination
+        ):
+            break
         case .call(
             .extensionMethod(.member(let base, let name), let owner, let overload),
             let arguments
