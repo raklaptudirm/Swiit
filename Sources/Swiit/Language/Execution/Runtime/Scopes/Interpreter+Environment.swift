@@ -36,6 +36,9 @@ extension Interpreter {
         debug: Bool = false,
         type: TypeExpression? = nil
     ) throws -> String {
+        if let held = Value.Existential.of(value) {
+            return try describing(held.value, debug: debug, type: held.type)
+        }
         if let text = try describing(value, asTyped: type) { return text }
         switch value.storage {
         case .enumValue(let enumValue)

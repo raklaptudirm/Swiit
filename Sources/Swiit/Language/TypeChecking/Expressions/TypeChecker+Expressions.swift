@@ -32,6 +32,20 @@ extension TypeChecker {
         return type.isNominal && !type.isPrimitive && type.plainName != nil
     }
 
+    /// Whether a value of this type doesn't say all of its type when it runs: an optional's (`3`
+    /// for `Optional(3)`), Void's, and a collection's or a tuple's holding one.
+    static func isNotSaidByItsValues(_ type: TypeExpression) -> Bool {
+        if type.optionalWrapped != nil || type == .void { return true }
+        if let element = type.arrayElement { return isNotSaidByItsValues(element) }
+        if let (key, value) = type.dictionaryTypes {
+            return isNotSaidByItsValues(key) || isNotSaidByItsValues(value)
+        }
+        if case .tuple(let tuple) = type {
+            return tuple.elements.contains { isNotSaidByItsValues($0.type) }
+        }
+        return false
+    }
+
     func expect(_ expr: inout Expr, _ expected: TypeExpression, _ what: String) throws {
         let original = expr
         let type = try typeOf(&expr, expecting: expected)
@@ -46,6 +60,13 @@ extension TypeChecker {
     /// `expr`, of `actual`, made the `expected` it fits where the two hold their values apart: a
     /// tuple takes the labels wanted, as in Swift (`return t` where `(lo:, hi:)` is the result).
     func convert(_ expr: inout Expr, from actual: TypeExpression, to expected: TypeExpression) {
+        // An `Any` holds the type of what it holds, which this value doesn't say.
+        if expected == .any || describe(expected)?.kind == .protocol,
+            TypeChecker.isNotSaidByItsValues(actual)
+        {
+            expr = .existential(expr, actual)
+            return
+        }
         guard case .tuple(let given) = actual, case .tuple(let wanted) = expected,
             given.elements.map(\.label) != wanted.elements.map(\.label)
         else { return }
@@ -97,7 +118,7 @@ extension TypeChecker {
             .chosen, .extensionMethod, .chosenBySignature,
             .specialized,
             .voidValue, .described,
-            .inoutArgument, .cast, .decidedCast, .decidedType:
+            .inoutArgument, .cast, .decidedCast, .decidedType, .existential:
             return try typeOfWrapper(&expr, expecting: expected)
         case .macro(let name, let arguments):
             return try typeOfMacro(&expr, name, arguments, expecting: expected)

@@ -351,6 +351,7 @@ extension Interpreter {
 
     /// What stands for a value's type: the struct's or enum's own, or Swift's by name.
     func typeObject(of value: Value) -> Value {
+        if let held = Value.Existential.of(value) { return decidedTypeValue(held.type) }
         let name: String
         switch value.storage {
         case _ where value.representation?.name != nil: name = value.representation!.name!

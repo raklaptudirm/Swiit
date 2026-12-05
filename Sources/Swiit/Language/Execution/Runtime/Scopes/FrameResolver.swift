@@ -324,6 +324,7 @@ extension FrameResolver {
         case .decidedCast(let inner, let type, let kind):
             .decidedCast(expression(inner), type, kind)
         case .decidedType(let inner, let type): .decidedType(expression(inner), type)
+        case .existential(let inner, let type): .existential(expression(inner), type)
         case .described(let inner, let type): .described(expression(inner), type)
         default: nil
         }

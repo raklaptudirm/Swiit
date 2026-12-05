@@ -22,6 +22,7 @@ extension Interpreter {
             return value
         default: break
         }
+        if let held = Value.Existential.of(value) { return conform(held, to: type) }
         if type.sequenceElement != nil {
             // Any sequence; the glue takes its items.
             return value
@@ -30,6 +31,15 @@ extension Interpreter {
             return conformNamed(value, to: type)
         }
         return conformStructured(value, to: type)
+    }
+
+    /// What an `Any` holds, as a cast reads it: an optional is looked through, as Swift's casts do
+    /// (`3` held as `Int?` is an `Int`, and `nil` is no `Int`).
+    private func conform(_ held: Value.Existential, to type: TypeExpression) -> Value? {
+        if held.type.optionalWrapped != nil, held.value == .nothing {
+            return type.optionalWrapped != nil ? .nothing : nil
+        }
+        return conform(held.value, to: type)
     }
 
     /// A value of a named type: a class, a protocol, a struct, an enum, a Swift value.

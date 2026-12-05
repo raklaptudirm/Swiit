@@ -42,7 +42,7 @@ extension SwiftPrinter {
         case .chosen(let inner, _), .specialized(let inner, _), .voidValue(let inner),
             .described(let inner, _), .extensionMethod(let inner, _, _),
             .chosenBySignature(let inner, _),
-            .decidedType(let inner, _):
+            .decidedType(let inner, _), .existential(let inner, _):
             return expression(inner)
         case .inoutArgument(let inner):
             return "&" + operand(inner)

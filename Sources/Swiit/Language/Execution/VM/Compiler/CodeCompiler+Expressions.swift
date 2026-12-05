@@ -222,6 +222,9 @@ extension CodeCompiler {
         case .decidedType(let inner, .value(let type)):
             try self.expression(inner, into: destination)
             try self.expression(.literal(type), into: destination)
+        case .existential:
+            // Made where it is held: rare, as `Any` is.
+            treeExpression(expression, into: destination)
         case .decidedType(_, .boundParameter):
             // What the call bound the parameter to is in the tree's scopes.
             treeExpression(expression, into: destination)

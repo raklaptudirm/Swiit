@@ -145,7 +145,7 @@ extension TypeChecker {
             expr = .annotated(inner, type)
             return checked
         // Typed again: the call it holds decides it again.
-        case .decidedType(var inner, _):
+        case .decidedType(var inner, _), .existential(var inner, _):
             let type = try typeOf(&inner, expecting: expected)
             expr = inner
             return type
@@ -222,6 +222,7 @@ extension TypeChecker {
             // A value of the type already: nothing to ask when it runs. An optional of it is left
             // to `conform`, which says what `as?` makes of a nil.
             let decided = actual == type && !type.mentionsHoles && type.optionalWrapped == nil
+            if kind == .upcast, fits(actual, type) { convert(&inner, from: actual, to: type) }
             expr = decided ? .decidedCast(inner, type, kind) : .cast(inner, type, kind)
             switch kind {
             case .upcast:

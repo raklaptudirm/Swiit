@@ -110,6 +110,9 @@ indirect enum Expr: Equatable, Sendable {
     /// `Int?`): the expression, run for what it does, then the value that stands for the type. Only
     /// the checker makes these.
     case decidedType(Expr, TypeDecision)
+    /// A value converted to `Any`, or to another existential type, held with the type it had, which
+    /// the value alone doesn't say (`Optional(3)` holds `3`). Only the checker makes these.
+    case existential(Expr, TypeExpression)
     /// A type written where a value goes (`[Int?].self`), and the value that stands for it, which
     /// the checker fills in.
     case typeValue(TypeExpression, Value?)

@@ -20,6 +20,8 @@ extension Interpreter {
             return try evaluateOperation(expr)
         case .typeValue(_, let value?):
             return value
+        case .existential(let inner, let type):
+            return .object(Value.Existential(try evaluate(inner), type))
         case .typeValue:
             preconditionFailure("the checker gives every type written as a value its value")
         case .macro:
