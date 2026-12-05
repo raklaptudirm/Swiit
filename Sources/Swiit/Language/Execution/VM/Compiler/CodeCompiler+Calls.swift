@@ -112,9 +112,10 @@ extension CodeCompiler {
 
     /// `p.name(arguments)` of a local `p`: run by `callMethod` where `p` holds a struct with a plain method
     /// of that name, or the method is the extension's the checker chose, and by the tree evaluator,
-    /// which follows it, where not. A receiver that makes a value (`"abc".size()`, `f().g()`) is
-    /// worked out once, into a register a hidden local names, which both take as a local. False if
-    /// the receiver is not one of those or an argument is not plain.
+    /// which follows it, where not. A receiver or an argument that makes a value (`"abc".size()`,
+    /// `p.add(make(i))`) is worked out once, into a register a hidden local names, which both take as
+    /// a local. False if the receiver is not a variable, `self` or such a value, or an argument is not
+    /// plain or such a value; then nothing is emitted.
     mutating func method(
         _ base: Expr,
         _ name: String,
@@ -123,44 +124,46 @@ extension CodeCompiler {
         lookup methodLookup: MethodSite.Lookup = .member(overload: nil),
         into destination: Register
     ) throws -> Bool {
-        if makesValue(base) {
-            guard arguments.allSatisfy({ isPure($0.value) }) else { return false }
+        let receiverMakesValue = makesValue(base)
+        let place = receiverPlace(base)
+        let argumentsArePure = arguments.allSatisfy { isPure($0.value) }
+        let isGlobal = if case .global? = place { true } else { false }
+        guard receiverMakesValue || place != nil,
+            arguments.allSatisfy({ isPure($0.value) || makesValue($0.value) }),
+            // A global is read as the call is made, which must be before its arguments are.
+            argumentsArePure || !isGlobal
+        else { return false }
+        if receiverMakesValue || !argumentsArePure {
+            // In Swift's order: the receiver, then the arguments.
             let mark = nextTemporary
-            let held = try allocate()
-            try self.expression(base, into: held)
-            let hidden = "$receiver\(held)"
-            scopes[scopes.count - 1].locals[hidden] = Local(slot: held, mutable: false)
+            var hidden: [String] = []
             defer {
-                scopes[scopes.count - 1].locals[hidden] = nil
+                for name in hidden { scopes[scopes.count - 1].locals[name] = nil }
                 nextTemporary = mark
             }
+            let receiver = receiverMakesValue ? try held(base, in: &hidden) : base
+            var values = arguments
+            for index in values.indices where !isPure(values[index].value) {
+                values[index].value = try held(values[index].value, in: &hidden)
+            }
             return try method(
-                .variable(hidden),
+                receiver,
                 name,
-                arguments,
-                Self.call(expression, onReceiver: .variable(hidden)),
+                values,
+                Self.call(expression, onReceiver: receiver, arguments: values),
                 lookup: methodLookup,
                 into: destination
             )
         }
         var held: Local?
-        switch base {
-        case .local(let local): held = lookup(local.name)
-        case .variable(let name): held = lookup(name)
-        default: break
-        }
-        // `self.name(…)`, which a bare `name(…)` in a method is: on the value in the cell of `self`.
-        let onSelf = held == nil && namesSelfRegister(selfName(of: base))
-        // A global: its value is loaded, and a struct a method changes goes back in its cell.
+        var onSelf = false
         var globalName: String?
-        if held == nil, !onSelf, case .variable(let name) = base, name != "self", name != "super" {
-            globalName = name
+        switch place {
+        case .local(let local)?: held = local
+        case .selfCell?: onSelf = true
+        case .global(let name)?: globalName = name
+        case nil: return false
         }
-        guard
-            onSelf || globalName != nil
-                || (held.map { !$0.boxed && !weakSlots.contains(Int($0.slot)) } ?? false),
-            arguments.allSatisfy({ isPure($0.value) })
-        else { return false }
         let mark = nextTemporary
         var receiver = held?.slot ?? 0
         if onSelf, let cell = code.selfRegister {
@@ -207,6 +210,41 @@ extension CodeCompiler {
         return true
     }
 
+    /// Where a method call's receiver is.
+    enum ReceiverPlace {
+        /// A local that is neither boxed nor weak.
+        case local(Local)
+        /// The cell of `self`: a bare `name(…)` in a method is `self.name(…)`.
+        case selfCell
+        /// A global, whose value is loaded, and a struct a method changes goes back in its cell.
+        case global(String)
+    }
+
+    /// Where a method call's receiver is; nil for anything that is not one of those.
+    private func receiverPlace(_ base: Expr) -> ReceiverPlace? {
+        var held: Local?
+        switch base {
+        case .local(let local): held = lookup(local.name)
+        case .variable(let name): held = lookup(name)
+        default: break
+        }
+        if let held { return held.boxed || weakSlots.contains(Int(held.slot)) ? nil : .local(held) }
+        if namesSelfRegister(selfName(of: base)) { return .selfCell }
+        if case .variable(let name) = base, name != "self", name != "super" { return .global(name) }
+        return nil
+    }
+
+    /// `value` worked out into a register a hidden local names, which is added to `names`: the
+    /// local, for the call and the tree evaluator that follows it to take.
+    private mutating func held(_ value: Expr, in names: inout [String]) throws -> Expr {
+        let register = try allocate()
+        try self.expression(value, into: register)
+        let name = "$held\(register)"
+        scopes[scopes.count - 1].locals[name] = Local(slot: register, mutable: false)
+        names.append(name)
+        return .variable(name)
+    }
+
     /// Whether an expression makes a new value, rather than naming a place a mutating method could
     /// change: a literal, a call's result, arithmetic, a collection written out.
     private func makesValue(_ value: Expr) -> Bool {
@@ -216,9 +254,10 @@ extension CodeCompiler {
         }
     }
 
-    /// A method call, `call`, with its receiver replaced.
-    private static func call(_ call: Expr, onReceiver receiver: Expr) -> Expr {
-        guard case .call(let callee, let arguments) = call else { return call }
+    /// A method call, `call`, with its receiver and arguments replaced.
+    private static func call(_ call: Expr, onReceiver receiver: Expr, arguments: [Argument]) -> Expr
+    {
+        guard case .call(let callee, _) = call else { return call }
         let replaced: Expr =
             switch callee {
             case .member(_, let name): .member(receiver, name)

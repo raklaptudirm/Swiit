@@ -270,6 +270,37 @@ let vmStructMembers: [VMSample] = [
             """,
         compiles: ["g"]
     ),
+    VMSample(
+        name: "a method's arguments that are values, each made once whichever path runs it",
+        source: """
+            var made = 0
+            func make(_ i: Int) -> Int { made += 1; return i }
+            struct Negative: Error {}
+            struct V {
+                var n: Int
+                func plus(_ k: Int) -> Int { n + k }
+                mutating func add(_ k: Int) { n += k }
+                func checked(_ k: Int) throws -> Int { if k < 0 { throw Negative() }; return k }
+                func lazily(_ k: @autoclosure () -> Int, _ use: Bool) -> Int { use ? k() : 0 }
+            }
+            class C { var n = 2; func times(_ k: Int) -> Int { n * k } }
+            var global = V(n: 5)
+            func f() -> Int {
+                var v = V(n: 1)
+                let c = C()
+                var t = 0
+                for i in -1..<3 {
+                    t += v.plus(make(i)) + c.times(make(i)) + global.plus(make(i))
+                    v.add(make(i) * 2)
+                    t += (try? v.checked(make(i))) ?? 10
+                    t += v.lazily(make(i), i > 0)
+                }
+                return (t + v.n) * 1000 + made
+            }
+            f()
+            """,
+        compiles: ["f"]
+    ),
 ]
 
 let vmFailingStructMembers: [VMSample] = [
