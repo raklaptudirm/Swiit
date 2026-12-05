@@ -50,8 +50,10 @@ extension Interpreter {
         return type
     }
 
-    /// The protocols a value's type conforms to by saying so, and those those take in.
-    func conformanceList(of value: Value) -> [String] {
+    /// The protocols a value's type conforms to by saying so, and those those take in. A
+    /// conformance of Swift's that holds for some generic arguments only is decided for the
+    /// protocols `asked` names, when it names them: deciding it reads the value's elements.
+    func conformanceList(of value: Value, asked: Set<String>? = nil) -> [String] {
         var declared: [String] = []
         switch value.storage {
         case .structure(let structure):
@@ -77,7 +79,7 @@ extension Interpreter {
         } else if let key = typeKey(of: value) {
             declared += typeExtensions[key]?.conformances ?? []
         }
-        declared += bridgedConformances(of: value)
+        declared += bridgedConformances(of: value, asked: asked)
         return conformances(taking: declared)
     }
 
@@ -86,7 +88,7 @@ extension Interpreter {
     /// its bounds are integers) holds when the value's own arguments meet it, as the checker
     /// decides; an argument the value doesn't record (an empty list's element) is read as meeting
     /// it, as Swift reads such a value by what it holds.
-    private func bridgedConformances(of value: Value) -> [String] {
+    private func bridgedConformances(of value: Value, asked: Set<String>?) -> [String] {
         switch value.storage {
         case .int, .double, .string, .bool, .list, .dictionary: break
         case .object(let box) where box is SwiftValue: break
@@ -97,6 +99,7 @@ extension Interpreter {
         let checker = TypeChecker(interpreter: self)
         var bindings: [String: TypeExpression]?
         return type.conformances.compactMap { protocolRef, needs in
+            if !needs.isEmpty, let asked, !asked.contains(protocolRef.name) { return nil }
             if !needs.isEmpty, bindings == nil {
                 bindings = checker.bridged(checker.type(of: value))?.1 ?? [:]
             }
@@ -156,7 +159,7 @@ extension Interpreter {
 
     /// Whether a value's type conforms to the protocol named.
     func value(_ value: Value, conformsTo name: String) -> Bool {
-        conformanceList(of: value).contains(name)
+        conformanceList(of: value, asked: [name]).contains(name)
     }
 
     /// What types and protocols add to a value's type, most specific first: what extensions of its
@@ -171,7 +174,7 @@ extension Interpreter {
         } else if let key = typeKey(of: value), let own = typeExtensions[key] {
             chain.append(own)
         }
-        for name in conformanceList(of: value) {
+        for name in conformanceList(of: value, asked: Set(typeExtensions.keys)) {
             if let members = typeExtensions[name] { chain.append(members) }
         }
         return chain
