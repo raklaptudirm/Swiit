@@ -252,6 +252,12 @@ extension CodeCompiler {
         case .variable(let name): held = lookup(name)
         default: break
         }
+        // `self[1]` in a body that holds `self` itself in its register, as a local is held.
+        if held == nil, namesSelfRegister(selfName(of: receiver)), let register = code.selfRegister,
+            !code.selfStorage.holdsCell
+        {
+            held = Local(slot: register, mutable: false)
+        }
         // A name that is not a local is a global, whose cell the list or string is changed in.
         if held == nil, case .variable(let name) = receiver, name != "self", name != "super",
             arguments.allSatisfy({ $0.label == nil && isPure($0.value) })

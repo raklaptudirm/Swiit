@@ -169,6 +169,28 @@ let vmStructMembers: [VMSample] = [
         compiles: ["f"],
         treeRuns: 0
     ),
+    VMSample(
+        name: "Swift's members of self in an extension: an element, a count, emptiness",
+        source: """
+            extension Array { func second() -> Element { self[1] } }
+            extension String { func size() -> Int { self.count } }
+            extension Dictionary { func none() -> Bool { isEmpty } }
+            func f() -> Int {
+                let xs = [4, 5, 6]
+                let word = "abc"
+                let table = ["a": 1]
+                var t = 0
+                for _ in 0..<5 {
+                    t += xs.second() + word.size()
+                    if table.none() { t += 100 }
+                }
+                return t
+            }
+            f()
+            """,
+        compiles: ["f"],
+        treeRuns: 0
+    ),
 ]
 
 let vmFailingStructMembers: [VMSample] = [
