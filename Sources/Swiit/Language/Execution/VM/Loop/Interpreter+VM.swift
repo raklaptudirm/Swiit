@@ -409,10 +409,17 @@ extension Interpreter {
                         regs = stack.base + base
                         regs[Int(variable)] = element
                     case .loadMember(let dst, let baseRegister, let name, let siteIndex):
-                        if let field = storedField(
-                            code.names[Int(name)],
-                            of: regs[Int(baseRegister)]
-                        ) {
+                        let own = codeRef._withUnsafeGuaranteedRef { $0.facts }
+                        // The site and its name, read without counting a reference.
+                        let found = own.methods[Int(siteIndex)]
+                            ._withUnsafeGuaranteedRef { site in
+                                storedField(
+                                    site.name,
+                                    of: regs[Int(baseRegister)],
+                                    hint: &site.position
+                                )
+                            }
+                        if let field = found {
                             regs[Int(dst)] = field
                             continue
                         }
@@ -474,7 +481,6 @@ extension Interpreter {
                             let facts = calleeCodeRef._withUnsafeGuaranteedRef { $0.facts }
                             let argumentBase = base + Int(arguments)
                             try tick(stop, run)
-                            let receiverValue = regs[Int(receiver)]
                             var record = VMCaller(
                                 codeRef: codeRef,
                                 functionRef: functionRef,
@@ -484,7 +490,9 @@ extension Interpreter {
                                 destination: base + Int(dst),
                                 sameScopes: true
                             )
-                            var selfValue = receiverValue
+                            // A receiver the method changes is moved, not copied: nothing else then
+                            // holds the struct, which it changes where it is.
+                            let selfValue: Value
                             if fast.changesReceiver {
                                 selfValue = stack.moveReceiver(
                                     at: base + Int(receiver),
@@ -492,6 +500,8 @@ extension Interpreter {
                                     inPlace: facts.inPlaceSelf >= 0
                                 )
                                 record.isMethod = true
+                            } else {
+                                selfValue = regs[Int(receiver)]
                             }
                             stack.push(record)
                             stack.ensure(argumentBase + facts.frameSize)
@@ -602,6 +612,17 @@ extension Interpreter {
                         ip = instructions + cursor.pc
                         (functionRef, codeRef) = cursor.refs
                         regs = stack.base + base
+                    case .members(
+                        .assignMember(let local, let siteIndex, let op, let value, let offset)
+                    ):
+                        // A field of a struct in a register, set where it is: what the long way does
+                        // after it, otherwise.
+                        let own = codeRef._withUnsafeGuaranteedRef { $0.facts }
+                        let done = own.members[Int(siteIndex)]
+                            ._withUnsafeGuaranteedRef { site in
+                                setMember(site, &regs[Int(local)], op, regs[Int(value)])
+                            }
+                        if done { ip += Int(offset) }
                     case .members, .collections, .conversions, .patterns, .iteration, .errors,
                         .fallback, .captures, .calls, .declarations:
                         var cursor = VMCursor(

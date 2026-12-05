@@ -9,6 +9,8 @@ struct CodeFacts {
     let program: UnsafeMutablePointer<Instruction>
     /// The method sites of the code, by index.
     let methods: UnsafeMutablePointer<Unmanaged<MethodSite>>
+    /// The member sites of the code, by index.
+    let members: UnsafeMutablePointer<Unmanaged<MemberSite>>
     /// How many scopes its function captured.
     let capturedCount: Int
     /// The register of `self`, or -1 for a body that does not name it.
@@ -60,11 +62,15 @@ final class Code {
         methodTable.deallocate()
         methodTable = .allocate(capacity: max(1, methods.count))
         methodTable.initialize(from: methods.map(Unmanaged.passUnretained), count: methods.count)
+        memberTable.deallocate()
+        memberTable = .allocate(capacity: max(1, members.count))
+        memberTable.initialize(from: members.map(Unmanaged.passUnretained), count: members.count)
         facts = CodeFacts(
             parameterCount: parameterCount,
             frameSize: frameSize,
             program: program,
             methods: methodTable,
+            members: memberTable,
             capturedCount: capturedCount,
             selfRegister: selfRegister.map(Int.init) ?? -1,
             inPlaceSelf: {
@@ -77,6 +83,7 @@ final class Code {
         program.deallocate()
         callSiteTable.deallocate()
         methodTable.deallocate()
+        memberTable.deallocate()
     }
     @exclusivity(unchecked) var constants: [Value] = []
     @exclusivity(unchecked) var names: [String] = []
@@ -84,6 +91,8 @@ final class Code {
     @exclusivity(unchecked) var expressions: [Expr] = []
     @exclusivity(unchecked) var callSites: [CallSite] = []
     @exclusivity(unchecked) var members: [MemberSite] = []
+    @exclusivity(unchecked) private(set) var memberTable =
+        UnsafeMutablePointer<Unmanaged<MemberSite>>.allocate(capacity: 1)
     @exclusivity(unchecked) var methods: [MethodSite] = []
     @exclusivity(unchecked) private(set) var methodTable =
         UnsafeMutablePointer<Unmanaged<MethodSite>>.allocate(capacity: 1)
@@ -140,6 +149,7 @@ final class Code {
             frameSize: 0,
             program: program,
             methods: methodTable,
+            members: memberTable,
             capturedCount: 0,
             selfRegister: -1,
             inPlaceSelf: -1

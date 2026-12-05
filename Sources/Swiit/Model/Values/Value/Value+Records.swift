@@ -41,6 +41,14 @@ extension Value {
         }
 
         private final class Storage: ManagedBuffer<Header, Field> {
+            /// `header`, reached by its address: without the run-time exclusivity check every access
+            /// to a class's stored property has, which a record, read and set on every field access,
+            /// pays for. A record reaches its header only for the length of one access.
+            var uncheckedHeader: Header {
+                unsafeAddress { UnsafePointer(withUnsafeMutablePointerToHeader { $0 }) }
+                unsafeMutableAddress { withUnsafeMutablePointerToHeader { $0 } }
+            }
+
             static func make(capacity: Int, typeRef: TypeRef?) -> Storage {
                 let buffer = Storage.create(minimumCapacity: capacity) { _ in
                     Header(capacity: capacity, typeRef: typeRef)
@@ -65,10 +73,10 @@ extension Value {
 
         /// The type it is a value of, which picks how it's displayed; nil for a tuple.
         var typeRef: TypeRef? {
-            get { storage.header.typeRef }
+            get { storage.uncheckedHeader.typeRef }
             set {
                 prepare(adding: 0)
-                storage.header.typeRef = newValue
+                storage.uncheckedHeader.typeRef = newValue
             }
         }
 
@@ -122,8 +130,8 @@ extension Value {
 
         /// Makes the storage this record's own, with room for `extra` more fields.
         private mutating func prepare(adding extra: Int) {
-            let count = storage.header.count
-            let capacity = storage.header.capacity
+            let count = storage.uncheckedHeader.count
+            let capacity = storage.uncheckedHeader.capacity
             if isKnownUniquelyReferenced(&storage) {
                 guard count + extra > capacity else { return }
                 moveStorage(capacity: Swift.max(count + extra, capacity * 2, 4))
@@ -133,50 +141,50 @@ extension Value {
         }
 
         private mutating func moveStorage(capacity: Int) {
-            let made = Storage.make(capacity: capacity, typeRef: storage.header.typeRef)
-            made.header.table = storage.header.table
-            let count = storage.header.count
+            let made = Storage.make(capacity: capacity, typeRef: storage.uncheckedHeader.typeRef)
+            made.uncheckedHeader.table = storage.uncheckedHeader.table
+            let count = storage.uncheckedHeader.count
             made.withUnsafeMutablePointerToElements { to in
                 storage.withUnsafeMutablePointerToElements { from in
                     to.moveInitialize(from: from, count: count)
                 }
             }
-            made.header.count = count
+            made.uncheckedHeader.count = count
             // What it held is now in `made`.
-            storage.header.count = 0
+            storage.uncheckedHeader.count = 0
             storage = made
         }
 
         private mutating func copyStorage(capacity: Int) {
-            let made = Storage.make(capacity: capacity, typeRef: storage.header.typeRef)
-            made.header.table = storage.header.table
-            let count = storage.header.count
+            let made = Storage.make(capacity: capacity, typeRef: storage.uncheckedHeader.typeRef)
+            made.uncheckedHeader.table = storage.uncheckedHeader.table
+            let count = storage.uncheckedHeader.count
             made.withUnsafeMutablePointerToElements { to in
                 storage.withUnsafeMutablePointerToElements { from in
                     to.initialize(from: from, count: count)
                 }
             }
-            made.header.count = count
+            made.uncheckedHeader.count = count
             storage = made
         }
 
         /// This record's fields in storage of its own, with room for `capacity` of them.
         func cloned(capacity: Int) -> Record {
             var made = self
-            made.copyStorage(capacity: Swift.max(capacity, storage.header.count))
+            made.copyStorage(capacity: Swift.max(capacity, storage.uncheckedHeader.count))
             return made
         }
 
         /// Adds a field whose name the record does not have, which the caller knows: no search.
         mutating func appendDistinct(_ key: String, _ value: Value) {
             prepare(adding: 1)
-            let count = storage.header.count
+            let count = storage.uncheckedHeader.count
             storage.withUnsafeMutablePointerToElements {
                 ($0 + count).initialize(to: Field(key: key, value: value))
             }
-            storage.header.count = count + 1
-            if storage.header.table != nil {
-                storage.header.table![key] = count
+            storage.uncheckedHeader.count = count + 1
+            if storage.uncheckedHeader.table != nil {
+                storage.uncheckedHeader.table![key] = count
             } else if count + 1 > Record.indexedFrom {
                 rebuildTable()
             }
@@ -184,29 +192,8 @@ extension Value {
 
         /// Room for `count` fields, so that adding them does not grow it again and again.
         mutating func reserveCapacity(_ count: Int) {
-            guard count > storage.header.capacity else { return }
-            prepare(adding: count - storage.header.count)
-        }
-
-        /// Where the field named `key` is among the fields, if there is one.
-        func position(of key: String) -> Int? {
-            storage.withUnsafeMutablePointers { header, fields in
-                if let table = header.pointee.table { return table[key] }
-                for index in 0..<header.pointee.count where fields[index].key == key {
-                    return index
-                }
-                return nil
-            }
-        }
-
-        /// The value of the field at `position` if it is the one named `key`: what a site that found a
-        /// field there before asks, to skip the search.
-        func value(at position: Int, named key: String) -> Value? {
-            storage.withUnsafeMutablePointers { header, fields in
-                guard position >= 0, position < header.pointee.count, fields[position].key == key
-                else { return nil }
-                return fields[position].value
-            }
+            guard count > storage.uncheckedHeader.capacity else { return }
+            prepare(adding: count - storage.uncheckedHeader.count)
         }
 
         subscript(key: String) -> Value? {
@@ -229,20 +216,20 @@ extension Value {
         }
 
         private mutating func remove(at position: Int) {
-            let count = storage.header.count
+            let count = storage.uncheckedHeader.count
             storage.withUnsafeMutablePointerToElements { fields in
                 (fields + position).deinitialize(count: 1)
                 (fields + position)
                     .moveInitialize(from: fields + position + 1, count: count - position - 1)
             }
-            storage.header.count = count - 1
+            storage.uncheckedHeader.count = count - 1
             rebuildTable()
         }
 
         private mutating func rebuildTable() {
-            let count = storage.header.count
+            let count = storage.uncheckedHeader.count
             guard count > Record.indexedFrom else {
-                storage.header.table = nil
+                storage.uncheckedHeader.table = nil
                 return
             }
             var made: [String: Int] = [:]
@@ -250,7 +237,7 @@ extension Value {
             storage.withUnsafeMutablePointerToElements { fields in
                 for index in 0..<count { made[fields[index].key] = index }
             }
-            storage.header.table = made
+            storage.uncheckedHeader.table = made
         }
 
         /// A field's value, moved out and left `.nothing` in its place: the caller then holds the only
@@ -291,8 +278,8 @@ extension Value {
             storage.withUnsafeMutablePointerToElements { $0[position].key }
         }
 
-        var count: Int { storage.header.count }
-        var isEmpty: Bool { storage.header.count < 1 }
+        var count: Int { storage.uncheckedHeader.count }
+        var isEmpty: Bool { storage.uncheckedHeader.count < 1 }
 
         func makeIterator() -> some IteratorProtocol<(key: String, value: Value)> {
             FieldIterator(storage: storage)
@@ -305,7 +292,7 @@ extension Value {
             init(storage: Storage) { self.storage = storage }
 
             mutating func next() -> (key: String, value: Value)? {
-                guard index < storage.header.count else { return nil }
+                guard index < storage.uncheckedHeader.count else { return nil }
                 defer { index += 1 }
                 return storage.withUnsafeMutablePointerToElements {
                     (key: $0[index].key, value: $0[index].value)
@@ -315,8 +302,8 @@ extension Value {
 
         static func == (lhs: Value.Record, rhs: Value.Record) -> Bool {
             if lhs.storage === rhs.storage { return true }
-            let count = lhs.storage.header.count
-            guard count == rhs.storage.header.count else { return false }
+            let count = lhs.storage.uncheckedHeader.count
+            guard count == rhs.storage.uncheckedHeader.count else { return false }
             return lhs.storage.withUnsafeMutablePointerToElements { left in
                 rhs.storage.withUnsafeMutablePointerToElements { right in
                     (0..<count).allSatisfy { left[$0] == right[$0] }
@@ -332,6 +319,59 @@ extension Value {
                 }
             }
         }
+    }
+}
+
+// MARK: Fields by name
+
+extension Value.Record {
+    /// Where the field named `key` is among the fields, if there is one.
+    func position(of key: String) -> Int? {
+        storage.withUnsafeMutablePointers { header, fields in
+            if let table = header.pointee.table { return table[key] }
+            for index in 0..<header.pointee.count where fields[index].key == key {
+                return index
+            }
+            return nil
+        }
+    }
+
+    /// Where the field named `key` is, looked for first at `hint`: where a site found it last,
+    /// since values of one type nearly always have their fields in one order. `hint` becomes where
+    /// it is.
+    func position(of key: String, hint: inout Int) -> Int? {
+        let found: Int? = storage.withUnsafeMutablePointers { header, fields in
+            if hint < header.pointee.count, fields[hint].key == key { return hint }
+            if let table = header.pointee.table { return table[key] }
+            for index in 0..<header.pointee.count where fields[index].key == key {
+                return index
+            }
+            return nil
+        }
+        if let found { hint = found }
+        return found
+    }
+
+    /// The value of the field named `key`, looked for first at `hint` (`position(of:hint:)`).
+    func value(named key: String, hint: inout Int) -> Value? {
+        guard let position = position(of: key, hint: &hint) else { return nil }
+        return storage.withUnsafeMutablePointerToElements { $0[position].value }
+    }
+
+    /// Sets the field named `key` where it is to what `change` makes of its value, the storage
+    /// made the record's own first. False, with nothing changed, when there is no such field or
+    /// `change` makes nothing.
+    mutating func update(
+        _ key: String,
+        hint: inout Int,
+        _ change: (Value) -> Value?
+    ) -> Bool {
+        guard let position = position(of: key, hint: &hint),
+            let new = change(storage.withUnsafeMutablePointerToElements { $0[position].value })
+        else { return false }
+        prepare(adding: 0)
+        storage.withUnsafeMutablePointerToElements { $0[position].value = new }
+        return true
     }
 }
 

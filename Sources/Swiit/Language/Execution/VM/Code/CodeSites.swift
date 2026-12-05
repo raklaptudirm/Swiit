@@ -261,6 +261,9 @@ final class MethodSite {
     /// counting a reference: one that undoes nothing as it returns, set by a call that was one.
     /// `found` keeps its function and code alive.
     @exclusivity(unchecked) var fast: FastMethod?
+    /// Where a struct's field it reads (`lookup` `.getter`) was among the fields last time, looked at
+    /// first next time.
+    @exclusivity(unchecked) var position = 0
 
     /// Where the method is looked for.
     enum Lookup {
@@ -368,6 +371,8 @@ final class MemberSite {
     let initializing: Bool
     /// How the field is set in values of one type, found while the names had one version.
     @exclusivity(unchecked) var found: Found?
+    /// Where the field was among a struct's fields last time, looked at first next time.
+    @exclusivity(unchecked) var position = 0
 
     struct Found {
         let version: Int

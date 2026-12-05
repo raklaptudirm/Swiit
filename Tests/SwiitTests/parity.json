@@ -2584,5 +2584,11 @@
   "source": "struct P: CustomStringConvertible { var x = 1; var description: String { \"P\\(x)\" } }; struct Q { var y = 2 }; let s: Int? = 3; let n: Int? = nil; print(String(describing: P()), String(describing: Q()), String(describing: [P()]), String(reflecting: \"a\")); print(String(describing: s), String(describing: n), String(describing: [s]), String(reflecting: s)); func g<T>(_ x: T) { print(x, String(describing: x)) }; g(s); g(4)",
   "expected": "P1 Q(y: 2) [P1] \"a\"\nOptional(3) nil [Optional(3)] Optional(3)\nOptional(3) Optional(3)\n4 4\n",
   "status": "ok"
+ },
+ {
+  "name": "a struct's fields set where they are keep copies apart, whatever order a type's values hold them in",
+  "source": "protocol HasX { var x: Int { get } }; struct P: HasX { var x = 0; var y = 0; mutating func inc() { x += 1 } }; struct Q: HasX { var y: Int; var x: Int; init() { x = 7; y = 2 } }; func g(_ v: HasX) -> Int { v.x }; func run() -> String { var a = P(); var b = a; a.inc(); a.x += 5; b.y = 2; var q = Q(); let c = q; q.x += 1; var s = 0; for i in 0..<6 { s += i % 2 == 0 ? g(a) : g(q) }; return \"\\(a) \\(b) \\(q) \\(c) \\(s)\" }; print(run()); var t = P(); var u = t; for _ in 0..<3 { t.inc() }; u.x -= 1; print(t.x, u.x, g(Q()))",
+  "expected": "P(x: 6, y: 0) P(x: 0, y: 2) Q(y: 2, x: 8) Q(y: 2, x: 7) 42\n3 -1 7\n",
+  "status": "ok"
  }
 ]

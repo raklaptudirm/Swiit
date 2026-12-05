@@ -22,7 +22,7 @@ extension Interpreter {
                 local.record.map { isDirectlySettable($0, site.name) } == true ? .direct : .general
             }
             guard case .direct = field else { return false }
-            return local.setField(site.name, op, value)
+            return local.setField(site.name, hint: &site.position, op, value)
         }
         if case .object(let object) = local.storage, let instance = object as? ClassInstance {
             return setField(site, of: instance, op, value)
@@ -70,14 +70,17 @@ extension Value {
     /// Sets the stored field `name` of this struct to `value`, or to the result of `op` on what it
     /// holds and `value`, when the field holds a number, a Bool or a string and `value` is of that
     /// kind. The struct is changed where it is, not copied. False, with nothing changed, otherwise.
-    mutating func setField(_ name: String, _ op: BinaryOperator?, _ value: Value) -> Bool {
-        guard case .structure(var structure) = storage, let old = structure[name],
-            let result = Value.combined(old, op, value)
-        else { return false }
+    mutating func setField(
+        _ name: String,
+        hint: inout Int,
+        _ op: BinaryOperator?,
+        _ value: Value
+    ) -> Bool {
+        guard case .structure(var structure) = storage else { return false }
+        // Nothing else holds the struct while it changes, so that it changes where it is.
         storage = .nothing
-        structure[name] = result
-        storage = .structure(structure)
-        return true
+        defer { storage = .structure(structure) }
+        return structure.record.update(name, hint: &hint) { Value.combined($0, op, value) }
     }
 }
 
@@ -194,10 +197,10 @@ extension Interpreter {
     /// `value.name` when it is a stored field of a struct or of a class's instance, read where it is as
     /// `member(_:of:)` reads it first.
     @inline(__always)
-    func storedField(_ name: String, of value: Value) -> Value? {
+    func storedField(_ name: String, of value: Value, hint: inout Int) -> Value? {
         switch value.storage {
         case .structure(let structure):
-            return structure[name]
+            return structure.record.value(named: name, hint: &hint)
         case .object(let object):
             if let instance = object as? ClassInstance, let stored = instance.storage[name] {
                 return read(stored)
