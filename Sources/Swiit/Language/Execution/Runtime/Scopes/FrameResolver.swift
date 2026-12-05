@@ -368,6 +368,8 @@ extension FrameResolver {
             return .chosen(expression(inner), overload: overload)
         case .extensionMethod(let inner, let owner, let overload):
             return .extensionMethod(expression(inner), owner: owner, overload: overload)
+        case .chosenBySignature(let inner, let key):
+            return .chosenBySignature(expression(inner), signatureKey: key)
         case .specialized(let inner, let types):
             return .specialized(expression(inner), types)
         case .member(let base, let name):

@@ -102,7 +102,7 @@ extension Interpreter {
             method = found(site, .any, from: caller) {
                 chosenMethod(site, owner: owner, overload: overload, from: caller)
             }
-        case .member, .getter:
+        case .member, .getter, .signature:
             switch receiver.storage {
             case .structure(let structure):
                 guard let receiver = structure.typeRefIfAny.flatMap(ReceiverType.init) else {
@@ -169,8 +169,13 @@ extension Interpreter {
             else { return nil }
             return method(getter, code, .asWritten, from: caller)
         }
-        let all = OverloadSet(name: site.name, candidates: type.allMethods(site.name))
-        let methods = narrowed(all, site.lookup.overload).candidates
+        let methods: [Function]
+        if case .signature(let key) = site.lookup {
+            methods = type.method(site.name, signatureKey: key).map { [$0] } ?? []
+        } else {
+            let all = OverloadSet(name: site.name, candidates: type.allMethods(site.name))
+            methods = narrowed(all, site.lookup.overload).candidates
+        }
         guard methods.count == 1, case let method = methods[0], !method.isThrowing,
             let mapping = argumentMapping(of: method, labels: site.labels),
             let code = compiled(method), code.takesArgumentsAsWritten
@@ -269,7 +274,7 @@ extension Interpreter {
             }
         switch site.lookup {
         case .superclass, .getter: return
-        case .member, .extensionMethod: break
+        case .member, .extensionMethod, .signature: break
         }
         guard case .asWritten = target.method.arguments,
             !ownScope, target.method.sharesScopes, !extended,

@@ -41,6 +41,7 @@ extension SwiftPrinter {
         // What only says more of another: it prints as that one.
         case .chosen(let inner, _), .specialized(let inner, _), .voidValue(let inner),
             .described(let inner, _), .extensionMethod(let inner, _, _),
+            .chosenBySignature(let inner, _),
             .decidedType(let inner, _):
             return expression(inner)
         case .inoutArgument(let inner):

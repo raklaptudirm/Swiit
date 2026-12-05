@@ -93,7 +93,7 @@ extension Interpreter {
             }
             return try evaluate(inner)
         // Only a callee: as a value, the method the receiver has.
-        case .extensionMethod(let inner, _, _):
+        case .extensionMethod(let inner, _, _), .chosenBySignature(let inner, _):
             return try evaluate(inner)
         default:
             preconditionFailure("this was sent to the wrong group")
@@ -113,6 +113,18 @@ extension Interpreter {
         {
             let base = try evaluate(baseExpr)
             return try callMethod(narrowed(methods, overload), of: base, at: baseExpr, arguments)
+        }
+
+        // A class's method the checker chose by its signature: the instance's class's.
+        if case .chosenBySignature(.member(let baseExpr, let name), let key) = callee {
+            let base = try evaluate(baseExpr)
+            if case .object(let instance as ClassInstance) = base.storage,
+                let method = instance.type.method(name, signatureKey: key)
+            {
+                let set = OverloadSet(name: name, candidates: [method])
+                return try callClassMethod(instance, set, arguments)
+            }
+            return try evaluate(.call(.member(.literal(base), name), arguments))
         }
 
         // The overload the checker chose, when there's a choice.

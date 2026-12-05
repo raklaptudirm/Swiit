@@ -226,6 +226,8 @@ extension CodeCompiler {
                 .chosen(.member(receiver, name), overload: overload)
             case .extensionMethod(.member(_, let name), let owner, let overload):
                 .extensionMethod(.member(receiver, name), owner: owner, overload: overload)
+            case .chosenBySignature(.member(_, let name), let key):
+                .chosenBySignature(.member(receiver, name), signatureKey: key)
             default: callee
             }
         return .call(replaced, arguments)

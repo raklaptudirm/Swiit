@@ -13,7 +13,7 @@ extension Interpreter {
             return try evaluateOptional(expr)
         case .caseLiteral, .member, .call, .bridged, .closure, .childTask, .inoutArgument,
             .described, .voidValue,
-            .specialized, .chosen, .extensionMethod:
+            .specialized, .chosen, .extensionMethod, .chosenBySignature:
             return try evaluateCallLike(expr)
         case .annotated, .unary, .binary, .index, .subscripted, .indexDefault, .cast, .decidedCast,
             .decidedType:

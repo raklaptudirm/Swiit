@@ -357,12 +357,21 @@ extension Interpreter {
     ) throws -> Value? {
         let methods = instance.type.allMethods(name)
         guard !methods.isEmpty else { return nil }
+        let set = narrowed(OverloadSet(name: name, candidates: methods), overload)
+        return try callClassMethod(instance, set, arguments)
+    }
+
+    /// `obj.move(by: 1)` with the method one of `methods`.
+    func callClassMethod(
+        _ instance: ClassInstance,
+        _ methods: OverloadSet,
+        _ arguments: [Argument]
+    ) throws -> Value {
         let values = try arguments.map { argument -> Argument in
             if case .caseLiteral = argument.value { return argument }
             return Argument(label: argument.label, value: .literal(try evaluate(argument.value)))
         }
-        let set = narrowed(OverloadSet(name: name, candidates: methods), overload)
-        let (method, bindings) = try resolve(set) { try self.bind(values, to: $0) }
+        let (method, bindings) = try resolve(methods) { try self.bind(values, to: $0) }
         return try invoke(
             method,
             with: bindings,

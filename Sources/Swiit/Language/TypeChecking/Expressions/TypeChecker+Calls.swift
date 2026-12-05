@@ -101,6 +101,10 @@ extension TypeChecker {
             callee = inner
             return nil
         }
+        if case .chosenBySignature(let inner, _) = callee {
+            callee = inner
+            return nil
+        }
         var written = callee
         var types: [TypeArgument]?
         if case .specialized(let inner, let given) = written {
@@ -328,6 +332,17 @@ extension TypeChecker {
         return returns
     }
 
+    /// How a call names the method the checker chose among several of its name, for the run time to
+    /// call that one.
+    enum Narrowing {
+        /// By its position among the receiver's type's methods of the name: a value type's own.
+        case byPosition
+        /// By its signature: a class's, which a subclass's override keeps.
+        case bySignature
+        /// Not at all: a protocol's, which each type meets its own way.
+        case none
+    }
+
     /// A call to one of a member's overloads: the one the arguments fit, what choosing it asks of
     /// the call (naming it to the interpreter when it has several, a change of the receiver, a
     /// `try`, an `await`), and what it gives back.
@@ -337,7 +352,7 @@ extension TypeChecker {
         bindings: [String: TypeExpression] = [:],
         callee: inout Expr,
         _ arguments: inout [Argument],
-        narrowing: Bool = true,
+        narrowing: Narrowing = .byPosition,
         mutating receiver: Expr? = nil
     ) throws -> TypeExpression {
         guard let chosen = try resolve(methods, &arguments, name: name, bindings: bindings) else {
@@ -345,8 +360,19 @@ extension TypeChecker {
         }
         if case .extension(let owner, let overload) = chosen.declarer {
             callee = .extensionMethod(callee, owner: owner, overload: overload)
-        } else if narrowing, methods.count > 1 {
-            callee = .chosen(callee, overload: chosen.index)
+        } else if methods.count > 1 {
+            switch narrowing {
+            case .byPosition: callee = .chosen(callee, overload: chosen.index)
+            case .bySignature:
+                callee = .chosenBySignature(
+                    callee,
+                    signatureKey: Function.signatureKey(
+                        of: chosen.parameters,
+                        generics: chosen.generics
+                    )
+                )
+            case .none: break
+            }
         }
         if let receiver, chosen.isMutating { try checkMutable(receiver, method: name) }
         if chosen.isThrowing { try throwingSite("'\(name)'") }
@@ -403,10 +429,12 @@ extension TypeChecker {
             case .methods(let methods, let origin)? = description.instanceMember(name)
         {
             // A class's method is shared by every reference and a protocol's is any type's: no
-            // overload set of a value type's own to name one of, and no value to change.
-            let ofAValue =
-                !(description.kind == .protocol
-                || origin == .declaration && description.isClass)
+            // overload set of a value type's own to name one of, and no value to change. A class's
+            // is named by its signature, which an override in a subclass keeps.
+            let isClassMethod = origin == .declaration && description.isClass
+            let ofAValue = !(description.kind == .protocol || isClassMethod)
+            let narrowing: Narrowing =
+                ofAValue ? .byPosition : isClassMethod ? .bySignature : .none
             var bindings = memberBindings(of: written)
             if description.kind == .protocol {
                 bindings.merge(protocolBindings(of: base, description)) { own, _ in own }
@@ -420,7 +448,7 @@ extension TypeChecker {
                     bindings: bindings,
                     callee: &attemptCallee,
                     &attempt,
-                    narrowing: ofAValue,
+                    narrowing: narrowing,
                     mutating: ofAValue ? baseExpr : nil
                 )
                 arguments = attempt

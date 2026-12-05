@@ -128,10 +128,21 @@ final class Function: Callable, @unchecked Sendable {
     }
 
     /// Whether a new declaration would replace this one rather than overload it.
-    func hasSameSignature(as other: Function) -> Bool {
-        let signature = { (p: Parameter) in [p.label ?? "_", p.type.description, "\(p.variadic)"] }
-        return parameters.map(signature) == other.parameters.map(signature)
-            && generics == other.generics
+    func hasSameSignature(as other: Function) -> Bool { signatureKey == other.signatureKey }
+
+    /// What tells it from another method of the same name, and what an override of it has too: its
+    /// parameters' labels and types and its type parameters.
+    private(set) lazy var signatureKey = Function.signatureKey(
+        of: parameters,
+        generics: generics
+    )
+
+    static func signatureKey(
+        of parameters: [Parameter],
+        generics: [Symbol.GenericParameter]
+    ) -> String {
+        parameters.map { "\($0.label ?? "_"):\($0.type)\($0.variadic ? "..." : "")" }
+            .joined(separator: ",") + " \(generics)"
     }
 
     /// As Swift shows any function: by what it is, not its name.

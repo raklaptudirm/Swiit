@@ -125,6 +125,10 @@ extension TypeChecker {
             let type = try typeOf(&inner, expecting: expected)
             expr = .extensionMethod(inner, owner: owner, overload: overload)
             return type
+        case .chosenBySignature(var inner, let key):
+            let type = try typeOf(&inner, expecting: expected)
+            expr = .chosenBySignature(inner, signatureKey: key)
+            return type
         default:
             preconditionFailure("typeOfWrapper sent this to the wrong place")
         }
@@ -194,7 +198,7 @@ extension TypeChecker {
             expr = Expr.optionalIndex(base, index).choosing(found?.overload)
             if element.optionalWrapped != nil { return element }
             return element.isHole ? element : .optional(element)
-        case .chosen, .extensionMethod:
+        case .chosen, .extensionMethod, .chosenBySignature:
             return try typeOfChoice(&expr, expecting: expected)
         case .specialized(var inner, let arguments):
             let type = try typeOf(&inner, expecting: expected)

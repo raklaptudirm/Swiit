@@ -84,34 +84,7 @@ extension CodeCompiler {
             break
         case .bridged where try bridgedCall(expression, into: destination):
             break
-        case .call(.member(.variable("super"), let name), let arguments)
-        where try superMethod(name, arguments, expression, into: destination):
-            break
-        case .call(.member(let base, let name), let arguments)
-        where try method(base, name, arguments, expression, into: destination):
-            break
-        case .call(.chosen(.member(let base, let name), let overload), let arguments)
-        where try method(
-            base,
-            name,
-            arguments,
-            expression,
-            lookup: .member(overload: overload),
-            into: destination
-        ):
-            break
-        case .call(
-            .extensionMethod(.member(let base, let name), let owner, let overload),
-            let arguments
-        )
-        where try method(
-            base,
-            name,
-            arguments,
-            expression,
-            lookup: .extensionMethod(owner: owner, overload: overload),
-            into: destination
-        ):
+        case .call where try methodCall(expression, into: destination):
             break
         case .call(let callee, let arguments):
             if !(try call(callee, arguments, into: destination)) {
@@ -289,6 +262,31 @@ extension CodeCompiler {
     /// `name` is `self` in a body that keeps its cell in a register.
     func namesSelfRegister(_ name: String) -> Bool {
         name == "self" && code.selfRegister != nil
+    }
+
+    /// `p.name(arguments)`, by the method the checker chose (`method`), or `super.name(arguments)`
+    /// (`superMethod`). False if it is not one of those.
+    private mutating func methodCall(_ expression: Expr, into destination: Register) throws -> Bool
+    {
+        guard case .call(let callee, let arguments) = expression else { return false }
+        let member: Expr
+        let lookup: MethodSite.Lookup
+        switch callee {
+        case .member(.variable("super"), let name):
+            return try superMethod(name, arguments, expression, into: destination)
+        case .member:
+            (member, lookup) = (callee, .member(overload: nil))
+        case .chosen(let inner, let overload):
+            (member, lookup) = (inner, .member(overload: overload))
+        case .extensionMethod(let inner, let owner, let overload):
+            (member, lookup) = (inner, .extensionMethod(owner: owner, overload: overload))
+        case .chosenBySignature(let inner, let key):
+            (member, lookup) = (inner, .signature(key))
+        default:
+            return false
+        }
+        guard case .member(let base, let name) = member else { return false }
+        return try method(base, name, arguments, expression, lookup: lookup, into: destination)
     }
 
     /// Whether an expression changes nothing and calls nothing, so that making it twice (once for

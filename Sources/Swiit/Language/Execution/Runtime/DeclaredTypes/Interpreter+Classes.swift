@@ -116,6 +116,18 @@ final class ClassType: LanguageObject, DeclaredType, @unchecked Sendable {
         return found
     }
 
+    /// The method of that name and signature the class has: its own, or the nearest class's above it.
+    func method(_ name: String, signatureKey: String) -> Function? {
+        for type in chain {
+            if let method = type.members.methods[name]?.candidates
+                .first(where: { $0.signatureKey == signatureKey })
+            {
+                return method
+            }
+        }
+        return nil
+    }
+
     func property(_ name: String) -> PropertyDecl? {
         for type in chain {
             if let property = type.stored.first(where: { $0.name == name }) { return property }

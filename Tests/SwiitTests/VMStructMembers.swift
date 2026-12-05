@@ -238,6 +238,38 @@ let vmStructMembers: [VMSample] = [
             """,
         compiles: ["f"]
     ),
+    VMSample(
+        name: "a class's overloaded methods, called as the checker chose them, overrides too",
+        source: """
+            class P {
+                var x = 1
+                func f(_ a: Int) -> Int { x + a }
+                func f(_ a: String) -> Int { x + a.count }
+                func f(label a: Int) -> Int { x * 100 + a }
+            }
+            class Q: P {
+                override func f(_ a: Int) -> Int { self.x - a }
+                func f(_ a: Double) -> Int { Int(a) * 1000 }
+            }
+            class R: Q {
+                override func f(_ a: String) -> Int { a.count * 7 }
+            }
+            func g() -> Int {
+                let items: [P] = [P(), Q(), R()]
+                let q = Q()
+                var t = 0
+                for i in 0..<3 {
+                    for p in items {
+                        t += p.f(i) + p.f("ab") + p.f(label: i)
+                    }
+                    t += q.f(2.5) + q.f(i)
+                }
+                return t
+            }
+            g()
+            """,
+        compiles: ["g"]
+    ),
 ]
 
 let vmFailingStructMembers: [VMSample] = [

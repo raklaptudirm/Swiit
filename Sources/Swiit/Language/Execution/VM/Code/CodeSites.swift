@@ -274,6 +274,9 @@ final class MethodSite {
         /// The method the checker chose: the one at `overload` among those of the name an extension
         /// of `owner` (a type or a protocol) adds, whatever the receiver.
         case extensionMethod(owner: String, overload: Int)
+        /// The class's method the checker chose by its signature: the one of that signature the
+        /// receiver's class has, its own or an override.
+        case signature(String)
 
         /// The overload the checker chose among the methods of the receiver's type, if it had a
         /// choice.

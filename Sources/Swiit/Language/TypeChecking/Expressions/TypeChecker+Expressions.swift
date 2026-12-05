@@ -94,7 +94,7 @@ extension TypeChecker {
         case .unary, .binary, .index, .subscripted, .indexDefault:
             return try typeOfOperation(&expr, expecting: expected)
         case .annotated, .forceUnwrap, .optionalMember, .optionalIndex, .optionalSubscripted,
-            .chosen, .extensionMethod,
+            .chosen, .extensionMethod, .chosenBySignature,
             .specialized,
             .voidValue, .described,
             .inoutArgument, .cast, .decidedCast, .decidedType:

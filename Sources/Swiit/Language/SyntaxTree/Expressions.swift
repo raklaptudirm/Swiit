@@ -90,6 +90,10 @@ indirect enum Expr: Equatable, Sendable {
     /// adds: the one at that position among the extension's methods of the name. Only the checker
     /// makes these.
     case extensionMethod(Expr, owner: String, overload: Int)
+    /// A class's method the checker chose among several of its name, by its signature, which an
+    /// override keeps: the method of that signature the instance's class has, its own or an
+    /// override. Only the checker makes these.
+    case chosenBySignature(Expr, signatureKey: String)
     /// A generic function as called here, with the types its type parameters are in this call, for
     /// a body that names them (`T()`, `x as? T`). Only the checker makes these.
     case specialized(Expr, [TypeArgument])
