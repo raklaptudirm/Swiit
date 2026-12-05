@@ -45,9 +45,11 @@ extension ImplementedType {
         return made
     }
 
-    /// It, with members written by hand too, where the generator can't make them. A host's own member
-    /// (one a native type registered) takes the place of a bridged one of the same shape, which is how a
-    /// host says how a type shows; one registered twice is not added again.
+    /// It, with members written by hand too, where the generator can't make them or makes them
+    /// wrong. A member added takes the place of one of the same shape: a host's own (one a native
+    /// type registered) is how a host says how a type shows, and one the core writes by hand is what
+    /// the generated one can't be. A host's member stays, and one registered twice is not added
+    /// again.
     func adding(_ extra: [BridgedMember]) -> ImplementedType {
         func same(_ a: BridgedMember, _ b: BridgedMember) -> Bool {
             a.kind == b.kind && a.name == b.name && a.isStatic == b.isStatic
@@ -55,7 +57,8 @@ extension ImplementedType {
                 && a.parameters.map(\.type) == b.parameters.map(\.type)
         }
         let kept = lowered.filter { old in
-            !extra.contains { new in new.origin == .host && old.origin == .bridged && same(old, new)
+            !extra.contains { new in
+                old.origin == .bridged && same(old, new)
             }
         }
         let extra = extra.filter { new in !kept.contains { same($0, new) } }

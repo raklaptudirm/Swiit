@@ -18,6 +18,30 @@ extension Bridge {
         return text
     }
 
+    /// `String(describing:)` and `String(reflecting:)`: a value as Swift shows it as text, by the
+    /// interpreter that shows the script's values.
+    private static func textual(
+        _ label: String,
+        _ name: String,
+        _ summary: String,
+        debug: Bool
+    ) -> ImplementedSymbol {
+        let subject = Symbol.GenericParameter(name: "Subject")
+        let parameter = Symbol.Parameter(label: label, name: name, type: .parameter("Subject"))
+        return .initializer(
+            summary: summary,
+            signature: Symbol.Signature(
+                parameters: [parameter],
+                returns: .string,
+                throwing: .no,
+                isAsync: false,
+                generics: [subject]
+            )
+        ) { arguments in
+            .string(try running().describing(arguments[0], debug: debug))
+        }
+    }
+
     /// What the table adds to the type named, lowered as the generated members are.
     static func additions(to typeName: String) -> [BridgedMember] {
         BridgedMember.bridged(additionTable[typeName] ?? [], in: typeName)
@@ -37,6 +61,20 @@ extension Bridge {
             }
         ],
         "String": [
+            // What `print` and interpolation show: a struct's `description`, and an optional's
+            // `Optional(3)`, which the value says when it is held as `Any` is.
+            textual(
+                "describing",
+                "instance",
+                "Creates a string representing the given value.",
+                debug: false
+            ),
+            textual(
+                "reflecting",
+                "subject",
+                "Creates a string with a detailed representation of the given value, suitable for debugging.",
+                debug: true
+            ),
             .method(
                 "replacingOccurrences",
                 summary: "The text with every `target` replaced by `replacement`.",

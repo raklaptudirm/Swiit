@@ -2578,5 +2578,11 @@
   "source": "let s: Int? = 3; let n: Int? = nil; let y: Any = s; let z: Any = n as Any; print(y, z, \"\\(y)|\\(s as Any)\"); let xs: [Any] = [s, 1, n as Any]; print(xs); print(type(of: y), y as? Int as Any, y is Int, y is Int?); if let v = y as? Int { print(\"got\", v) }; if z as? Int == nil { print(\"none\") }; switch y { case let v as Int: print(\"int\", v); default: print(\"other\") }; let w: Any = [s, n]; print(w, type(of: w), w as? [Int?] as Any); let v: Any = (); print(v, type(of: v))",
   "expected": "Optional(3) nil Optional(3)|Optional(3)\n[Optional(3), 1, nil]\nOptional<Int> Optional(3) true true\ngot 3\nnone\nint 3\n[Optional(3), nil] Array<Optional<Int>> Optional([Optional(3), nil])\n() ()\n",
   "status": "ok"
+ },
+ {
+  "name": "String(describing:), String(reflecting:) and a generic body show a value as print does",
+  "source": "struct P: CustomStringConvertible { var x = 1; var description: String { \"P\\(x)\" } }; struct Q { var y = 2 }; let s: Int? = 3; let n: Int? = nil; print(String(describing: P()), String(describing: Q()), String(describing: [P()]), String(reflecting: \"a\")); print(String(describing: s), String(describing: n), String(describing: [s]), String(reflecting: s)); func g<T>(_ x: T) { print(x, String(describing: x)) }; g(s); g(4)",
+  "expected": "P1 Q(y: 2) [P1] \"a\"\nOptional(3) nil [Optional(3)] Optional(3)\nOptional(3) Optional(3)\n4 4\n",
+  "status": "ok"
  }
 ]

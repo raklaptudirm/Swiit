@@ -320,7 +320,7 @@ extension TypeChecker {
             unify(parameter.type, actual, &bindings)
             solveSameTypeRequirements(of: signature, &bindings)
             convert(&arguments[index].value, from: actual, to: wanted)
-            if parameter.showsByType { try showByType(&arguments[index].value, actual) }
+            try handOver(&arguments[index].value, of: actual, to: parameter, of: signature)
             if case .function(let function) = actual, function.isThrowing { argumentsThrow = true }
             // Measured against the parameter as the argument bound it: binding a type parameter
             // is no conversion.
@@ -505,6 +505,43 @@ extension TypeChecker {
     /// `some Sequence<E>`, the form Swiit writes Swift's sequences in.
     private func isProtocol(_ type: TypeExpression) -> Bool {
         type.sequenceElement != nil || describe(type)?.kind == .protocol
+    }
+
+    /// An argument as the parameter takes it: as `Any` takes it, with its type if its value
+    /// doesn't say it, or as text `print` shows by its type.
+    private func handOver(
+        _ argument: inout Expr,
+        of actual: TypeExpression,
+        to parameter: Parameter,
+        of signature: Signature
+    ) throws {
+        if TypeChecker.takesAsAny(parameter, of: signature),
+            TypeChecker.isNotSaidByItsValues(actual)
+        {
+            argument = .existential(argument, actual)
+        }
+        if parameter.showsByType { try showByType(&argument, actual) }
+    }
+
+    /// Whether a parameter takes its argument as `Any` does: it is of a type parameter that has no
+    /// constraints and that the signature names nowhere else (`String(describing:)`'s `Subject`),
+    /// so all the callee knows of the argument is what the argument says of itself.
+    static func takesAsAny(_ parameter: Parameter, of signature: Signature) -> Bool {
+        guard case .parameter(let type) = parameter.type, !parameter.variadic,
+            let generic = signature.generics.first(where: { $0.name == type.name }),
+            generic.constraints.isEmpty
+        else { return false }
+        let named =
+            signature.parameters.filter { $0.type.parameterNames.contains(type.name) }.count
+        let constrains = signature.generics.contains { other in
+            other.constraints.contains { constraint in
+                switch constraint {
+                case .conforms(to: let named), .equals(let named):
+                    named.parameterNames.contains(type.name)
+                }
+            }
+        }
+        return named == 1 && !signature.returns.parameterNames.contains(type.name) && !constrains
     }
 
     /// `print(x)` shows an optional as Swift does, which the type says: `x as Any`'s is x's, which is
