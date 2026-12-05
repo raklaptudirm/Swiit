@@ -335,6 +335,28 @@ struct NamesUsed: Equatable, Sendable {
     init(names: Set<String> = []) {
         self.names = names
     }
+
+    /// The names an expression the checker makes a closure of uses (an `@autoclosure`'s argument),
+    /// as lowering finds them in a closure's source: each variable it names, and those its own
+    /// closures use.
+    init(in expression: Expr) {
+        func collect(_ subject: Any, into names: inout Set<String>) {
+            if subject is Value || subject is String { return }
+            if let literal = subject as? ClosureLiteral {
+                names.formUnion(literal.names.names)
+                return
+            }
+            let mirror = Mirror(reflecting: subject)
+            if mirror.displayStyle == .enum, let child = mirror.children.first,
+                child.label == "variable", let name = child.value as? String
+            {
+                names.insert(name)
+                return
+            }
+            for child in mirror.children { collect(child.value, into: &names) }
+        }
+        collect(expression, into: &names)
+    }
 }
 
 struct Parameter: Equatable, Sendable {

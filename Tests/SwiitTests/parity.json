@@ -2548,5 +2548,11 @@
   "source": "print([1, 2, 3].dropLast(), \"abc\".dropLast(), [1, 2, 3].dropLast(2), type(of: [1, 2].dropLast()))",
   "expected": "[1, 2] ab [1] ArraySlice<Int>\n",
   "status": "ok"
+ },
+ {
+  "name": "an autoclosure naming a function's local",
+  "source": "func lazily(_ k: @autoclosure () -> Int) -> Int { k() }; struct V { func lazily(_ k: @autoclosure () -> Int) -> Int { k() } }; func f() -> Int { let i = 3; return lazily(i + [i].map { $0 + i }[0]) + V().lazily(i) }; print(f())",
+  "expected": "12\n",
+  "status": "ok"
  }
 ]

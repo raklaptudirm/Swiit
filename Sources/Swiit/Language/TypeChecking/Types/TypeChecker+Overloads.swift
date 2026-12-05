@@ -430,7 +430,8 @@ extension TypeChecker {
                 argument.value = .closure(
                     ClosureLiteral(
                         parameters: [],
-                        body: Program(statements: [.expression(argument.value)])
+                        body: Program(statements: [.expression(argument.value)]),
+                        names: NamesUsed(in: argument.value)
                     )
                 )
             }
