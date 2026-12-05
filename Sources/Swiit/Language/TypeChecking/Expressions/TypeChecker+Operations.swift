@@ -102,6 +102,31 @@ extension TypeChecker {
         }
     }
 
+    /// What the checker chose when it checked it before: an overload, or a method an extension
+    /// adds. Checked again, the choice is kept.
+    private func typeOfChoice(
+        _ expr: inout Expr,
+        expecting expected: TypeExpression?
+    ) throws -> TypeExpression {
+        switch expr {
+        case .chosen(var inner, let overload):
+            let type = try typeOf(&inner, expecting: expected)
+            // A subscript checked again names its overload itself.
+            if case .chosen = inner {
+                expr = inner
+            } else {
+                expr = .chosen(inner, overload: overload)
+            }
+            return type
+        case .extensionMethod(var inner, let owner, let overload):
+            let type = try typeOf(&inner, expecting: expected)
+            expr = .extensionMethod(inner, owner: owner, overload: overload)
+            return type
+        default:
+            preconditionFailure("typeOfWrapper sent this to the wrong place")
+        }
+    }
+
     /// An expression around another: an annotation, an unwrap, a cast, what the checker added.
     func typeOfWrapper(
         _ expr: inout Expr,
@@ -161,15 +186,8 @@ extension TypeChecker {
             expr = Expr.optionalIndex(base, index).choosing(found?.overload)
             if element.optionalWrapped != nil { return element }
             return element.isHole ? element : .optional(element)
-        case .chosen(var inner, let overload):
-            let type = try typeOf(&inner, expecting: expected)
-            // A subscript checked again names its overload itself.
-            if case .chosen = inner {
-                expr = inner
-            } else {
-                expr = .chosen(inner, overload: overload)
-            }
-            return type
+        case .chosen, .extensionMethod:
+            return try typeOfChoice(&expr, expecting: expected)
         case .specialized(var inner, let arguments):
             let type = try typeOf(&inner, expecting: expected)
             expr = .specialized(inner, arguments)

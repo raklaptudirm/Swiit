@@ -161,7 +161,16 @@ extension TypeChecker {
             if let local = info { runtime.merge(local) }
             info = runtime
         }
-        return info
+        // Each method where the interpreter keeps it: this extension's, at its position.
+        guard var layer = info else { return nil }
+        layer.members.methods = layer.members.methods.mapValues { signatures in
+            signatures.map {
+                var signature = $0
+                signature.declarer = .extension(of: key, overload: signature.index)
+                return signature
+            }
+        }
+        return layer
     }
 
     /// Notes what an extension adds, so what is checked before its body can use it.

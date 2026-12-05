@@ -86,6 +86,10 @@ indirect enum Expr: Equatable, Sendable {
     /// A function, method, initializer or subscript, with the overload the checker chose: the
     /// candidate at that position. Only the checker makes these.
     case chosen(Expr, overload: Int)
+    /// `x.name` called, where `name` is a method an extension of `owner` (a type or a protocol)
+    /// adds: the one at that position among the extension's methods of the name. Only the checker
+    /// makes these.
+    case extensionMethod(Expr, owner: String, overload: Int)
     /// A generic function as called here, with the types its type parameters are in this call, for
     /// a body that names them (`T()`, `x as? T`). Only the checker makes these.
     case specialized(Expr, [TypeArgument])

@@ -33,6 +33,16 @@ struct TypeError: Error, CustomStringConvertible {
 /// uses (`.chosen`). Commands, pipelines and builtins' results are
 /// `unknown` until phase 3, which fits anywhere.
 final class TypeChecker {
+    /// Where the interpreter finds a method a call reaches.
+    enum Declarer: Equatable {
+        /// Where the call finds it as it runs: the receiver's type's own, or a protocol's
+        /// requirement, which the value's type meets.
+        case found
+        /// An extension of that type or protocol, at that position among its methods of the name:
+        /// Swift calls what only an extension adds as the checker chose it, whatever the value.
+        case `extension`(of: String, overload: Int)
+    }
+
     struct Signature {
         var name: String
         var parameters: [Parameter]
@@ -47,6 +57,8 @@ final class TypeChecker {
         var effect: Effect = .sync
         /// Its position among the overloads the interpreter will have.
         var index = 0
+        /// Where the interpreter finds it.
+        var declarer: Declarer = .found
         /// Its type parameters and the protocols each must conform to:
         /// `sorted<V: Comparable>(by:)`, and a sequence method's `Element`.
         var generics: [Symbol.GenericParameter] = []

@@ -92,6 +92,9 @@ extension Interpreter {
                 return .function(narrowed(set, overload))
             }
             return try evaluate(inner)
+        // Only a callee: as a value, the method the receiver has.
+        case .extensionMethod(let inner, _, _):
+            return try evaluate(inner)
         default:
             preconditionFailure("this was sent to the wrong group")
         }
@@ -102,6 +105,14 @@ extension Interpreter {
         // A generic function whose body names its type parameters: this call's, bound for it.
         if case .specialized = callee {
             return try evaluateCall(.literal(try evaluate(callee)), arguments)
+        }
+
+        // A method an extension adds, from that extension: what the value conforms to is no matter.
+        if case .extensionMethod(.member(let baseExpr, let name), let owner, let overload) = callee,
+            let methods = typeExtensions[owner]?.methods[name]
+        {
+            let base = try evaluate(baseExpr)
+            return try callMethod(narrowed(methods, overload), of: base, at: baseExpr, arguments)
         }
 
         // The overload the checker chose, when there's a choice.

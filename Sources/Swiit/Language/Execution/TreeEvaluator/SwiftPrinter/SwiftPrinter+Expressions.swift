@@ -39,7 +39,7 @@ extension SwiftPrinter {
             return ifText(node, indent: 0)
         // What only says more of another: it prints as that one.
         case .chosen(let inner, _), .specialized(let inner, _), .voidValue(let inner),
-            .described(let inner, _):
+            .described(let inner, _), .extensionMethod(let inner, _, _):
             return expression(inner)
         case .inoutArgument(let inner):
             return "&" + operand(inner)

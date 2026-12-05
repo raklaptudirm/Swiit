@@ -142,3 +142,30 @@ import Testing
     #expect(try swiit.evaluate(#"String("x")"#) == "x")
     #expect(try swiit.evaluate(#"String("ab".dropFirst())"#) == "b")
 }
+
+@Test func whatOnlyAnExtensionAddsIsCalledAsTheCheckerChoseIt() throws {
+    // As in Swift: a requirement is the value's own, and what only an extension of the protocol
+    // adds is the extension's, whatever the value has.
+    let swiit = Interpreter()
+    _ = try swiit.evaluate(
+        """
+        protocol Named { func name() -> String }
+        extension Named {
+            func name() -> String { "default" }
+            func kind() -> String { "named" }
+        }
+        struct Dog: Named {
+            func name() -> String { "dog" }
+            func kind() -> String { "dog" }
+        }
+        func describe<T: Named>(_ x: T) -> String { x.name() + " " + x.kind() }
+        """
+    )
+    #expect(try swiit.evaluate("describe(Dog())") == "dog named")
+    #expect(try swiit.evaluate("Dog().kind()") == "dog")
+    // An extension of Equatable reaches an array of what is Equatable, by its static type.
+    _ = try swiit.evaluate(
+        "extension Equatable { func same(_ other: Self) -> Bool { self == other } }"
+    )
+    #expect(try swiit.evaluate("[1, 2].same([1, 2])") == true)
+}

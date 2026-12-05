@@ -96,6 +96,11 @@ extension TypeChecker {
         _ arguments: inout [Argument],
         expected: TypeExpression?
     ) throws -> TypeExpression? {
+        // Checked again: the method is found again.
+        if case .extensionMethod(let inner, _, _) = callee {
+            callee = inner
+            return nil
+        }
         var written = callee
         var types: [TypeArgument]?
         if case .specialized(let inner, let given) = written {
@@ -307,7 +312,11 @@ extension TypeChecker {
         guard let chosen = try resolve(methods, &arguments, name: name, bindings: bindings) else {
             return try commonReturn(methods, name: name)
         }
-        if narrowing, methods.count > 1 { callee = .chosen(callee, overload: chosen.index) }
+        if case .extension(let owner, let overload) = chosen.declarer {
+            callee = .extensionMethod(callee, owner: owner, overload: overload)
+        } else if narrowing, methods.count > 1 {
+            callee = .chosen(callee, overload: chosen.index)
+        }
         if let receiver, chosen.isMutating { try checkMutable(receiver, method: name) }
         if chosen.isThrowing { try throwingSite("'\(name)'") }
         try effectSite(chosen.effect, "'\(name)'")
