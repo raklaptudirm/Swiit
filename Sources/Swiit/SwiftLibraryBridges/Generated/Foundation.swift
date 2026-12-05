@@ -14,23 +14,23 @@ internal enum FoundationBridge {
     internal static let protocols: [ImplementedType] = [
         ImplementedType(protocol: "AttributeScope", inheriting: ["DecodingConfigurationProviding", "EncodingConfigurationProviding"], requirements: [], members: []),
         ImplementedType(protocol: "AttributedStringAttributeMutation", inheriting: [], requirements: [], members: []),
-        ImplementedType(protocol: "AttributedStringKey", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("Value", summary: "The type of the key's value.", constraints: [])]),
-        ImplementedType(protocol: "AttributedStringProtocol", inheriting: ["AttributedStringAttributeMutation"], requirements: [], members: [member38]),
+        ImplementedType(protocol: "AttributedStringKey", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("Value", summary: "The type of the key's value.", constraints: []), member38, member39, member40]),
+        ImplementedType(protocol: "AttributedStringProtocol", inheriting: ["AttributedStringAttributeMutation"], requirements: [], members: [member41]),
         ImplementedType(protocol: "ContiguousBytes", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "CustomLocalizedStringResourceConvertible", inheriting: [], requirements: [], members: []),
-        ImplementedType(protocol: "CustomNSError", inheriting: [], requirements: [], members: []),
-        ImplementedType(protocol: "DataProtocol", inheriting: [], requirements: [Symbol.GenericParameter(name: "Regions.Element", constraints: [.conforms(to: .named(.init(nativeType: "ContiguousBytes"))), .conforms(to: .named(.init(nativeType: "DataProtocol")))]), Symbol.GenericParameter(name: "Regions.Element.SubSequence", constraints: [.conforms(to: .named(.init(nativeType: "ContiguousBytes")))])], members: [ImplementedSymbol.associatedType("Regions", summary: "A type that represents a collection of contiguous parts that make up the type conforming to a data protocol.", constraints: [])]),
+        ImplementedType(protocol: "CustomNSError", inheriting: [], requirements: [], members: [member42, member43]),
+        ImplementedType(protocol: "DataProtocol", inheriting: [], requirements: [Symbol.GenericParameter(name: "Regions.Element", constraints: [.conforms(to: .named(.init(nativeType: "ContiguousBytes"))), .conforms(to: .named(.init(nativeType: "DataProtocol")))]), Symbol.GenericParameter(name: "Regions.Element.SubSequence", constraints: [.conforms(to: .named(.init(nativeType: "ContiguousBytes")))])], members: [ImplementedSymbol.associatedType("Regions", summary: "A type that represents a collection of contiguous parts that make up the type conforming to a data protocol.", constraints: []), member44]),
         ImplementedType(protocol: "DecodableAttributedStringKey", inheriting: ["AttributedStringKey"], requirements: [], members: []),
         ImplementedType(protocol: "DecodableWithConfiguration", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("DecodingConfiguration", summary: "The configuration type that assists in decoding.", constraints: [])]),
-        ImplementedType(protocol: "DecodingConfigurationProviding", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("DecodingConfiguration", summary: "", constraints: [])]),
+        ImplementedType(protocol: "DecodingConfigurationProviding", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("DecodingConfiguration", summary: "", constraints: []), member45]),
         ImplementedType(protocol: "EncodableAttributedStringKey", inheriting: ["AttributedStringKey"], requirements: [], members: []),
         ImplementedType(protocol: "EncodableWithConfiguration", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("EncodingConfiguration", summary: "The type of the encoding configuration.", constraints: [])]),
-        ImplementedType(protocol: "EncodingConfigurationProviding", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("EncodingConfiguration", summary: "", constraints: [])]),
+        ImplementedType(protocol: "EncodingConfigurationProviding", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("EncodingConfiguration", summary: "", constraints: []), member46]),
         ImplementedType(protocol: "FileManagerDelegate", inheriting: [], requirements: [], members: []),
-        ImplementedType(protocol: "FormatStyle", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("FormatInput", summary: "The type this format style accepts as input.", constraints: []), ImplementedSymbol.associatedType("FormatOutput", summary: "The type this format style produces as output.", constraints: [])]),
-        ImplementedType(protocol: "LocalizedError", inheriting: [], requirements: [], members: []),
-        ImplementedType(protocol: "MarkdownDecodableAttributedStringKey", inheriting: ["AttributedStringKey"], requirements: [], members: []),
-        ImplementedType(protocol: "MutableDataProtocol", inheriting: ["DataProtocol"], requirements: [], members: []),
+        ImplementedType(protocol: "FormatStyle", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("FormatInput", summary: "The type this format style accepts as input.", constraints: []), ImplementedSymbol.associatedType("FormatOutput", summary: "The type this format style produces as output.", constraints: []), member47]),
+        ImplementedType(protocol: "LocalizedError", inheriting: [], requirements: [], members: [member48, member49, member50, member51]),
+        ImplementedType(protocol: "MarkdownDecodableAttributedStringKey", inheriting: ["AttributedStringKey"], requirements: [], members: [member52]),
+        ImplementedType(protocol: "MutableDataProtocol", inheriting: ["DataProtocol"], requirements: [], members: [member53]),
         ImplementedType(protocol: "NSCacheDelegate", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "NSCoding", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "NSCopying", inheriting: [], requirements: [], members: []),
@@ -44,11 +44,11 @@ internal enum FoundationBridge {
         ImplementedType(protocol: "NSKeyValueObservingCustomization", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "NSKeyedArchiverDelegate", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "NSKeyedUnarchiverDelegate", inheriting: [], requirements: [], members: []),
-        ImplementedType(protocol: "NSLocking", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSLocking", inheriting: [], requirements: [], members: [member54, member55, member56]),
         ImplementedType(protocol: "NSMachPortDelegate", inheriting: ["PortDelegate"], requirements: [], members: []),
         ImplementedType(protocol: "NSMetadataQueryDelegate", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "NSMutableCopying", inheriting: [], requirements: [], members: []),
-        ImplementedType(protocol: "NSSecureCoding", inheriting: ["NSCoding"], requirements: [], members: []),
+        ImplementedType(protocol: "NSSecureCoding", inheriting: ["NSCoding"], requirements: [], members: [member57]),
         ImplementedType(protocol: "NSSpellServerDelegate", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "NSURLConnectionDataDelegate", inheriting: ["NSURLConnectionDelegate"], requirements: [], members: []),
         ImplementedType(protocol: "NSURLConnectionDelegate", inheriting: [], requirements: [], members: []),
@@ -61,13 +61,13 @@ internal enum FoundationBridge {
         ImplementedType(protocol: "NetServiceBrowserDelegate", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "NetServiceDelegate", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "ObjectiveCConvertibleAttributedStringKey", inheriting: ["AttributedStringKey"], requirements: [], members: [ImplementedSymbol.associatedType("ObjectiveCValue", summary: "The Objective-C type that corresponds to this key's value type.", constraints: [])]),
-        ImplementedType(protocol: "ParseStrategy", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("ParseInput", summary: "The input type parsed by this strategy.", constraints: []), ImplementedSymbol.associatedType("ParseOutput", summary: "The output type returned by this strategy.", constraints: [])]),
-        ImplementedType(protocol: "ParseableFormatStyle", inheriting: ["FormatStyle"], requirements: [Symbol.GenericParameter(name: "Strategy.ParseOutput", constraints: [.equals(.parameter("FormatInput"))]), Symbol.GenericParameter(name: "Strategy.ParseInput", constraints: [.equals(.parameter("FormatOutput"))])], members: [ImplementedSymbol.associatedType("Strategy", summary: "", constraints: [.conforms(to: .named(.init(nativeType: "ParseStrategy")))])]),
+        ImplementedType(protocol: "ParseStrategy", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("ParseInput", summary: "The input type parsed by this strategy.", constraints: []), ImplementedSymbol.associatedType("ParseOutput", summary: "The output type returned by this strategy.", constraints: []), member58]),
+        ImplementedType(protocol: "ParseableFormatStyle", inheriting: ["FormatStyle"], requirements: [Symbol.GenericParameter(name: "Strategy.ParseOutput", constraints: [.equals(.parameter("FormatInput"))]), Symbol.GenericParameter(name: "Strategy.ParseInput", constraints: [.equals(.parameter("FormatOutput"))])], members: [ImplementedSymbol.associatedType("Strategy", summary: "", constraints: [.conforms(to: .named(.init(nativeType: "ParseStrategy")))]), member59]),
         ImplementedType(protocol: "PortDelegate", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "PredicateCodableKeyPathProviding", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "PredicateExpression", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("Output", summary: "", constraints: [])]),
         ImplementedType(protocol: "ProgressReporting", inheriting: [], requirements: [], members: []),
-        ImplementedType(protocol: "RecoverableError", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "RecoverableError", inheriting: [], requirements: [], members: [member60, member61]),
         ImplementedType(protocol: "ReferenceConvertible", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("ReferenceType", summary: "", constraints: [])]),
         ImplementedType(protocol: "SortComparator", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("Compared", summary: "A type that the sort comparator can compare.", constraints: [])]),
         ImplementedType(protocol: "StandardPredicateExpression", inheriting: ["PredicateExpression"], requirements: [], members: []),
@@ -300,5 +300,51 @@ let result = (try arguments[0].unboxing(AttributedString.self)) + (try arguments
         return type
     }()
 
-    private static let member38: ImplementedSymbol = ImplementedSymbol.defaultImplementation(.property(Symbol.Property(name: "description", summary: "A textual representation of this instance.", type: .string, isSettable: false, isStatic: false)))
+    private static let member38: ImplementedSymbol = ImplementedSymbol.requirement(.property(Symbol.Property(name: "name", summary: "The name of the key.", type: .string, isSettable: false, isStatic: true)))
+
+    private static let member39: ImplementedSymbol = ImplementedSymbol.defaultImplementation(.property(Symbol.Property(name: "inheritedByAddedText", summary: "", type: .bool, isSettable: false, isStatic: true)))
+
+    private static let member40: ImplementedSymbol = ImplementedSymbol.defaultImplementation(.property(Symbol.Property(name: "description", summary: "", type: .string, isSettable: false, isStatic: false)))
+
+    private static let member41: ImplementedSymbol = ImplementedSymbol.defaultImplementation(.property(Symbol.Property(name: "description", summary: "A textual representation of this instance.", type: .string, isSettable: false, isStatic: false)))
+
+    private static let member42: ImplementedSymbol = ImplementedSymbol.defaultImplementation(.property(Symbol.Property(name: "errorDomain", summary: "The domain of the error.", type: .string, isSettable: false, isStatic: true)))
+
+    private static let member43: ImplementedSymbol = ImplementedSymbol.defaultImplementation(.property(Symbol.Property(name: "errorCode", summary: "The error code within the given domain.", type: .int, isSettable: false, isStatic: false)))
+
+    private static let member44: ImplementedSymbol = ImplementedSymbol.requirement(.property(Symbol.Property(name: "regions", summary: "A collection of buffers that make up the whole of the type conforming to a data protocol.", type: .parameter("Regions"), isSettable: false, isStatic: false)))
+
+    private static let member45: ImplementedSymbol = ImplementedSymbol.requirement(.property(Symbol.Property(name: "decodingConfiguration", summary: "The configuration instance that assists in decoding another type.", type: .parameter("DecodingConfiguration"), isSettable: false, isStatic: true)))
+
+    private static let member46: ImplementedSymbol = ImplementedSymbol.requirement(.property(Symbol.Property(name: "encodingConfiguration", summary: "The configuration instance that assists in encoding another type.", type: .parameter("EncodingConfiguration"), isSettable: false, isStatic: true)))
+
+    private static let member47: ImplementedSymbol = ImplementedSymbol.requirement(.method(Symbol.Method(name: "format", summary: "Formats a value, using this style.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "value", type: .parameter("FormatInput"))], returns: .parameter("FormatOutput"), throwing: .no, isAsync: false, generics: []), isMutating: false, isStatic: false)))
+
+    private static let member48: ImplementedSymbol = ImplementedSymbol.defaultImplementation(.property(Symbol.Property(name: "errorDescription", summary: "A localized message describing what error occurred.", type: .optional(.string), isSettable: false, isStatic: false)))
+
+    private static let member49: ImplementedSymbol = ImplementedSymbol.defaultImplementation(.property(Symbol.Property(name: "failureReason", summary: "A localized message describing the reason for the failure.", type: .optional(.string), isSettable: false, isStatic: false)))
+
+    private static let member50: ImplementedSymbol = ImplementedSymbol.defaultImplementation(.property(Symbol.Property(name: "recoverySuggestion", summary: "A localized message describing how one might recover from the failure.", type: .optional(.string), isSettable: false, isStatic: false)))
+
+    private static let member51: ImplementedSymbol = ImplementedSymbol.defaultImplementation(.property(Symbol.Property(name: "helpAnchor", summary: "A localized message providing \"help\" text if the user requests help.", type: .optional(.string), isSettable: false, isStatic: false)))
+
+    private static let member52: ImplementedSymbol = ImplementedSymbol.defaultImplementation(.property(Symbol.Property(name: "markdownName", summary: "The Markdown name associated with an attributed string key.", type: .string, isSettable: false, isStatic: true)))
+
+    private static let member53: ImplementedSymbol = ImplementedSymbol.defaultImplementation(.method(Symbol.Method(name: "resetBytes", summary: "Replaces the contents of the data buffer with zeros for the provided range.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "in", name: "range", type: .parameter("R"))], returns: .void, throwing: .no, isAsync: false, generics: [Symbol.GenericParameter(name: "R")]), isMutating: true, isStatic: false)))
+
+    private static let member54: ImplementedSymbol = ImplementedSymbol.defaultImplementation(.method(Symbol.Method(name: "withLock", summary: "", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "body", type: .function(parameters: [], returns: .parameter("R"), isThrowing: true, isAsync: false))], returns: .parameter("R"), throwing: .rethrowing, isAsync: false, generics: [Symbol.GenericParameter(name: "R")]), isMutating: false, isStatic: false)))
+
+    private static let member55: ImplementedSymbol = ImplementedSymbol.requirement(.method(Symbol.Method(name: "lock", summary: "", signature: Symbol.Signature(parameters: [], returns: .void, throwing: .no, isAsync: false, generics: []), isMutating: false, isStatic: false)))
+
+    private static let member56: ImplementedSymbol = ImplementedSymbol.requirement(.method(Symbol.Method(name: "unlock", summary: "", signature: Symbol.Signature(parameters: [], returns: .void, throwing: .no, isAsync: false, generics: []), isMutating: false, isStatic: false)))
+
+    private static let member57: ImplementedSymbol = ImplementedSymbol.requirement(.property(Symbol.Property(name: "supportsSecureCoding", summary: "", type: .bool, isSettable: false, isStatic: true)))
+
+    private static let member58: ImplementedSymbol = ImplementedSymbol.requirement(.method(Symbol.Method(name: "parse", summary: "Parses a value, using this strategy.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "value", type: .parameter("ParseInput"))], returns: .parameter("ParseOutput"), throwing: .any, isAsync: false, generics: []), isMutating: false, isStatic: false)))
+
+    private static let member59: ImplementedSymbol = ImplementedSymbol.requirement(.property(Symbol.Property(name: "parseStrategy", summary: "A `ParseStrategy` that can be used to parse this `FormatStyle`'s output", type: .parameter("Strategy"), isSettable: false, isStatic: false)))
+
+    private static let member60: ImplementedSymbol = ImplementedSymbol.requirement(.property(Symbol.Property(name: "recoveryOptions", summary: "Provides a set of possible recovery options to present to the user.", type: .list(.string), isSettable: false, isStatic: false)))
+
+    private static let member61: ImplementedSymbol = ImplementedSymbol.requirement(.method(Symbol.Method(name: "attemptRecovery", summary: "Attempt to recover from this error when the user selected the option at the given index. Returns true to indicate successful recovery, and false otherwise.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: "optionIndex", name: "recoveryOptionIndex", type: .int)], returns: .bool, throwing: .no, isAsync: false, generics: []), isMutating: false, isStatic: false)))
 }

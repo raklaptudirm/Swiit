@@ -220,8 +220,10 @@ extension TypeChecker {
         for (name, property) in required.declared.staticProperties.sorted(by: {
             $0.key < $1.key
         }) {
+            // `Self` is the type; an associated type (`AllCases`) is whatever the type has for it.
+            let wanted = substitute(property.type, ["Self": .named(typeName)])
             guard case .property(let found)? = description.staticMember(name),
-                found.type == property.type
+                wanted.mentionsParameters || found.type == wanted
             else {
                 throw TypeError(
                     "\(typeName) doesn't conform to \(declared): it needs a static '\(name)' of \(property.type): static let \(name): \(property.type) = …"
