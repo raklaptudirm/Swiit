@@ -402,7 +402,6 @@ for (name, _) in bridgedTypeNames {
     // A type of another module is known to the generator as it is: what is made is only what this
     // module adds to it.
     let owner = types[name] ?? LoweredHostType(name: name, parameters: [])
-    var seen: Set<String> = []
     var members: [String] = []
     let kinds = [
         "swift.method", "swift.property", "swift.init", "swift.type.method", "swift.type.property",
@@ -443,6 +442,11 @@ for (name, _) in bridgedTypeNames {
         }
         .map { ($0, conditions) }
     var bridgedShapes: Set<String> = []
+    // One member for each key, in the order first seen: of declarations with the same key, the one
+    // a call may leave the most out of, which Swift picks for such a call and which does what the
+    // others do with the argument given.
+    var kept: [BridgedMember] = []
+    var keptIndex: [String: Int] = [:]
     let ownCount = ownSymbols.count
     for (index, (symbol, conditions)) in candidates.enumerated() {
         guard kinds.contains(symbol.kind.identifier), symbol.accessLevel == "public",
@@ -477,15 +481,19 @@ for (name, _) in bridgedTypeNames {
         do {
             for bridged in try bridgeAll(symbol, of: owner, given: conditions) {
                 let (key, shape) = (bridged.key, bridged.shape)
+                if let position = keptIndex[key] {
+                    if bridged.isWider(than: kept[position]) { kept[position] = bridged }
+                    continue
+                }
                 // What another module adds is an overload, not a default.
                 if index >= ownCount, bridgedShapes.contains(shape),
                     !addedByOthers.contains(symbol.identifier.precise)
                 {
                     continue
                 }
-                guard seen.insert(key).inserted else { continue }
                 if index < ownCount { bridgedShapes.insert(shape) }
-                members.append(declare(bridged.code))
+                keptIndex[key] = kept.count
+                kept.append(bridged)
                 counts[name, default: 0] += 1
             }
         } catch let unsupported as Unsupported {
@@ -500,6 +508,7 @@ for (name, _) in bridgedTypeNames {
             leftOut.append(LeftOut(reason: unsupported.reason, owner: name, member: title))
         }
     }
+    members += kept.map { declare($0.code) }
     let context = Context(owner: owner, generics: Set(owner.genericParameters))
     // A type read from text by a generic initializer (`Double.init?<S: StringProtocol>(_:)`) has no
     // initializer taking a `String` of its own, which a script's text is: write one.

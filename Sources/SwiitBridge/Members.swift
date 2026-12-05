@@ -86,6 +86,16 @@ struct BridgedMember {
     var key: String
     var shape: String
     var code: String
+    /// What it gives, as the signature writes it.
+    var returns: String
+    /// How many of its parameters a call may leave out.
+    var defaults: Int
+
+    /// Whether a call may use it wherever `other`, of the same key, and leave out more: Collection's
+    /// `dropLast(_ k: Int = 1)` over BidirectionalCollection's `dropLast(_ k: Int)`.
+    func isWider(than other: BridgedMember) -> Bool {
+        returns == other.returns && defaults > other.defaults
+    }
 }
 
 // swiftlint:disable cyclomatic_complexity function_body_length - one branch for each case; a long walk over every case; splitting it is item 25 of Docs/agenda.md
@@ -381,7 +391,13 @@ func bridge(
         isFree: isFree,
         updates: !changed.isEmpty
     )
-    return BridgedMember(key: key, shape: shape, code: code)
+    return BridgedMember(
+        key: key,
+        shape: shape,
+        code: code,
+        returns: typeExpression(returns),
+        defaults: declaration.parameters.count { $0.defaultText != nil }
+    )
 }
 // swiftlint:enable cyclomatic_complexity function_body_length
 

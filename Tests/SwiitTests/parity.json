@@ -2542,5 +2542,11 @@
   "source": "print(Array(\"hey\".prefix(2)), Set(\"hey\".dropFirst()).count)",
   "expected": "[\"h\", \"e\"] 2\n",
   "status": "ok"
+ },
+ {
+  "name": "dropLast leaving out its count",
+  "source": "print([1, 2, 3].dropLast(), \"abc\".dropLast(), [1, 2, 3].dropLast(2), type(of: [1, 2].dropLast()))",
+  "expected": "[1, 2] ab [1] ArraySlice<Int>\n",
+  "status": "ok"
  }
 ]

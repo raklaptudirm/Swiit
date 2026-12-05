@@ -473,7 +473,7 @@ let result = String(reflecting: arguments[0])
                 return result.value
 }
 
-    private static let member49: ImplementedSymbol = ImplementedSymbol.method("dropLast", summary: "Returns a subsequence containing all but the specified number of final elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int)], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member49: ImplementedSymbol = ImplementedSymbol.method("dropLast", summary: "Returns a subsequence containing all but the specified number of final elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int, arity: .defaulted(.value(1)))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: String = try String(selfValue)
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a length can't be negative: \(_0)")
@@ -1192,7 +1192,7 @@ let receiver: Substring = try Substring(selfValue)
                 return result.value
 }
 
-    private static let member148: ImplementedSymbol = ImplementedSymbol.method("dropLast", summary: "Returns a subsequence containing all but the specified number of final elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int)], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
+    private static let member148: ImplementedSymbol = ImplementedSymbol.method("dropLast", summary: "Returns a subsequence containing all but the specified number of final elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int, arity: .defaulted(.value(1)))], returns: .named(.init(nativeType: "Substring")), throwing: .no, isAsync: false, generics: [])) { selfValue, arguments in
 let receiver: Substring = try Substring(selfValue)
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a length can't be negative: \(_0)")
@@ -2736,7 +2736,7 @@ let receiver: [Value] = try Value.Bridging.list(selfValue)
                 return Value(list: result)
 }
 
-    private static let member383: ImplementedSymbol = ImplementedSymbol.method("dropLast", summary: "Returns a subsequence containing all but the specified number of final elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int)], returns: .named(.init(nativeType: "ArraySlice"), [.parameter("Element")]), throwing: .no, isAsync: false, generics: [Symbol.GenericParameter(name: "Element")])) { selfValue, arguments in
+    private static let member383: ImplementedSymbol = ImplementedSymbol.method("dropLast", summary: "Returns a subsequence containing all but the specified number of final elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int, arity: .defaulted(.value(1)))], returns: .named(.init(nativeType: "ArraySlice"), [.parameter("Element")]), throwing: .no, isAsync: false, generics: [Symbol.GenericParameter(name: "Element")])) { selfValue, arguments in
 let receiver: [Value] = try Value.Bridging.list(selfValue)
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a length can't be negative: \(_0)")
@@ -3430,7 +3430,7 @@ let receiver: ArraySlice<Value> = try selfValue.unboxing(ArraySlice<Value>.self)
                 return Value(list: result)
 }
 
-    private static let member475: ImplementedSymbol = ImplementedSymbol.method("dropLast", summary: "Returns a subsequence containing all but the specified number of final elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int)], returns: .named(.init(nativeType: "ArraySlice"), [.parameter("Element")]), throwing: .no, isAsync: false, generics: [Symbol.GenericParameter(name: "Element")])) { selfValue, arguments in
+    private static let member475: ImplementedSymbol = ImplementedSymbol.method("dropLast", summary: "Returns a subsequence containing all but the specified number of final elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int, arity: .defaulted(.value(1)))], returns: .named(.init(nativeType: "ArraySlice"), [.parameter("Element")]), throwing: .no, isAsync: false, generics: [Symbol.GenericParameter(name: "Element")])) { selfValue, arguments in
 let receiver: ArraySlice<Value> = try selfValue.unboxing(ArraySlice<Value>.self)
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a length can't be negative: \(_0)")
@@ -5005,7 +5005,7 @@ let receiver: Range<Int> = try Value.Bridging.range(selfValue) { try Int($0) }
                 return (result.map { $0.value } ?? .nothing)
 }
 
-    private static let member695: ImplementedSymbol = ImplementedSymbol.method("dropLast", summary: "Returns a subsequence containing all but the specified number of final elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int)], returns: .named(.init(nativeType: "Range"), [.int]), throwing: .no, isAsync: false, generics: [Symbol.GenericParameter(name: "Bound", constraints: [.equals(.named(.init(nativeType: "Int")))])])) { selfValue, arguments in
+    private static let member695: ImplementedSymbol = ImplementedSymbol.method("dropLast", summary: "Returns a subsequence containing all but the specified number of final elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int, arity: .defaulted(.value(1)))], returns: .named(.init(nativeType: "Range"), [.int]), throwing: .no, isAsync: false, generics: [Symbol.GenericParameter(name: "Bound", constraints: [.equals(.named(.init(nativeType: "Int")))])])) { selfValue, arguments in
 let receiver: Range<Int> = try Value.Bridging.range(selfValue) { try Int($0) }
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a length can't be negative: \(_0)")
@@ -5443,7 +5443,7 @@ let receiver: ClosedRange<Value> = try selfValue.unboxing(ClosedRange<Value>.sel
                 return result.value
 }
 
-    private static let member760: ImplementedSymbol = ImplementedSymbol.method("dropLast", summary: "Returns a subsequence containing all but the specified number of final elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int)], returns: .list(.int), throwing: .no, isAsync: false, generics: [Symbol.GenericParameter(name: "Bound", constraints: [.equals(.named(.init(nativeType: "Int")))])])) { selfValue, arguments in
+    private static let member760: ImplementedSymbol = ImplementedSymbol.method("dropLast", summary: "Returns a subsequence containing all but the specified number of final elements.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "k", type: .int, arity: .defaulted(.value(1)))], returns: .list(.int), throwing: .no, isAsync: false, generics: [Symbol.GenericParameter(name: "Bound", constraints: [.equals(.named(.init(nativeType: "Int")))])])) { selfValue, arguments in
 let receiver: ClosedRange<Int> = try Value.Bridging.closedRange(selfValue) { try Int($0) }
                 let _0 = try Int(arguments[0])
                 try Value.Bridging.require(!(_0 < 0), "a length can't be negative: \(_0)")
