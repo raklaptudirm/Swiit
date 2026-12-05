@@ -12,11 +12,75 @@ internal enum FoundationBridge {
         type35,
     ]
     internal static let protocols: [ImplementedType] = [
+        ImplementedType(protocol: "AttributeScope", inheriting: ["DecodingConfigurationProviding", "EncodingConfigurationProviding"], requirements: [], members: []),
         ImplementedType(protocol: "AttributedStringAttributeMutation", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "AttributedStringKey", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("Value", summary: "The type of the key's value.", constraints: [])]),
         ImplementedType(protocol: "AttributedStringProtocol", inheriting: ["AttributedStringAttributeMutation"], requirements: [], members: [member36]),
+        ImplementedType(protocol: "ContiguousBytes", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "CustomLocalizedStringResourceConvertible", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "CustomNSError", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "DataProtocol", inheriting: [], requirements: [Symbol.GenericParameter(name: "Regions.Element", constraints: [.conforms(to: .named(.init(nativeType: "ContiguousBytes"))), .conforms(to: .named(.init(nativeType: "DataProtocol")))]), Symbol.GenericParameter(name: "Regions.Element.SubSequence", constraints: [.conforms(to: .named(.init(nativeType: "ContiguousBytes")))])], members: [ImplementedSymbol.associatedType("Regions", summary: "A type that represents a collection of contiguous parts that make up the type conforming to a data protocol.", constraints: [])]),
+        ImplementedType(protocol: "DecodableAttributedStringKey", inheriting: ["AttributedStringKey"], requirements: [], members: []),
         ImplementedType(protocol: "DecodableWithConfiguration", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("DecodingConfiguration", summary: "The configuration type that assists in decoding.", constraints: [])]),
+        ImplementedType(protocol: "DecodingConfigurationProviding", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("DecodingConfiguration", summary: "", constraints: [])]),
+        ImplementedType(protocol: "EncodableAttributedStringKey", inheriting: ["AttributedStringKey"], requirements: [], members: []),
         ImplementedType(protocol: "EncodableWithConfiguration", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("EncodingConfiguration", summary: "The type of the encoding configuration.", constraints: [])]),
+        ImplementedType(protocol: "EncodingConfigurationProviding", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("EncodingConfiguration", summary: "", constraints: [])]),
+        ImplementedType(protocol: "FileManagerDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "FormatStyle", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("FormatInput", summary: "The type this format style accepts as input.", constraints: []), ImplementedSymbol.associatedType("FormatOutput", summary: "The type this format style produces as output.", constraints: [])]),
+        ImplementedType(protocol: "LocalizedError", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "MarkdownDecodableAttributedStringKey", inheriting: ["AttributedStringKey"], requirements: [], members: []),
+        ImplementedType(protocol: "MutableDataProtocol", inheriting: ["DataProtocol"], requirements: [], members: []),
+        ImplementedType(protocol: "NSCacheDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSCoding", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSCopying", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSDecimalNumberBehaviors", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSDiscardableContent", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSExtensionRequestHandling", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSFastEnumeration", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSFilePresenter", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSItemProviderReading", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSItemProviderWriting", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSKeyValueObservingCustomization", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSKeyedArchiverDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSKeyedUnarchiverDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSLocking", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSMachPortDelegate", inheriting: ["PortDelegate"], requirements: [], members: []),
+        ImplementedType(protocol: "NSMetadataQueryDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSMutableCopying", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSSecureCoding", inheriting: ["NSCoding"], requirements: [], members: []),
+        ImplementedType(protocol: "NSSpellServerDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSURLConnectionDataDelegate", inheriting: ["NSURLConnectionDelegate"], requirements: [], members: []),
+        ImplementedType(protocol: "NSURLConnectionDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSURLConnectionDownloadDelegate", inheriting: ["NSURLConnectionDelegate"], requirements: [], members: []),
+        ImplementedType(protocol: "NSURLDownloadDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSUserActivityDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSUserNotificationCenterDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSXPCListenerDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NSXPCProxyCreating", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NetServiceBrowserDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "NetServiceDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "ObjectiveCConvertibleAttributedStringKey", inheriting: ["AttributedStringKey"], requirements: [], members: [ImplementedSymbol.associatedType("ObjectiveCValue", summary: "The Objective-C type that corresponds to this key's value type.", constraints: [])]),
+        ImplementedType(protocol: "ParseStrategy", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("ParseInput", summary: "The input type parsed by this strategy.", constraints: []), ImplementedSymbol.associatedType("ParseOutput", summary: "The output type returned by this strategy.", constraints: [])]),
+        ImplementedType(protocol: "ParseableFormatStyle", inheriting: ["FormatStyle"], requirements: [Symbol.GenericParameter(name: "Strategy.ParseOutput", constraints: [.equals(.parameter("FormatInput"))]), Symbol.GenericParameter(name: "Strategy.ParseInput", constraints: [.equals(.parameter("FormatOutput"))])], members: [ImplementedSymbol.associatedType("Strategy", summary: "", constraints: [.conforms(to: .named(.init(nativeType: "ParseStrategy")))])]),
+        ImplementedType(protocol: "PortDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "PredicateCodableKeyPathProviding", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "PredicateExpression", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("Output", summary: "", constraints: [])]),
+        ImplementedType(protocol: "ProgressReporting", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "RecoverableError", inheriting: [], requirements: [], members: []),
         ImplementedType(protocol: "ReferenceConvertible", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("ReferenceType", summary: "", constraints: [])]),
+        ImplementedType(protocol: "SortComparator", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("Compared", summary: "A type that the sort comparator can compare.", constraints: [])]),
+        ImplementedType(protocol: "StandardPredicateExpression", inheriting: ["PredicateExpression"], requirements: [], members: []),
+        ImplementedType(protocol: "StreamDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "URLAuthenticationChallengeSender", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "URLProtocolClient", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "URLSessionDataDelegate", inheriting: ["URLSessionDelegate", "URLSessionTaskDelegate"], requirements: [], members: []),
+        ImplementedType(protocol: "URLSessionDelegate", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "URLSessionDownloadDelegate", inheriting: ["URLSessionDelegate", "URLSessionTaskDelegate"], requirements: [], members: []),
+        ImplementedType(protocol: "URLSessionStreamDelegate", inheriting: ["URLSessionDelegate", "URLSessionTaskDelegate"], requirements: [], members: []),
+        ImplementedType(protocol: "URLSessionTaskDelegate", inheriting: ["URLSessionDelegate"], requirements: [], members: []),
+        ImplementedType(protocol: "URLSessionWebSocketDelegate", inheriting: ["URLSessionDelegate", "URLSessionTaskDelegate"], requirements: [], members: []),
+        ImplementedType(protocol: "XMLParserDelegate", inheriting: [], requirements: [], members: []),
     ]
     private static let member0: ImplementedSymbol = ImplementedSymbol.staticMethod("...", summary: "Returns a closed range that contains both of its bounds.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "minimum", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "maximum", type: .named(.init(nativeType: "Date")))], returns: .named(.init(nativeType: "ClosedRange"), [.named(.init(nativeType: "Date"))]), throwing: .no, isAsync: false, generics: [])) { arguments in
 let _0 = try arguments[0].unboxing(Date.self)
@@ -185,7 +249,7 @@ let receiver: Date = try selfValue.unboxing(Date.self)
     fileprivate static let type29: ImplementedType = {
         var type = ImplementedType(name: "Date", members: [member0, member1, member2, member3, member4, member5, member6, member7, member8, member9, member10, member11, member12, member13, member14, member15, member16, member17, member18, member19, member20, member21, member22, member23, member24, member25, member26, member27, member28, .associatedType("Stride", binding: .double)])
         type.genericParameters = []
-        type.conformances = [TypeRef(nativeType: "Comparable"): [], TypeRef(nativeType: "CustomStringConvertible"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "Hashable"): []]
+        type.conformances = [TypeRef(nativeType: "Comparable"): [], TypeRef(nativeType: "Copyable"): [], TypeRef(nativeType: "CustomDebugStringConvertible"): [], TypeRef(nativeType: "CustomReflectable"): [], TypeRef(nativeType: "CustomStringConvertible"): [], TypeRef(nativeType: "Decodable"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "Escapable"): [], TypeRef(nativeType: "Hashable"): [], TypeRef(nativeType: "ReferenceConvertible"): [], TypeRef(nativeType: "Sendable"): [], TypeRef(nativeType: "SendableMetatype"): [], TypeRef(nativeType: "Strideable"): []]
         return type
     }()
 
@@ -218,7 +282,7 @@ let result = (try arguments[0].unboxing(AttributedString.self)) + (try arguments
     fileprivate static let type35: ImplementedType = {
         var type = ImplementedType(name: "AttributedString", members: [member30, member31, member32, member33, member34, .associatedType("ExtendedGraphemeClusterLiteralType", binding: .string), .associatedType("StringLiteralType", binding: .string), .associatedType("UnicodeScalarLiteralType", binding: .string)])
         type.genericParameters = []
-        type.conformances = [TypeRef(nativeType: "CustomStringConvertible"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "ExpressibleByStringLiteral"): [], TypeRef(nativeType: "Hashable"): []]
+        type.conformances = [TypeRef(nativeType: "AttributedStringAttributeMutation"): [], TypeRef(nativeType: "AttributedStringProtocol"): [], TypeRef(nativeType: "Copyable"): [], TypeRef(nativeType: "CustomStringConvertible"): [], TypeRef(nativeType: "Decodable"): [], TypeRef(nativeType: "DecodableWithConfiguration"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "EncodableWithConfiguration"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "Escapable"): [], TypeRef(nativeType: "ExpressibleByExtendedGraphemeClusterLiteral"): [], TypeRef(nativeType: "ExpressibleByStringLiteral"): [], TypeRef(nativeType: "ExpressibleByUnicodeScalarLiteral"): [], TypeRef(nativeType: "Hashable"): [], TypeRef(nativeType: "Sendable"): [], TypeRef(nativeType: "SendableMetatype"): []]
         return type
     }()
 

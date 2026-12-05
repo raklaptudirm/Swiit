@@ -34,16 +34,15 @@ extension TypeChecker {
         return bridged(base)?.1 ?? [:]
     }
 
-    /// What extensions (in this program, and in what ran before) add to `type`.
-    func extensionLayer(for type: TypeExpression) -> ExtensionLayer? {
-        extensionKey(of: type).flatMap(extensionLayer(forKey:))
-    }
-
     /// What extensions add to a type, and what the extensions of the protocols it conforms to give
-    /// as defaults.
-    func extensionLayer(forKey key: String) -> ExtensionLayer? {
+    /// as defaults. A conformance of Swift's that asks something of the type's `arguments` is
+    /// one it has when they meet it; what they don't bind asks nothing.
+    func extensionLayer(
+        forKey key: String,
+        arguments: [String: TypeExpression] = [:]
+    ) -> ExtensionLayer? {
         var info = ownExtensionLayer(forKey: key)
-        for proto in conformedProtocols(ofKey: key) {
+        for proto in conformedProtocols(ofKey: key, arguments: arguments) {
             guard let defaults = ownExtensionLayer(forKey: proto) else { continue }
             if var existing = info {
                 existing.merge(defaults); info = existing
@@ -67,10 +66,14 @@ extension TypeChecker {
 
     /// The protocols the type named `key` conforms to, by its declaration, its extensions or Swift's,
     /// with those they take in, each once.
-    func conformedProtocols(ofKey key: String) -> [String] {
+    func conformedProtocols(
+        ofKey key: String,
+        arguments: [String: TypeExpression] = [:]
+    ) -> [String] {
         let declared =
             (structInfo(named: key)?.conformances ?? enumInfo(named: key)?.conformances ?? [])
-            + (ownExtensionLayer(forKey: key)?.conformances ?? []) + bridgedProtocols(named: key)
+            + (ownExtensionLayer(forKey: key)?.conformances ?? [])
+            + bridgedProtocols(named: key, arguments: arguments)
         var seen: Set<String> = [key]
         return declared.flatMap(protocolClosure).filter { seen.insert($0).inserted }
     }
@@ -95,11 +98,14 @@ extension TypeChecker {
 
     /// The protocols of Swift's that a type of Swift's conforms to, which extensions of those give
     /// it members for; a type the program declares is not one of those.
-    func bridgedProtocols(named key: String) -> [String] {
+    func bridgedProtocols(
+        named key: String,
+        arguments: [String: TypeExpression] = [:]
+    ) -> [String] {
         guard structInfo(named: key) == nil, enumInfo(named: key) == nil,
-            protocolInfo(named: key) == nil
+            protocolInfo(named: key) == nil, let type = interpreter.bridged[key]
         else { return [] }
-        return interpreter.bridged[key].map { $0.conformanceNames.sorted() } ?? []
+        return type.conformanceNames.filter { bridgedConforms(type, arguments, to: $0) }.sorted()
     }
 
     func ownExtensionLayer(forKey key: String) -> ExtensionLayer? {

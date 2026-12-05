@@ -5,26 +5,19 @@ import Foundation
 // protocol's runs (a call reaches the member of the value it is made on), so a description has no
 // glue: its members are `ImplementedSymbol.requirement`s.
 
-/// The protocols of the module to describe: those a bridged type conforms to, and those they take
-/// in, that are public and not the standard library's own plumbing (`_`) or what every value meets.
-func describedProtocolNames(in graph: Graph, conformedTo names: Set<String>) -> [String] {
-    let declared = Dictionary(
+/// The protocols of the module to describe: every public one that is not the standard library's
+/// own plumbing (`_`).
+func describedProtocolNames(in graph: Graph) -> [String] {
+    Set(
         graph.symbols
             .filter {
                 $0.kind.identifier == "swift.protocol" && $0.pathComponents.count == 1
                     && $0.accessLevel == "public" && !$0.pathComponents[0].hasPrefix("_")
-                    && !alwaysMet.contains($0.pathComponents[0]) && available($0)
+                    && available($0)
             }
-            .map { ($0.pathComponents[0], $0.identifier.precise) },
-        uniquingKeysWith: { first, _ in first }
+            .map { $0.pathComponents[0] }
     )
-    var found: Set<String> = []
-    var queue = Array(names.filter { declared[$0] != nil })
-    while let name = queue.popLast() {
-        guard found.insert(name).inserted else { continue }
-        queue += inheritedProtocols(of: name, in: graph).filter { declared[$0] != nil }
-    }
-    return found.sorted()
+    .sorted()
 }
 
 /// The protocols `name` takes in, as the graph relates them.

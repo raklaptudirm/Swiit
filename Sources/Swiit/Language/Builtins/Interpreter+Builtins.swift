@@ -10,8 +10,10 @@ extension Interpreter {
         let extensions = installPrelude()
         installPrint()
         installLanguageFunctions()
-        // Swift's types by name, for their initializers and static members, and its protocols.
-        for name in Array(Bridge.core.keys) + Bridge.protocols.keys {
+        // Swift's types by name, for their initializers and static members, and its protocols. What
+        // the prelude declares stands for the name instead (`Error`, which `catch` binds).
+        for name in Array(Bridge.core.keys) + Bridge.protocols.keys
+        where scopes[0].bindings[name] == nil {
             scopes[0].bindings[name] = Binding(
                 value: .object(NativeTypeName(name)),
                 mutable: false

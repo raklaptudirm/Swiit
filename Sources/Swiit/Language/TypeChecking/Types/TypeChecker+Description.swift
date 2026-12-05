@@ -203,13 +203,14 @@ struct TypeProfile {
 
 extension TypeChecker {
     /// What is known of `type`, if it names a type with members of its own or ones an extension
-    /// adds.
+    /// adds: with the extensions of the protocols its arguments make it conform to
+    /// (`ClosedRange<Int>` is a sequence, a `ClosedRange<Double>` isn't).
     func describe(_ type: TypeExpression) -> TypeProfile? {
         guard let key = extensionKey(of: type) else { return nil }
-        return describe(named: key)
+        return describe(named: key, arguments: bridged(type)?.1 ?? [:])
     }
 
-    func describe(named key: String) -> TypeProfile? {
+    func describe(named key: String, arguments: [String: TypeExpression] = [:]) -> TypeProfile? {
         var description: TypeProfile
         switch lookup(key) {
         case .structType(let profile)?:
@@ -225,13 +226,13 @@ extension TypeChecker {
             description = composition
             description.declared = requirementMembers(of: key)
         default:
-            guard let ext = extensionLayer(forKey: key) else { return nil }
+            guard let ext = extensionLayer(forKey: key, arguments: arguments) else { return nil }
             description = TypeProfile(name: key, kind: nil)
             description.extended = ext.members
             description.conformances = ext.conformances
             return description
         }
-        if let ext = extensionLayer(forKey: key) {
+        if let ext = extensionLayer(forKey: key, arguments: arguments) {
             description.extended = ext.members
             description.conformances += ext.conformances
         }

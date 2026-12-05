@@ -13,6 +13,7 @@ internal enum SystemBridge {
         type86,
     ]
     internal static let protocols: [ImplementedType] = [
+        ImplementedType(protocol: "MachPortRight", inheriting: [], requirements: [], members: []),
     ]
     private static let member0: ImplementedSymbol = ImplementedSymbol.initializer(summary: "Creates an empty, null-terminated path.", signature: Symbol.Signature(parameters: [], returns: .named(.init(nativeType: "FilePath")), throwing: .no, isAsync: false, generics: [])) { arguments in
 let result = FilePath()
@@ -240,7 +241,7 @@ let taken = selfValue
     fileprivate static let type32: ImplementedType = {
         var type = ImplementedType(name: "FilePath", members: [member0, member1, member2, member3, member4, member5, member6, member7, member8, member9, member10, member11, member12, member13, member14, member15, member16, member17, member18, member19, member20, member21, member22, member23, member24, member25, member26, member27, member28, member29, member30, member31])
         type.genericParameters = []
-        type.conformances = [TypeRef(nativeType: "CustomStringConvertible"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "ExpressibleByStringLiteral"): [], TypeRef(nativeType: "Hashable"): []]
+        type.conformances = [TypeRef(nativeType: "Copyable"): [], TypeRef(nativeType: "CustomDebugStringConvertible"): [], TypeRef(nativeType: "CustomStringConvertible"): [], TypeRef(nativeType: "Decodable"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "Escapable"): [], TypeRef(nativeType: "ExpressibleByExtendedGraphemeClusterLiteral"): [], TypeRef(nativeType: "ExpressibleByStringLiteral"): [], TypeRef(nativeType: "ExpressibleByUnicodeScalarLiteral"): [], TypeRef(nativeType: "Hashable"): [], TypeRef(nativeType: "Sendable"): [], TypeRef(nativeType: "SendableMetatype"): []]
         return type
     }()
 
@@ -292,7 +293,7 @@ let receiver: FilePath.Component = try selfValue.unboxing(FilePath.Component.sel
     fileprivate static let type41: ImplementedType = {
         var type = ImplementedType(name: "FilePath.Component", members: [member33, member34, member35, member36, member37, member38, member39, member40])
         type.genericParameters = []
-        type.conformances = [TypeRef(nativeType: "CustomStringConvertible"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "ExpressibleByStringLiteral"): [], TypeRef(nativeType: "Hashable"): []]
+        type.conformances = [TypeRef(nativeType: "Copyable"): [], TypeRef(nativeType: "CustomDebugStringConvertible"): [], TypeRef(nativeType: "CustomStringConvertible"): [], TypeRef(nativeType: "Decodable"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "Escapable"): [], TypeRef(nativeType: "ExpressibleByExtendedGraphemeClusterLiteral"): [], TypeRef(nativeType: "ExpressibleByStringLiteral"): [], TypeRef(nativeType: "ExpressibleByUnicodeScalarLiteral"): [], TypeRef(nativeType: "Hashable"): [], TypeRef(nativeType: "Sendable"): [], TypeRef(nativeType: "SendableMetatype"): []]
         return type
     }()
 
@@ -629,7 +630,7 @@ let receiver: FilePath.ComponentView = try selfValue.unboxing(FilePath.Component
     fileprivate static let type86: ImplementedType = {
         var type = ImplementedType(name: "FilePath.ComponentView", members: [member42, member43, member44, member45, member46, member47, member48, member49, member50, member51, member52, member53, member54, member55, member56, member57, member58, member59, member60, member61, member62, member63, member64, member65, member66, member67, member68, member69, member70, member71, member72, member73, member74, member75, member76, member77, member78, member79, member80, member81, member82, member83, member84, member85, .associatedType("Element", binding: .named(.init(nativeType: "FilePath.Component")))])
         type.genericParameters = []
-        type.conformances = [TypeRef(nativeType: "BidirectionalCollection"): [], TypeRef(nativeType: "Collection"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "Hashable"): [], TypeRef(nativeType: "Sequence"): []]
+        type.conformances = [TypeRef(nativeType: "BidirectionalCollection"): [], TypeRef(nativeType: "Collection"): [], TypeRef(nativeType: "Copyable"): [], TypeRef(nativeType: "Decodable"): [], TypeRef(nativeType: "Encodable"): [], TypeRef(nativeType: "Equatable"): [], TypeRef(nativeType: "Escapable"): [], TypeRef(nativeType: "Hashable"): [], TypeRef(nativeType: "RangeReplaceableCollection"): [], TypeRef(nativeType: "Sendable"): [], TypeRef(nativeType: "SendableMetatype"): [], TypeRef(nativeType: "Sequence"): []]
         return type
     }()
 }

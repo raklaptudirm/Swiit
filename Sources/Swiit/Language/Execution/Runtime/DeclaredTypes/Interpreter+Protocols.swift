@@ -83,8 +83,9 @@ extension Interpreter {
 
     /// The protocols of Swift's that the value's type conforms to, as the bridge records them. A
     /// conformance that holds for some generic arguments only (`ClosedRange` is a sequence when
-    /// its bounds are integers) is decided for the sequence protocols by whether the value can
-    /// be read as one, and is left out otherwise.
+    /// its bounds are integers) holds when the value's own arguments meet it, as the checker
+    /// decides; an argument the value doesn't record (an empty list's element) is read as meeting
+    /// it, as Swift reads such a value by what it holds.
     private func bridgedConformances(of value: Value) -> [String] {
         switch value.storage {
         case .int, .double, .string, .bool, .list, .dictionary: break
@@ -92,16 +93,18 @@ extension Interpreter {
         default: return []
         }
         guard let key = typeKey(of: value), let type = bridged[key] else { return [] }
+
+        let checker = TypeChecker(interpreter: self)
+        var bindings: [String: TypeExpression]?
         return type.conformances.compactMap { protocolRef, needs in
-            let name = protocolRef.name
-            let met = needs.allSatisfy { parameter in
-                parameter.constraints.allSatisfy {
-                    Bridge.valueProtocols.contains($0.refinementKey)
-                }
+            if !needs.isEmpty, bindings == nil {
+                bindings = checker.bridged(checker.type(of: value))?.1 ?? [:]
             }
-            return met
-                || Bridge.sequenceProtocols.contains(name) && Interpreter.items(of: value) != nil
-                ? name : nil
+            let met = needs.allSatisfy { parameter in
+                guard let bound = bindings?[parameter.name], bound != .any else { return true }
+                return parameter.constraints.allSatisfy { checker.satisfies(bound, $0) }
+            }
+            return met ? protocolRef.name : nil
         }
     }
 

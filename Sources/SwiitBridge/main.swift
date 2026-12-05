@@ -279,6 +279,26 @@ let protocolNames = Set(
     graph.symbols.filter { $0.kind.identifier == "swift.protocol" }.map(\.pathComponents[0])
 )
 
+// The protocols of the module, which its types conform to and scripts conform to, extend and are
+// generic over (`Protocols.swift`).
+let protocolsToDescribe = describedProtocolNames(in: graph)
+let describedProtocols = Set(protocolsToDescribe)
+
+/// Whether the protocol named is one a description has: not the standard library's plumbing.
+func isDescribable(_ name: String) -> Bool { !name.hasPrefix("_") }
+
+/// `name` and the protocols it takes in, as the graph relates them.
+func protocolClosure(of name: String) -> [String] {
+    var found: [String] = []
+    var queue = [name]
+    while let next = queue.popLast() {
+        guard !found.contains(next) else { continue }
+        found.append(next)
+        queue += inheritedProtocols(of: next, in: graph)
+    }
+    return found
+}
+
 // safe: the generator runs on one thread
 nonisolated(unsafe) var types: [String: LoweredHostType] = [:]
 for (name, parameters) in bridgedTypeNames {
@@ -304,9 +324,10 @@ for (name, _) in bridgedTypeNames {
             relationship.targetFallback.map { String($0.split(separator: ".").last!) }
             ?? symbolsByID[relationship.target]?.pathComponents.last ?? ""
         type.allConformances.insert(proto)
-        // A collection is a sequence too: the graph names the refinement only.
-        let protocols = collectionProtocols.contains(proto) ? [proto, "Sequence"] : [proto]
-        guard protocols.contains(where: knownProtocols.contains) else { continue }
+        // A conformance to a protocol is one to those it takes in, which the graph may not name.
+        // Those of another module (Foundation's `Date` is Equatable) are described with it.
+        let protocols = protocolClosure(of: proto).filter(isDescribable)
+        guard !protocols.isEmpty else { continue }
         // What the generic parameters must be for it, if Swiit can say.
         var needs: [String: [String]] = [:]
         var sayable = true
@@ -314,7 +335,7 @@ for (name, _) in bridgedTypeNames {
         where !alwaysMet.contains(constraint.rhs) {
             if strideFix(constraint) { needs["Bound"] = ["=Int"]; continue }
             if constraint.lhs.contains(".") { continue }  // Bound.Stride, with Bound an Int
-            if valueProtocols.contains(constraint.rhs) || constraint.rhs == "Encodable" {
+            if isDescribable(constraint.rhs) {
                 if needs[constraint.lhs] != ["=Int"] {
                     needs[constraint.lhs, default: []].append(constraint.rhs)
                 }
@@ -324,7 +345,7 @@ for (name, _) in bridgedTypeNames {
         }
         guard sayable else { continue }
         // Of a conformance declared more than once, the least demanding.
-        for proto in protocols where knownProtocols.contains(proto) {
+        for proto in protocols {
             if let existing = type.conformances[proto],
                 existing.values.map(\.count).reduce(0, +) <= needs.values.map(\.count).reduce(0, +)
             {
@@ -540,14 +561,8 @@ for (name, _) in bridgedTypeNames {
     }
 }
 output += "    ]\n"
-// The protocols of the module its types conform to, which scripts conform to, extend and are
-// generic over (`Protocols.swift`).
-let protocolsToDescribe = describedProtocolNames(
-    in: graph,
-    conformedTo: Set(types.values.flatMap(\.allConformances))
-)
 let protocolDescriptions = protocolsToDescribe.map {
-    describedProtocol($0, in: graph, describing: Set(protocolsToDescribe))
+    describedProtocol($0, in: graph, describing: describedProtocols)
 }
 output +=
     "    \(access) static let protocols: [ImplementedType] = [\n"
