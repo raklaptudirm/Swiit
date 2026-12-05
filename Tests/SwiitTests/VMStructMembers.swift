@@ -209,6 +209,35 @@ let vmStructMembers: [VMSample] = [
             """,
         compiles: ["f"]
     ),
+    VMSample(
+        name: "a method of a value that is not a variable's, which is made once",
+        source: """
+            extension String { func size() -> Int { count } }
+            struct V {
+                var n: Int
+                func twice() -> Int { n * 2 }
+                func checked() throws -> Int { if n < 0 { throw Negative() }; return n }
+            }
+            struct Negative: Error {}
+            class C { var n = 1 }
+            extension C { func plus(_ k: Int) -> Int { n + k } }
+            var made = 0
+            func make(_ i: Int) -> V { made += 1; return V(n: i) }
+            func makeC() -> C { made += 1; return C() }
+            func f() -> Int {
+                var t = 0
+                for i in -1..<3 {
+                    t += "abc".size() + [i, i].count.description.count
+                    t += make(i).twice() + (i + 1).description.count
+                    t += (try? make(i).checked()) ?? 10
+                    t += makeC().plus(i)
+                }
+                return t * 100 + made
+            }
+            f()
+            """,
+        compiles: ["f"]
+    ),
 ]
 
 let vmFailingStructMembers: [VMSample] = [

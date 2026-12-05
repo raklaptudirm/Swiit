@@ -112,7 +112,9 @@ extension CodeCompiler {
 
     /// `p.name(arguments)` of a local `p`: run by `callMethod` where `p` holds a struct with a plain method
     /// of that name, or the method is the extension's the checker chose, and by the tree evaluator,
-    /// which follows it, where not. False if the receiver is not a local or an argument is not plain.
+    /// which follows it, where not. A receiver that makes a value (`"abc".size()`, `f().g()`) is
+    /// worked out once, into a register a hidden local names, which both take as a local. False if
+    /// the receiver is not one of those or an argument is not plain.
     mutating func method(
         _ base: Expr,
         _ name: String,
@@ -121,6 +123,26 @@ extension CodeCompiler {
         lookup methodLookup: MethodSite.Lookup = .member(overload: nil),
         into destination: Register
     ) throws -> Bool {
+        if makesValue(base) {
+            guard arguments.allSatisfy({ isPure($0.value) }) else { return false }
+            let mark = nextTemporary
+            let held = try allocate()
+            try self.expression(base, into: held)
+            let hidden = "$receiver\(held)"
+            scopes[scopes.count - 1].locals[hidden] = Local(slot: held, mutable: false)
+            defer {
+                scopes[scopes.count - 1].locals[hidden] = nil
+                nextTemporary = mark
+            }
+            return try method(
+                .variable(hidden),
+                name,
+                arguments,
+                Self.call(expression, onReceiver: .variable(hidden)),
+                lookup: methodLookup,
+                into: destination
+            )
+        }
         var held: Local?
         switch base {
         case .local(let local): held = lookup(local.name)
@@ -183,6 +205,30 @@ extension CodeCompiler {
         treeExpression(expression, into: destination)
         patch(fast, to: here)
         return true
+    }
+
+    /// Whether an expression makes a new value, rather than naming a place a mutating method could
+    /// change: a literal, a call's result, arithmetic, a collection written out.
+    private func makesValue(_ value: Expr) -> Bool {
+        switch value {
+        case .literal, .string, .call, .bridged, .binary, .unary, .list, .record, .tuple: true
+        default: false
+        }
+    }
+
+    /// A method call, `call`, with its receiver replaced.
+    private static func call(_ call: Expr, onReceiver receiver: Expr) -> Expr {
+        guard case .call(let callee, let arguments) = call else { return call }
+        let replaced: Expr =
+            switch callee {
+            case .member(_, let name): .member(receiver, name)
+            case .chosen(.member(_, let name), let overload):
+                .chosen(.member(receiver, name), overload: overload)
+            case .extensionMethod(.member(_, let name), let owner, let overload):
+                .extensionMethod(.member(receiver, name), owner: owner, overload: overload)
+            default: callee
+            }
+        return .call(replaced, arguments)
     }
 
     /// `super.name(arguments)` in a method: run by `callMethod` on `self` when the class above has one
