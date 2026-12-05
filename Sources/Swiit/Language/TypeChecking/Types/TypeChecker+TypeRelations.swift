@@ -191,8 +191,6 @@ extension TypeChecker {
         case kept
         /// A variable for it, solved while one call is checked.
         case opened(call: Int)
-        /// Not known.
-        case unknown
     }
 
     /// `type` with its type parameters replaced by what `bindings` binds them to, and an associated
@@ -201,7 +199,7 @@ extension TypeChecker {
     func substitute(
         _ type: TypeExpression,
         _ bindings: [String: TypeExpression],
-        unbound: Unbound = .unknown
+        unbound: Unbound = .kept
     ) -> TypeExpression {
         if case .parameter(let parameter) = type {
             guard parameter.role == .declared else { return type }
@@ -210,11 +208,15 @@ extension TypeChecker {
                 switch unbound {
                 case .kept: type
                 case .opened(let call): .variable(parameter.name, call: call)
-                case .unknown: .unknown
                 }
             guard let dot = parameter.name.lastIndex(of: ".") else { return left }
-            let base = substitute(.parameter(String(parameter.name[..<dot])), bindings)
-            guard !base.isHole else { return left }
+            // `S.Element` where `S` is bound: what that type has for it.
+            let root = String(parameter.name[..<dot])
+            let base = substitute(.parameter(.init(root)), bindings, unbound: .kept)
+            if base.isHole { return left }
+            if case .parameter(let same) = base, same.role == .declared, same.name == root {
+                return left
+            }
             return associatedType(
                 String(parameter.name[parameter.name.index(after: dot)...]),
                 of: base
@@ -365,10 +367,59 @@ extension TypeChecker {
     func constraints(of name: String) -> [Symbol.Constraint] {
         for context in genericContexts.reversed() {
             if let parameter = context.first(where: { $0.name == name }) {
-                return parameter.constraints
+                return parameter.constraints + requiredConstraints(of: name)
             }
         }
-        return []
+        return requiredConstraints(of: name)
+    }
+
+    /// What the protocols a type parameter conforms to ask of its associated types, for one of
+    /// them (`C.SubSequence`, `C.SubSequence.Element`): what each protocol requires of that name,
+    /// with its `Self` and associated types those of the parameter (`C.Element`).
+    private func requiredConstraints(of name: String) -> [Symbol.Constraint] {
+        let parts = name.split(separator: ".").map(String.init)
+        guard parts.count > 1 else { return [] }
+        var found: [Symbol.Constraint] = []
+        for cut in 1..<parts.count {
+            let root = parts[..<cut].joined(separator: ".")
+            let rest = parts[cut...].joined(separator: ".")
+            for case .conforms(to: let proto) in constraints(of: root) {
+                guard let protocolName = proto.plainName else { continue }
+                let closure = protocolClosure(protocolName).compactMap(protocolInfo(named:))
+                let associated = Set(closure.flatMap(\.associatedTypes))
+                for profile in closure {
+                    for requirement in profile.requirements where requirement.name == rest {
+                        found += requirement.constraints.map {
+                            rebased($0, onto: root, associated: associated)
+                        }
+                    }
+                }
+            }
+        }
+        return found
+    }
+
+    /// A protocol's constraint said of the type parameter `root`: its `Self` is `root`, and its
+    /// associated type `Element` is `root.Element`.
+    private func rebased(
+        _ constraint: Symbol.Constraint,
+        onto root: String,
+        associated: Set<String>
+    ) -> Symbol.Constraint {
+        func rebase(_ type: TypeExpression) -> TypeExpression {
+            guard case .parameter(let parameter) = type, parameter.role == .declared else {
+                return type.mapping(rebase)
+            }
+            var name = parameter.name
+            if name == "Self" { return .parameter(.init(root)) }
+            if name.hasPrefix("Self.") { name.removeFirst(5) }
+            let first = String(name.prefix { $0 != "." })
+            return associated.contains(first) ? .parameter(.init(root + "." + name)) : type
+        }
+        switch constraint {
+        case .conforms(to: let type): return .conforms(to: rebase(type))
+        case .equals(let type): return .equals(rebase(type))
+        }
     }
 
     /// Whether a value of the type parameter `name` can be used where `expected` is. One of the
@@ -404,7 +455,20 @@ extension TypeChecker {
     /// The type parameter `name`, or the type a same-type requirement makes it (`where Seq.Element
     /// == Int`).
     func resolvedParameter(_ name: String) -> TypeExpression {
-        for case .equals(let type) in constraints(of: name) { return type }
+        // A chain of them (`C.Indices.Index == C.SubSequence.Index == C.Index`) ends where none
+        // says more.
+        var name = name
+        var seen: Set<String> = [name]
+        while case .equals(let type)? = constraints(of: name)
+            .first(where: {
+                if case .equals = $0 { true } else { false }
+            })
+        {
+            guard case .parameter(let next) = type, next.role == .declared,
+                seen.insert(next.name).inserted
+            else { return type }
+            name = next.name
+        }
         return .parameter(.init(name))
     }
 

@@ -41,8 +41,16 @@ public struct ImplementedType: Sendable {
 
     /// A protocol of Swift's: the protocols it takes in, and what it asks of the types that conform
     /// to it, as ``ImplementedSymbol/requirement(_:)`` and
-    /// ``ImplementedSymbol/associatedType(_:summary:constraints:)`` write it.
-    public init(protocol name: String, inheriting: [String] = [], members: [ImplementedSymbol]) {
+    /// ``ImplementedSymbol/associatedType(_:summary:constraints:)`` write it. `requirements` are what
+    /// its where clauses ask of its associated types, by the name each constrains, as a function's
+    /// where clause is written: `SubSequence.Element` equal to `Element`, `SubSequence` conforming
+    /// to `BidirectionalCollection`. They are its ``genericParameters``.
+    public init(
+        protocol name: String,
+        inheriting: [String] = [],
+        requirements: [Symbol.GenericParameter] = [],
+        members: [ImplementedSymbol]
+    ) {
         symbol = Symbol.Nominal(
             name: name,
             kind: .protocol,
@@ -50,6 +58,7 @@ public struct ImplementedType: Sendable {
             conformances: Dictionary(uniqueKeysWithValues: inheriting.map { (.native($0), []) })
         )
         self.members = members
+        genericParameters = requirements
     }
 }
 

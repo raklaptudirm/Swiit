@@ -3,15 +3,7 @@ import Foundation
 // What the checker and the evaluator ask of a type: the shapes Swift writes with sugar (`[T]`, `T?`,
 // `[K: V]`), the names the module's own tables use, and a type's parts taken apart and put back.
 
-extension TypeRef {
-    /// Not known yet: what a program prints, or a builtin that has not declared its type. It fits
-    /// anywhere, and anything fits it.
-    static let unknown = TypeRef.native("_")
-}
-
 extension TypeExpression {
-    static let unknown = TypeExpression.named(.unknown)
-
     /// Swift's types that a script writes by name with an expression of its own: `Int`, `Void` (which
     /// is `()`), `Value` (which is `Any`), `Array<Int>` (which is `[Int]`). Nil for any other name, or
     /// for a name given the wrong number of arguments.
@@ -58,10 +50,10 @@ extension TypeExpression {
     }
 
     /// The name of a type written as a bare name that the interpreter does not store itself: `Point`,
-    /// `Set`, `Error`. Nil for `Int` and the other primitives, `Any`, and a type not known yet.
+    /// `Set`, `Error`. Nil for `Int` and the other primitives, and `Any`.
     var plainName: String? {
         guard case .named(let named) = self, named.arguments.isEmpty, self != .any,
-            self != .unknown, !isPrimitive
+            !isPrimitive
         else { return nil }
         return named.reference.name
     }
@@ -88,10 +80,10 @@ extension TypeExpression {
     }
 
     /// Whether this is written as a name that stands for a type of its own: `Int`, `[T]`, `Set<Int>`,
-    /// `Point`. Not `T?`, `KeyPath<R, V>`, `some Sequence<E>`, `Any`, or a type not known yet.
+    /// `Point`. Not `T?`, `KeyPath<R, V>`, `some Sequence<E>`, or `Any`.
     var isNominal: Bool {
         guard case .named = self else { return false }
-        return self != .any && self != .unknown
+        return self != .any
             && optionalWrapped == nil && keyPathTypes == nil && sequenceElement == nil
     }
 
@@ -169,9 +161,8 @@ extension TypeExpression {
     }
 
     /// Whether the type is not known yet while a call is checked: a type variable the checker is
-    /// solving, or `_`.
+    /// solving.
     var isHole: Bool {
-        if self == .unknown { return true }
         if case .parameter(let parameter) = self, parameter.role != .declared { return true }
         return false
     }

@@ -15,10 +15,9 @@ extension TypeExpression {
 
 extension Interpreter {
     /// The type as a script's types are named: the names of declared types are their declarations'
-    /// references, and what the checker does not know is `Any`.
+    /// references.
     func byReference(_ type: TypeExpression) -> TypeExpression {
         switch type {
-        case .unknown: return .any
         case .named(let named) where named.reference.kind == .native:
             let reference =
                 declaredReference(named: named.reference.name) ?? named.reference

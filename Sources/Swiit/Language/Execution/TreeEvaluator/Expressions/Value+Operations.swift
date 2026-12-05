@@ -66,7 +66,7 @@ extension Value {
             if type.keyPathTypes != nil { return self }
         }
         switch (type, self.storage) {
-        case (.any, _), (.unknown, _), (.bool, .bool), (.int, .int), (.double, .double),
+        case (.any, _), (.bool, .bool), (.int, .int), (.double, .double),
             (.string, .string),
             (.function, .function), (.parameter, _),
             (.void, .nothing):

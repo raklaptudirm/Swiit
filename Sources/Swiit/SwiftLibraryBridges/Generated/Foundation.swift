@@ -12,11 +12,11 @@ internal enum FoundationBridge {
         type35,
     ]
     internal static let protocols: [ImplementedType] = [
-        ImplementedType(protocol: "AttributedStringAttributeMutation", inheriting: [], members: []),
-        ImplementedType(protocol: "AttributedStringProtocol", inheriting: ["AttributedStringAttributeMutation"], members: [member36]),
-        ImplementedType(protocol: "DecodableWithConfiguration", inheriting: [], members: [ImplementedSymbol.associatedType("DecodingConfiguration", summary: "The configuration type that assists in decoding.", constraints: [])]),
-        ImplementedType(protocol: "EncodableWithConfiguration", inheriting: [], members: [ImplementedSymbol.associatedType("EncodingConfiguration", summary: "The type of the encoding configuration.", constraints: [])]),
-        ImplementedType(protocol: "ReferenceConvertible", inheriting: [], members: [ImplementedSymbol.associatedType("ReferenceType", summary: "", constraints: [])]),
+        ImplementedType(protocol: "AttributedStringAttributeMutation", inheriting: [], requirements: [], members: []),
+        ImplementedType(protocol: "AttributedStringProtocol", inheriting: ["AttributedStringAttributeMutation"], requirements: [], members: [member36]),
+        ImplementedType(protocol: "DecodableWithConfiguration", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("DecodingConfiguration", summary: "The configuration type that assists in decoding.", constraints: [])]),
+        ImplementedType(protocol: "EncodableWithConfiguration", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("EncodingConfiguration", summary: "The type of the encoding configuration.", constraints: [])]),
+        ImplementedType(protocol: "ReferenceConvertible", inheriting: [], requirements: [], members: [ImplementedSymbol.associatedType("ReferenceType", summary: "", constraints: [])]),
     ]
     private static let member0: ImplementedSymbol = ImplementedSymbol.staticMethod("...", summary: "Returns a closed range that contains both of its bounds.", signature: Symbol.Signature(parameters: [Symbol.Parameter(label: nil, name: "minimum", type: .named(.init(nativeType: "Date"))), Symbol.Parameter(label: nil, name: "maximum", type: .named(.init(nativeType: "Date")))], returns: .named(.init(nativeType: "ClosedRange"), [.named(.init(nativeType: "Date"))]), throwing: .no, isAsync: false, generics: [])) { arguments in
 let _0 = try arguments[0].unboxing(Date.self)

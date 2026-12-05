@@ -92,6 +92,9 @@ struct TypeProfile {
     var inherited: [String] = []
     /// A protocol's associated types, by name.
     var associatedTypes: [String] = []
+    /// What a protocol asks of its associated types, by the name each constrains (`SubSequence`,
+    /// `SubSequence.Element`), in its terms: `Self` and its associated types.
+    var requirements: [Symbol.GenericParameter] = []
     /// An enum's cases, and the type of its raw values.
     var cases: [(name: String, payload: [AssociatedValue])] = []
     var rawType: TypeExpression?

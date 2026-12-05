@@ -29,13 +29,6 @@ private func inARun<T: Sendable>(_ body: @escaping @Sendable (Interpreter) throw
     }
 }
 
-@Test func aTypeTheCheckerDoesNotKnowIsAnyToAScript() throws {
-    try inARun { swiit in
-        #expect(swiit.byReference(.unknown) == .any)
-        #expect(swiit.byReference(.optional(.list(.unknown))) == .optional(.list(.any)))
-    }
-}
-
 @Test func aDeclaredTypeThatWasDeclaredAgainHasGoneStale() throws {
     try inARun { swiit in
         try swiit.declare(StructDecl(name: "Point", properties: [], methods: [], initializers: []))

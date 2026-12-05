@@ -343,13 +343,16 @@ extension TypeChecker {
                 if case .equals(let type) = constraint { (parameter.name, type) } else { nil }
             }
         }
+        // A side not bound yet is a variable of its own, which says nothing.
+        matchedCalls += 1
+        let unbound = Unbound.opened(call: matchedCalls)
         var learned = !requirements.isEmpty
         while learned {
             learned = false
             for (name, type) in requirements {
                 let before = bindings
-                let left = substitute(.parameter(.init(name)), bindings)
-                let right = substitute(type, bindings)
+                let left = substitute(.parameter(.init(name)), bindings, unbound: unbound)
+                let right = substitute(type, bindings, unbound: unbound)
                 if !left.mentionsHoles { unify(type, left, &bindings) }
                 if !right.mentionsHoles, bindings[name] == nil { bindings[name] = right }
                 if bindings != before { learned = true }
@@ -446,8 +449,12 @@ extension TypeChecker {
     ) throws {
         let name = signature.name
         // Every type parameter is bound by the arguments or the context, as in Swift.
+        // One left unbound is opened as a variable of its own, which is a hole.
+        matchedCalls += 1
+        let unbound = Unbound.opened(call: matchedCalls)
         for generic in signature.generics
-        where substitute(.parameter(.init(generic.name)), bindings).mentionsHoles {
+        where substitute(.parameter(.init(generic.name)), bindings, unbound: unbound).mentionsHoles
+        {
             throw TypeError("\(name): generic parameter '\(generic.name)' could not be inferred")
         }
         for parameter in signature.generics {

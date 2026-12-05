@@ -101,7 +101,7 @@ extension Interpreter {
             // superclass's too).
             let wrapped = metatype.instance
             guard let held = representedType(ofTypeValue: value) else { return nil }
-            if wrapped == .any || wrapped == .unknown { return value }
+            if wrapped == .any { return value }
             if case .parameter = wrapped { return value }
             if let name = wrapped.plainName {
                 if case .object(let object as ClassType) = value.storage,

@@ -58,9 +58,17 @@ extension TypeChecker {
     func protocolInfo(_ type: ImplementedType) -> TypeProfile {
         var info = TypeProfile(name: type.name, kind: .protocol)
         info.inherited = type.conformanceNames.sorted()
-        info.associatedTypes = type.members.compactMap {
-            if case .associatedType = $0.symbol { $0.name } else { nil }
+        var requirements: [Symbol.GenericParameter] = []
+        for member in type.members {
+            guard case .associatedType(let associated) = member.symbol else { continue }
+            info.associatedTypes.append(member.name)
+            if case .requirement(let constraints) = associated.role {
+                requirements.append(
+                    Symbol.GenericParameter(name: member.name, constraints: constraints)
+                )
+            }
         }
+        info.requirements = requirements + type.genericParameters
         let settable = Set(type.lowered.filter { $0.kind == .setter }.map(\.name))
         for member in type.lowered {
             var signature = Signature(

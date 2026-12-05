@@ -108,8 +108,134 @@ func describedProtocol(
         }
     }
     let inherited = inheritedProtocols(of: name, in: graph).filter(described.contains).sorted()
+    // What the where clauses of the protocol and of its associated types require.
+    let protocolText = graph.symbols
+        .first {
+            $0.kind.identifier == "swift.protocol" && $0.pathComponents == [name]
+        }
+        .map { ($0.declarationFragments ?? []).map(\.spelling).joined() }
+    var clauses = protocolText.map(whereClauses) ?? []
+    for symbol in associated {
+        clauses += whereClauses(of: (symbol.declarationFragments ?? []).map(\.spelling).joined())
+    }
+    // A clause may name an associated type a protocol it takes in declares (`Element` of
+    // StringProtocol is Sequence's).
+    var reachable = associatedNames
+    var queue = inheritedProtocols(of: name, in: graph)
+    var seenProtocols: Set<String> = [name]
+    while let next = queue.popLast() {
+        guard seenProtocols.insert(next).inserted else { continue }
+        for symbol in graph.symbols
+        where symbol.kind.identifier == "swift.associatedtype" && symbol.pathComponents.count == 2
+            && symbol.pathComponents[0] == next
+        {
+            reachable.insert(symbol.pathComponents[1])
+        }
+        queue += inheritedProtocols(of: next, in: graph)
+    }
+    let requirements = protocolRequirements(
+        clauses,
+        of: name,
+        associated: reachable,
+        described: described
+    )
     return
-        "ImplementedType(protocol: \(quoted(name)), inheriting: [\(inherited.map(quoted).joined(separator: ", "))], members: [\(members.joined(separator: ", "))])"
+        "ImplementedType(protocol: \(quoted(name)), inheriting: [\(inherited.map(quoted).joined(separator: ", "))], requirements: \(requirements), members: [\(members.joined(separator: ", "))])"
+}
+
+/// The requirements of a declaration's `where` clause, as written: `Self.SubSequence : Collection`,
+/// `Self.Element == Self.SubSequence.Element`.
+private func whereClauses(of text: String) -> [String] {
+    guard let range = text.range(of: " where ") else { return [] }
+    var clauses: [String] = []
+    var depth = 0
+    var current = ""
+    for character in text[range.upperBound...] {
+        switch character {
+        case "<", "(", "[": depth += 1
+        case ">", ")", "]": depth -= 1
+        default: break
+        }
+        if character == ",", depth == 0 {
+            clauses.append(current.trimmingCharacters(in: .whitespaces))
+            current = ""
+        } else {
+            current.append(character)
+        }
+    }
+    clauses.append(current.trimmingCharacters(in: .whitespaces))
+    return clauses.filter { !$0.isEmpty }
+}
+
+/// A protocol's where clauses as the requirements on each name they constrain, written as a
+/// function's where clause is: `SubSequence.Element == Element` is a parameter named
+/// `SubSequence.Element` equal to `Element`. Of two names a same-type requirement relates, the
+/// longer is the one constrained. A clause Swiit can't write is left out and reported.
+private func protocolRequirements(
+    _ clauses: [String],
+    of protocolName: String,
+    associated: Set<String>,
+    described: Set<String>
+) -> String {
+    // `Self.Indices.Element` as the path `Indices.Element`; nil if it isn't one of the protocol's.
+    func path(_ text: String) -> String? {
+        var parts = text.trimmingCharacters(in: .whitespaces).split(separator: ".").map(String.init)
+        if parts.first == "Self" { parts.removeFirst() }
+        guard let first = parts.first, associated.contains(first),
+            parts.allSatisfy({ $0.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" } })
+        else { return nil }
+        return parts.joined(separator: ".")
+    }
+    var constraints: [String: [String]] = [:]
+    var order: [String] = []
+    func add(_ name: String, _ constraint: String) {
+        if constraints[name] == nil { order.append(name) }
+        if constraints[name]?.contains(constraint) != true {
+            constraints[name, default: []].append(constraint)
+        }
+    }
+    for clause in clauses {
+        if let equals = clause.range(of: " == ") {
+            let left = String(clause[..<equals.lowerBound])
+            let right = String(clause[equals.upperBound...])
+            if let leftPath = path(left), let rightPath = path(right) {
+                let (constrained, other) =
+                    rightPath.split(separator: ".").count > leftPath.split(separator: ".").count
+                    ? (rightPath, leftPath) : (leftPath, rightPath)
+                add(constrained, ".equals(.parameter(\(quoted(other))))")
+            } else if let leftPath = path(left), leaves[right] != nil {
+                add(leftPath, ".equals(\(typeExpression(.named(right, []))))")
+            } else {
+                leftOut.append(
+                    LeftOut(
+                        reason: "protocol requirement \(clause)",
+                        owner: protocolName,
+                        member: ""
+                    )
+                )
+            }
+        } else if let colon = clause.range(of: " : ") {
+            let conformed = String(clause[colon.upperBound...])
+            guard let constrained = path(String(clause[..<colon.lowerBound])),
+                described.contains(conformed)
+            else {
+                leftOut.append(
+                    LeftOut(
+                        reason: "protocol requirement \(clause)",
+                        owner: protocolName,
+                        member: ""
+                    )
+                )
+                continue
+            }
+            add(constrained, ".conforms(to: \(hostType(conformed)))")
+        }
+    }
+    return "["
+        + order.map {
+            "Symbol.GenericParameter(name: \(quoted($0)), constraints: [\(constraints[$0]!.joined(separator: ", "))])"
+        }
+        .joined(separator: ", ") + "]"
 }
 
 /// The protocols an associated type must conform to, from `associatedtype Index : Comparable`.
@@ -117,7 +243,9 @@ private func associatedConformances(of symbol: Symbol) -> [String] {
     let text = (symbol.declarationFragments ?? []).map(\.spelling).joined()
     guard let colon = text.firstIndex(of: ":") else { return [] }
     let rest = text[text.index(after: colon)...]
-    let end = rest.range(of: " where ")?.lowerBound ?? rest.range(of: "=")?.lowerBound
+    // Up to a default (`= Slice<Self>`) or a where clause, whichever comes first.
+    let end = [rest.range(of: " where ")?.lowerBound, rest.range(of: "=")?.lowerBound]
+        .compactMap { $0 }.min()
     return (end.map { rest[..<$0] } ?? rest)
         .split(separator: "&")
         .map { $0.trimmingCharacters(in: .whitespaces) }
