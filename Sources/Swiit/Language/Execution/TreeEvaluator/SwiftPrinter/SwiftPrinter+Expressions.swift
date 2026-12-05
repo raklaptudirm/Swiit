@@ -48,6 +48,9 @@ extension SwiftPrinter {
             return "&" + operand(inner)
         case .macro(let name, let arguments):
             return "#\(name)(\(self.arguments(arguments)))"
+        // In parentheses, which `Int?` needs to be read as a type again.
+        case .typeValue(let type, _):
+            return "(\(type))"
         }
     }
 

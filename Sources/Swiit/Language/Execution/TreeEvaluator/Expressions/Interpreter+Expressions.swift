@@ -18,6 +18,10 @@ extension Interpreter {
         case .annotated, .unary, .binary, .index, .subscripted, .indexDefault, .cast, .decidedCast,
             .decidedType:
             return try evaluateOperation(expr)
+        case .typeValue(_, let value?):
+            return value
+        case .typeValue:
+            preconditionFailure("the checker gives every type written as a value its value")
         case .macro:
             preconditionFailure("the checker expands every macro before anything runs")
         }

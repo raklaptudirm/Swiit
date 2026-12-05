@@ -2560,5 +2560,11 @@
   "source": "let xs: [Int?] = Array(repeating: nil, count: 2); let ys = Array<String?>(repeating: nil, count: 1); print(xs, ys)",
   "expected": "[nil, nil] [nil]\n",
   "status": "ok"
+ },
+ {
+  "name": "a type written as a value",
+  "source": "print([Int?].self, (Int?).self, [String: Int?].self); let a: Int? = 3; print(type(of: [a]) == [Int?].self, [Int?]().count)",
+  "expected": "Array<Optional<Int>> Optional<Int> Dictionary<String, Optional<Int>>\ntrue 0\n",
+  "status": "ok"
  }
 ]

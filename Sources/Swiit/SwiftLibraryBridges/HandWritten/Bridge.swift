@@ -138,6 +138,11 @@ final class NativeTypeName: LanguageObject, @unchecked Sendable {
     var memberNames: [String] { [] }
     func member(_ name: String) -> Value? { nil }
     var description: String { name }
+    /// Two values that stand for one type are equal (`type(of: [x]) == [Int?].self`).
+    var objectIdentity: AnyHashable { name }
+    func equals(_ other: any LanguageObject) -> Bool? {
+        (other as? NativeTypeName).map { $0.name == name }
+    }
 }
 
 struct BridgedMember: Sendable {

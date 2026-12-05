@@ -101,6 +101,27 @@ extension TypeChecker {
             return try typeOfWrapper(&expr, expecting: expected)
         case .macro(let name, let arguments):
             return try typeOfMacro(&expr, name, arguments, expecting: expected)
+        case .typeValue(let type, _):
+            try checkNamesTypes(type)
+            expr = .typeValue(type, interpreter.decidedTypeValue(type))
+            return .metatype(.init(type))
+        }
+    }
+
+    /// Each name a type written in an expression has names a type.
+    private func checkNamesTypes(_ type: TypeExpression) throws {
+        switch type {
+        case .named(let named):
+            guard lookup(named.reference.name) != nil else {
+                throw TypeError("no type named '\(named.reference.name)'")
+            }
+            for argument in named.arguments { try checkNamesTypes(argument) }
+        case .tuple(let tuple): for element in tuple.elements { try checkNamesTypes(element.type) }
+        case .function(let function):
+            for parameter in function.parameters { try checkNamesTypes(parameter.type) }
+            try checkNamesTypes(function.returns)
+        case .metatype(let metatype): try checkNamesTypes(metatype.instance)
+        case .parameter: break
         }
     }
 

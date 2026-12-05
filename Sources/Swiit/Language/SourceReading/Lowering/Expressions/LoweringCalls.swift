@@ -106,6 +106,14 @@ extension Lowering {
         // `.failed(code: 2)`: a case whose enum comes from context.
         let isCase =
             node.calledExpression.as(MemberAccessExprSyntax.self).map { $0.base == nil } ?? false
+        // `[Int?]()`: a value of a type that is certainly one, made.
+        if let type = certainType(node.calledExpression), case .named(let named) = type {
+            let made = Expr.call(
+                .variable(named.reference.name),
+                try arguments(node.arguments)
+            )
+            return .annotated(made, type)
+        }
         // `[Int](repeating: 0, count: 3)`, `[String: Int]()`: an array or dictionary made, of the
         // type written.
         if let written = node.calledExpression.as(ArrayExprSyntax.self),

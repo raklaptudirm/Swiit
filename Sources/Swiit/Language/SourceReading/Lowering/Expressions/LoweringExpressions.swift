@@ -57,6 +57,8 @@ extension Lowering {
             }
             return reference(node)
         }
+        // `[Int?]`, `(Int?)`: a type where a value goes, as Swift reads it.
+        if let type = certainType(expr) { return .typeValue(type, nil) }
         if let node = expr.as(MemberAccessExprSyntax.self) { return try member(node) }
         if let node = expr.as(FunctionCallExprSyntax.self) { return try call(node) }
         if let node = expr.as(SubscriptCallExprSyntax.self) { return try subscriptCall(node) }
@@ -195,6 +197,57 @@ extension Lowering {
                 }
             )
         }
+    }
+
+    /// The type an expression spells where only a type could be spelled so: a bare `X?` (Swift's
+    /// optional chaining goes on with a member or a subscript), and what holds one, `[X?]`,
+    /// `[K: V?]`, `(X?)`. Nil otherwise: `[Int]` alone is an array of a type until it is used as one.
+    func certainType(_ expr: ExprSyntax) -> TypeExpression? {
+        if let node = expr.as(OptionalChainingExprSyntax.self) {
+            return spelledType(node.expression).map(TypeExpression.optional)
+        }
+        if let node = expr.as(ArrayExprSyntax.self), node.elements.count == 1,
+            let element = node.elements.first
+        {
+            return certainType(element.expression).map(TypeExpression.list)
+        }
+        if let node = expr.as(DictionaryExprSyntax.self), case .elements(let pairs) = node.content,
+            pairs.count == 1, let pair = pairs.first
+        {
+            if let key = certainType(pair.key), let value = spelledType(pair.value) {
+                return .dictionary(key, value)
+            }
+            if let value = certainType(pair.value), let key = spelledType(pair.key) {
+                return .dictionary(key, value)
+            }
+            return nil
+        }
+        if let node = expr.as(TupleExprSyntax.self), node.elements.count == 1,
+            let only = node.elements.first, only.label == nil
+        {
+            return certainType(only.expression)
+        }
+        return nil
+    }
+
+    /// The type an expression spells, if it spells one: a name, or what `certainType` reads.
+    func spelledType(_ expr: ExprSyntax) -> TypeExpression? {
+        if let type = certainType(expr) { return type }
+        if let node = expr.as(DeclReferenceExprSyntax.self) {
+            return typeNamed(node.baseName.text)
+        }
+        if let node = expr.as(ArrayExprSyntax.self), node.elements.count == 1,
+            let element = node.elements.first
+        {
+            return spelledType(element.expression).map(TypeExpression.list)
+        }
+        if let node = expr.as(DictionaryExprSyntax.self), case .elements(let pairs) = node.content,
+            pairs.count == 1, let pair = pairs.first, let key = spelledType(pair.key),
+            let value = spelledType(pair.value)
+        {
+            return .dictionary(key, value)
+        }
+        return nil
     }
 
     private mutating func tuple(_ node: TupleExprSyntax) throws -> Expr {

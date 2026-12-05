@@ -217,6 +217,8 @@ extension CodeCompiler {
             // The value, made for what making it does; `is` gives `true`.
             try self.expression(inner, into: destination)
             if kind == .check { try self.expression(.literal(.bool(true)), into: destination) }
+        case .typeValue(_, let value?):
+            try self.expression(.literal(value), into: destination)
         case .decidedType(let inner, let type):
             try self.expression(inner, into: destination)
             try self.expression(.literal(type), into: destination)

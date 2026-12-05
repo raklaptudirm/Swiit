@@ -110,6 +110,9 @@ indirect enum Expr: Equatable, Sendable {
     /// `Int?`): the expression, run for what it does, then the value that stands for the type. Only
     /// the checker makes these.
     case decidedType(Expr, Value)
+    /// A type written where a value goes (`[Int?].self`), and the value that stands for it, which
+    /// the checker fills in.
+    case typeValue(TypeExpression, Value?)
     /// `#filePath`: the path of the script it's in.
     case filePath
     /// `#name(arguments)`: an expression macro the host registered (`ExpressionMacro`), which the
