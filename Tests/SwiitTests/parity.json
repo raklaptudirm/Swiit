@@ -2554,5 +2554,11 @@
   "source": "func lazily(_ k: @autoclosure () -> Int) -> Int { k() }; struct V { func lazily(_ k: @autoclosure () -> Int) -> Int { k() } }; func f() -> Int { let i = 3; return lazily(i + [i].map { $0 + i }[0]) + V().lazily(i) }; print(f())",
   "expected": "12\n",
   "status": "ok"
+ },
+ {
+  "name": "nil taking its type from what a call is used as",
+  "source": "let xs: [Int?] = Array(repeating: nil, count: 2); let ys = Array<String?>(repeating: nil, count: 1); print(xs, ys)",
+  "expected": "[nil, nil] [nil]\n",
+  "status": "ok"
  }
 ]

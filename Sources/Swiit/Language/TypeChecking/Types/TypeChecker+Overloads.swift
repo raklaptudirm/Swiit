@@ -300,7 +300,14 @@ extension TypeChecker {
                 hasNaturalType(arguments[index].value)
                 ? try typeOf(&arguments[index].value) : nil
             let isLiteral = if case .literal = arguments[index].value { true } else { false }
-            let wanted = substitute(parameter.type, bindings, unbound: .opened(call: call))
+            var wanted = substitute(parameter.type, bindings, unbound: .opened(call: call))
+            // `Array<Int?>(repeating: nil, count: 2)`: an argument with no type of its own, for a
+            // parameter the arguments have left open, takes it from what the call is used as.
+            if natural == nil, wanted.mentionsHoles, let expected {
+                var context = bindings
+                bindResult(of: signature, to: expected, &context)
+                wanted = substitute(parameter.type, context, unbound: .opened(call: call))
+            }
             let written = arguments[index].value
             let actual = try typeOf(&arguments[index].value, expecting: wanted)
             guard fits(actual, wanted) else {
