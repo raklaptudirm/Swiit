@@ -99,6 +99,9 @@ indirect enum Expr: Equatable, Sendable {
     case bridged(type: String, member: Int, receiver: Expr?, arguments: [Argument])
     /// `x as? T`, `x as! T`, `x is T`, or `x as T`.
     case cast(Expr, TypeExpression, CastKind)
+    /// A cast that always succeeds, the value being of that type already: it gives the value
+    /// (`true` for `is`). Only the checker makes these.
+    case decidedCast(Expr, TypeExpression, CastKind)
     /// `#filePath`: the path of the script it's in.
     case filePath
     /// `#name(arguments)`: an expression macro the host registered (`ExpressionMacro`), which the

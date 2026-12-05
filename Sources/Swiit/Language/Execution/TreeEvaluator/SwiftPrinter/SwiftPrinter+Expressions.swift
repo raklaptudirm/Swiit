@@ -13,7 +13,8 @@ extension SwiftPrinter {
     /// An operand of a larger expression: parenthesized unless it is atomic.
     func operand(_ expr: Expr) -> String {
         switch expr {
-        case .binary, .unary, .attempt, .await, .cast, .ifExpression, .annotated, .closure:
+        case .binary, .unary, .attempt, .await, .cast, .decidedCast, .ifExpression, .annotated,
+            .closure:
             "(\(expression(expr)))"
         default:
             expression(expr)
@@ -29,7 +30,7 @@ extension SwiftPrinter {
         case .member, .index, .subscripted, .indexDefault, .optionalMember, .optionalIndex,
             .optionalSubscripted, .forceUnwrap:
             return accessText(expr)
-        case .unary, .binary, .cast, .annotated, .attempt, .await:
+        case .unary, .binary, .cast, .decidedCast, .annotated, .attempt, .await:
             return operationText(expr)
         case .call, .caseLiteral, .closure, .childTask, .bridged:
             return callText(expr)
@@ -104,7 +105,7 @@ extension SwiftPrinter {
         case .binary(let op, let lhs, let rhs):
             return "\(operand(lhs)) \(op.rawValue) \(operand(rhs))"
         case .annotated(let inner, let type): return "\(operand(inner)) as \(type)"
-        case .cast(let inner, let type, let kind):
+        case .cast(let inner, let type, let kind), .decidedCast(let inner, let type, let kind):
             let word =
                 switch kind {
                 case .conditional: "as?"

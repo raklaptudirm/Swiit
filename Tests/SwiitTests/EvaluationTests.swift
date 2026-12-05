@@ -317,3 +317,28 @@ private func interpreter(
     _ = try swiit.evaluate("func g<K, V>(_ r: [K: V]) -> Int { 1 }")
     #expect(try swiit.evaluate("func g<K, V>(_ r: [K: V]) -> Int { 2 }; g([1: 1])") == 2)
 }
+
+@Test func aCastTheCheckerDecidesGivesWhatTheCastWouldGive() throws {
+    // The value is of the type already: `as?`, `as!` and `as` give it, and `is` is true, without
+    // asking when it runs. A value of another static type is still asked.
+    let swiit = Interpreter()
+    _ = try swiit.evaluate(
+        """
+        struct P { var x: Int }
+        class B {}
+        class S: B {}
+        let p = P(x: 2)
+        let b: B = S()
+        let a: Any = p
+        """
+    )
+    #expect(try swiit.evaluate("(p as? P)!.x + (p as! P).x + (p as P).x") == 6)
+    #expect(try swiit.evaluate("p is P") == true)
+    #expect(
+        try swiit.evaluate("(b is S, b is B, a is P, a is Int)").description
+            == "(true, true, true, false)"
+    )
+    // Its type is the cast's, however often it is checked: an argument is checked twice.
+    #expect(try swiit.typeExpression(ofExpression: "p as? P").description == "P?")
+    #expect(try swiit.typeExpression(ofExpression: "[p as? P]").description == "[P?]")
+}

@@ -240,6 +240,10 @@ extension CodeCompiler {
                     .describe(dst: destination, src: source, type: UInt32(code.types.count - 1))
                 )
             )
+        case .decidedCast(let inner, _, let kind):
+            // The value, made for what making it does; `is` gives `true`.
+            try self.expression(inner, into: destination)
+            if kind == .check { try self.expression(.literal(.bool(true)), into: destination) }
         case .cast(let inner, let type, let kind):
             let source = try operand(inner)
             code.types.append(type)

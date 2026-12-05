@@ -208,9 +208,12 @@ extension TypeChecker {
             try checkPassable(inner)
             expr = .inoutArgument(inner)
             return type
-        case .cast(var inner, let type, let kind):
+        case .cast(var inner, let type, let kind), .decidedCast(var inner, let type, let kind):
             let actual = try typeOf(&inner, expecting: kind == .upcast ? type : nil)
-            expr = .cast(inner, type, kind)
+            // A value of the type already: nothing to ask when it runs. An optional of it is left
+            // to `conform`, which says what `as?` makes of a nil.
+            let decided = actual == type && !type.mentionsHoles && type.optionalWrapped == nil
+            expr = decided ? .decidedCast(inner, type, kind) : .cast(inner, type, kind)
             switch kind {
             case .upcast:
                 guard fits(actual, type) else {

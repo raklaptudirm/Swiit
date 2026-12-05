@@ -338,6 +338,8 @@ extension FrameResolver {
             return .optionalMember(expression(base), name)
         case .cast(let inner, let type, let kind):
             return .cast(expression(inner), type, kind)
+        case .decidedCast(let inner, let type, let kind):
+            return .decidedCast(expression(inner), type, kind)
         case .described(let inner, let type):
             return .described(expression(inner), type)
         case .closure(var literal):

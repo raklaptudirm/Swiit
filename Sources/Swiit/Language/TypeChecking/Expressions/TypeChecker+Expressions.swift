@@ -97,7 +97,7 @@ extension TypeChecker {
             .chosen, .extensionMethod,
             .specialized,
             .voidValue, .described,
-            .inoutArgument, .cast:
+            .inoutArgument, .cast, .decidedCast:
             return try typeOfWrapper(&expr, expecting: expected)
         case .macro(let name, let arguments):
             return try typeOfMacro(&expr, name, arguments, expecting: expected)

@@ -15,7 +15,7 @@ extension Interpreter {
             .described, .voidValue,
             .specialized, .chosen, .extensionMethod:
             return try evaluateCallLike(expr)
-        case .annotated, .unary, .binary, .index, .subscripted, .indexDefault, .cast:
+        case .annotated, .unary, .binary, .index, .subscripted, .indexDefault, .cast, .decidedCast:
             return try evaluateOperation(expr)
         case .macro:
             preconditionFailure("the checker expands every macro before anything runs")
@@ -136,6 +136,9 @@ extension Interpreter {
             return try evaluateBinary(op, lhs, rhs)
         case .unary(let op, let operand):
             return try apply(op, try evaluate(operand))
+        case .decidedCast(let inner, _, let kind):
+            let value = try evaluate(inner)
+            return kind == .check ? .bool(true) : value
         case .cast(let inner, let type, let kind):
             let value = try evaluate(inner)
             let converted = conform(value, to: type)

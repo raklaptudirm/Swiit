@@ -191,6 +191,24 @@ let vmStructMembers: [VMSample] = [
         compiles: ["f"],
         treeRuns: 0
     ),
+    VMSample(
+        name: "casts the checker decides, and ones it leaves to the run",
+        source: """
+            struct P { var x: Int }
+            func f() -> Int {
+                let p = P(x: 2)
+                let a: Any = p
+                var t = 0
+                for i in 0..<5 {
+                    t += (p as? P)!.x + (p as! P).x + (p is P ? 1 : 0) + ((a as? P)?.x ?? 0)
+                    if (i as Any) is String { t += 100 }
+                }
+                return t
+            }
+            f()
+            """,
+        compiles: ["f"]
+    ),
 ]
 
 let vmFailingStructMembers: [VMSample] = [
