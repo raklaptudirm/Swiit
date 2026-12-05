@@ -288,7 +288,7 @@ extension TypeChecker {
                     guard !found.contains(where: { $0.name == path }),
                         let type = associatedType(name, of: bound), !type.isHole
                     else { continue }
-                    found.append(TypeArgument(name: path, type: type))
+                    found.append(TypeArgument(name: path, type: type, decided: decided(type)))
                 }
             }
         }
@@ -318,10 +318,16 @@ extension TypeChecker {
             chosen.typeParameters.sorted()
             .compactMap { parameter in
                 solved[parameter]
-                    .flatMap { $0.isHole ? nil : TypeArgument(name: parameter, type: $0) }
+                    .flatMap { type in
+                        type.isHole
+                            ? nil
+                            : TypeArgument(name: parameter, type: type, decided: decided(type))
+                    }
             }
             + associatedTypeArguments(of: chosen, solved)
         if !types.isEmpty { callee = .specialized(callee, types) }
+        // What the callee is told of a type parameter of this body is what this body is told.
+        typeParametersAskedFor.formUnion(types.flatMap(\.type.parameterNames))
         if chosen.isThrowing { try throwingSite("'\(name)'") }
         try effectSite(chosen.effect, "'\(name)'")
         // An optional chain's result is an optional, whatever the last link gives (`o?.a` of an

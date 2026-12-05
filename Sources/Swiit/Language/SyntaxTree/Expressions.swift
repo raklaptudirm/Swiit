@@ -109,7 +109,7 @@ indirect enum Expr: Equatable, Sendable {
     /// What gives the metatype of a type with no other type among its values (`type(of: x)` for an
     /// `Int?`): the expression, run for what it does, then the value that stands for the type. Only
     /// the checker makes these.
-    case decidedType(Expr, Value)
+    case decidedType(Expr, TypeDecision)
     /// A type written where a value goes (`[Int?].self`), and the value that stands for it, which
     /// the checker fills in.
     case typeValue(TypeExpression, Value?)
@@ -194,10 +194,44 @@ enum BinaryOperator: String, Sendable {
 struct TypeArgument: Hashable, Sendable {
     var name: String
     var type: TypeExpression
-    init(name: String, type: TypeExpression) { self.name = name; self.type = type }
+    /// The value that stands for the type, which the checker fills in when the type names no type
+    /// parameter: what the body's `T.self` is.
+    var decided: Decided?
+
+    init(name: String, type: TypeExpression, decided: Decided? = nil) {
+        self.name = name
+        self.type = type
+        self.decided = decided
+    }
+
+    /// The value that stands for a type a call binds, and whether `type(of:)` of a value of the
+    /// type gives it.
+    enum Decided: Hashable, Sendable {
+        /// Every value of the type is of it exactly and doesn't say so when it runs (`Int?`), so the
+        /// metatype of one is this.
+        case exact(Value)
+        /// A value of the type says its type when it runs, or may be of another type (a class's).
+        case open(Value)
+
+        var value: Value {
+            switch self {
+            case .exact(let value), .open(let value): value
+            }
+        }
+    }
 }
 
 extension Expr {
+    /// The type `decidedType` gives.
+    enum TypeDecision: Hashable, Sendable {
+        /// The type, known when the expression is checked: the value that stands for it.
+        case value(Value)
+        /// A type parameter of the body the expression is in: what the call binds it to, if every
+        /// value of that type is of it exactly (`T` is `Int?`), or else the value the expression
+        /// gives.
+        case boundParameter(String)
+    }
+
     /// One step of a key path: a member read by name, or, on a `@dynamicMemberLookup` type without
     /// that member, what `subscript(dynamicMember:)` gives for the name. The checker says which.
     enum KeyPathComponent: Hashable, Sendable {

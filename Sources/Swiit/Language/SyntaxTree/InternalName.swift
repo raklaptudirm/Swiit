@@ -18,6 +18,9 @@ enum InternalName {
     /// A type argument bound in a scope, `$type T`, for the body of a generic function that names
     /// it.
     static let typeArgumentPrefix = "$type "
+    /// A type argument every value of which is of it exactly (`Int?`), `$exact T`: what a metatype
+    /// of `T` is in the body.
+    static let exactTypeArgumentPrefix = "$exact "
     /// `for case let x? in xs`: the loop's element, which the pattern is matched against in the
     /// body.
     static let item = "$item"

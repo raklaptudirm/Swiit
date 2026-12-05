@@ -10,7 +10,13 @@ extension Interpreter {
     func specialized(_ function: Value, _ types: [TypeArgument]) -> Value {
         var bindings: [String: Binding] = [:]
         for type in types {
-            if let object = typeValue(of: type.type) {
+            if let exact = exactTypeValue(of: type) {
+                bindings[InternalName.exactTypeArgumentPrefix + type.name] = Binding(
+                    value: exact,
+                    mutable: false
+                )
+            }
+            if let object = type.decided?.value ?? typeValue(of: type.type) {
                 hasBoundTypeArguments = true
                 bindings[type.name] = Binding(value: object, mutable: false)
                 // Kept under a name no program writes, for a test against it (`x as? T`), which a
@@ -39,6 +45,16 @@ extension Interpreter {
             return .function(single.capturing(scope))
         }
         return function
+    }
+
+    /// The value that stands for a type a call binds, if every value of the type is of it exactly:
+    /// as the checker decided it, or as the calling body's own type parameter was bound.
+    private func exactTypeValue(of argument: TypeArgument) -> Value? {
+        if case .exact(let value) = argument.decided { return value }
+        guard argument.decided == nil, case .parameter(let parameter) = argument.type else {
+            return nil
+        }
+        return lookup(InternalName.exactTypeArgumentPrefix + parameter.name)?.value
     }
 
     /// The value that stands for a type (`Int.self`), if one does: a type parameter's is whatever

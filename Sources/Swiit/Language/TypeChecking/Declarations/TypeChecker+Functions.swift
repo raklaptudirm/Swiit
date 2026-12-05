@@ -119,11 +119,14 @@ extension TypeChecker {
         )
         scopes.append(names)
         genericContexts.append(decl.generics)
+        let outerAskedFor = typeParametersAskedFor
+        typeParametersAskedFor = []
         defer {
             returns.removeLast()
             errorContexts.removeLast()
             scopes.removeLast()
             genericContexts.removeLast()
+            bindAskedFor(in: &decl, outer: outerAskedFor)
         }
 
         // `await` only in an `async` function.
@@ -143,6 +146,28 @@ extension TypeChecker {
             }
         }
         if topLevel { topLevelUnawaited[decl.name] = effects.unawaited }
+    }
+
+    /// What a body asked for of its own type parameters is bound by the calls checked from here
+    /// on, as what it names is; the rest are the enclosing body's.
+    private func bindAskedFor(in decl: inout FunctionDecl, outer: Set<String>) {
+        let own = Set(decl.generics.map(\.name))
+        let asked = typeParametersAskedFor.intersection(own)
+        typeParametersAskedFor = outer.union(typeParametersAskedFor.subtracting(own))
+        guard !asked.isSubset(of: decl.names.names) else { return }
+
+        decl.names.names.formUnion(asked)
+        for level in scopes.indices.reversed() {
+            guard case .functions(var overloads)? = scopes[level][decl.name] else { continue }
+            for index in overloads.indices
+            where overloads[index].generics == decl.generics
+                && sameParameters(overloads[index].parameters, decl.parameters)
+            {
+                overloads[index].typeParameters = decl.runtimeTypeParameters
+            }
+            scopes[level][decl.name] = .functions(overloads)
+            return
+        }
     }
 
     func implicitReturn(_ body: Program) -> Expr? {

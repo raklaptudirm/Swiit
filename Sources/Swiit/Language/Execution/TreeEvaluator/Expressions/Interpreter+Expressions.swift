@@ -144,9 +144,12 @@ extension Interpreter {
         case .decidedCast(let inner, _, let kind):
             let value = try evaluate(inner)
             return kind == .check ? .bool(true) : value
-        case .decidedType(let inner, let type):
+        case .decidedType(let inner, .value(let type)):
             _ = try evaluate(inner)
             return type
+        case .decidedType(let inner, .boundParameter(let name)):
+            let value = try evaluate(inner)
+            return lookup(InternalName.exactTypeArgumentPrefix + name)?.value ?? value
         case .cast(let inner, let type, let kind):
             let value = try evaluate(inner)
             let converted = conform(value, to: type)

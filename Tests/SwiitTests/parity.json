@@ -2566,5 +2566,11 @@
   "source": "print([Int?].self, (Int?).self, [String: Int?].self); let a: Int? = 3; print(type(of: [a]) == [Int?].self, [Int?]().count)",
   "expected": "Array<Optional<Int>> Optional<Int> Dictionary<String, Optional<Int>>\ntrue 0\n",
   "status": "ok"
+ },
+ {
+  "name": "type(of:) and T.self in a generic body, T an optional, an array or a class",
+  "source": "let a: Int? = 3; func g<T>(_ x: T) -> String { \"\\(type(of: x)) \\(T.self)\" }; func h<U>(_ x: U) -> String { g(x) + \" \\(type(of: x) == Int?.self)\" }; class B {}; class D: B {}; let b: B = D(); print(g(a), g(3), g([a]), g(b), h(a), h(3))",
+  "expected": "Optional<Int> Optional<Int> Int Int Array<Optional<Int>> Array<Optional<Int>> D B Optional<Int> Optional<Int> true Int Int false\n",
+  "status": "ok"
  }
 ]

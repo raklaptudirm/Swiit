@@ -190,9 +190,21 @@ extension TypeChecker {
     /// `type(of: x)` for an `Int?`: a call that gives the metatype of a type with no other type
     /// among its values gives that type, which the value doesn't say when it runs.
     private func decideType(_ call: inout Expr, _ type: TypeExpression) {
-        if case .metatype(let metatype) = type, isOnlyTypeOfItsValues(metatype.instance) {
-            call = .decidedType(call, interpreter.decidedTypeValue(metatype.instance))
+        guard case .metatype(let metatype) = type else { return }
+        if case .parameter(let parameter) = metatype.instance, parameter.role == .declared {
+            call = .decidedType(call, .boundParameter(parameter.name))
+            typeParametersAskedFor.insert(parameter.name)
+        } else if isOnlyTypeOfItsValues(metatype.instance) {
+            call = .decidedType(call, .value(interpreter.decidedTypeValue(metatype.instance)))
         }
+    }
+
+    /// The value that stands for a type a call binds a type parameter to, if the type names no
+    /// type parameter of its own.
+    func decided(_ type: TypeExpression) -> TypeArgument.Decided? {
+        guard !type.mentionsParameters, !type.mentionsHoles else { return nil }
+        let value = interpreter.decidedTypeValue(type)
+        return isOnlyTypeOfItsValues(type) ? .exact(value) : .open(value)
     }
 
     /// Whether every value of `type` is of it exactly and doesn't say so when it runs: a tuple, a

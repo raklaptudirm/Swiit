@@ -219,9 +219,12 @@ extension CodeCompiler {
             if kind == .check { try self.expression(.literal(.bool(true)), into: destination) }
         case .typeValue(_, let value?):
             try self.expression(.literal(value), into: destination)
-        case .decidedType(let inner, let type):
+        case .decidedType(let inner, .value(let type)):
             try self.expression(inner, into: destination)
             try self.expression(.literal(type), into: destination)
+        case .decidedType(_, .boundParameter):
+            // What the call bound the parameter to is in the tree's scopes.
+            treeExpression(expression, into: destination)
         case .cast(let inner, let type, let kind):
             let source = try operand(inner)
             code.types.append(type)

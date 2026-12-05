@@ -162,6 +162,9 @@ final class TypeChecker {
     /// The type parameters of the generic declarations being checked, innermost last: what a value
     /// of one is known to be is what its constraints say.
     var genericContexts: [[Symbol.GenericParameter]] = []
+    /// The type parameters the body being checked needs bound when it runs, though it doesn't
+    /// name them: a call in it gives the metatype of one (`type(of: x)` for an `x: T`).
+    var typeParametersAskedFor: Set<String> = []
     /// The profile of each struct, class and enum the interpreter holds, built once per checker. What
     /// a type is declared with does not change afterward, and a redeclared type is another object.
     var typeProfiles: [ObjectIdentifier: TypeProfile] = [:]
