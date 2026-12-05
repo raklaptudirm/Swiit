@@ -382,7 +382,11 @@ extension TypeChecker {
         guard !expected.mentionsHoles else { return }
         var used = bindings
         unify(signature.returns, expected, &used)
-        for (name, type) in used where bindings[name] == nil { bindings[name] = type }
+        // `S.Element` is what the type `S` is bound to has, not what the call is used as.
+        let open = used.filter { name, _ in
+            bindings[name] == nil && bindings[String(name.prefix { $0 != "." })] == nil
+        }
+        for (name, type) in open { bindings[name] = type }
         solveSameTypeRequirements(of: signature, &bindings)
     }
 

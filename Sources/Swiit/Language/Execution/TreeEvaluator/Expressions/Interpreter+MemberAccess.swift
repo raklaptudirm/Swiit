@@ -47,6 +47,14 @@ extension Interpreter {
         {
             return found
         }
+        // A static property of a Swift type a value names, as a type parameter does (`T.zero`):
+        // the checker could not say which type it is.
+        if case .object(let type as NativeTypeName) = value.storage,
+            let index = bridged[type.name]?.lowered
+                .firstIndex(where: { $0.isStatic && $0.kind == .property && $0.name == name })
+        {
+            return try runBridged(type.name, index, receiver: nil, [])
+        }
         if case .object(let type as Value.EnumCase.Enumeration) = value.storage {
             if let found = try enumStaticMember(name, of: type) { return found }
             if type.case(named: name) != nil, type.member(name) == nil {

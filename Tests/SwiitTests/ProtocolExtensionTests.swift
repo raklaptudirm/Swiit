@@ -169,3 +169,35 @@ import Testing
     )
     #expect(try swiit.evaluate("[1, 2].same([1, 2])") == true)
 }
+
+@Test func aTypeParameterHasTheOperatorsAndStaticMembersItsProtocolsGive() throws {
+    let swiit = Interpreter()
+    _ = try swiit.evaluate(
+        """
+        struct V: AdditiveArithmetic {
+            var n: Int
+            static var zero: V { V(n: 0) }
+            static func + (a: V, b: V) -> V { V(n: a.n + b.n) }
+            static func - (a: V, b: V) -> V { V(n: a.n - b.n) }
+        }
+        func twice<T: Numeric>(_ x: T) -> T { var y = x; y += x; return y * 1 }
+        func flip<T: SignedNumeric>(_ x: T) -> T { -x }
+        func plusZero<T: AdditiveArithmetic>(_ x: T) -> T { T.zero + x }
+        func total<S: Sequence>(_ s: S) -> S.Element where S.Element: AdditiveArithmetic {
+            var t = S.Element.zero
+            for x in s { t = t + x }
+            return t
+        }
+        """
+    )
+    #expect(try swiit.evaluate("twice(3)") == 6)
+    #expect(try swiit.evaluate("twice(1.5)") == 3.0)
+    #expect(try swiit.evaluate("flip(2)") == -2)
+    #expect(try swiit.evaluate("plusZero(V(n: 3)).n") == 3)
+    #expect(try swiit.evaluate("total([1.5, 2])") == 3.5)
+    // As an argument too, where what the call is used as (`Any`) says nothing of `S.Element`.
+    #expect(try swiit.evaluate("String(describing: total([V(n: 1), V(n: 2)]).n)") == "3")
+    #expect(throws: Error.self) {
+        try swiit.evaluate("func bad<T: Equatable>(_ x: T) -> T { x + x }")
+    }
+}

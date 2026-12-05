@@ -83,11 +83,11 @@ extension TypeChecker {
                     return chosen.type
                 }
                 let type = try memberType(of: baseType, name)
-                expr = .member(base, name)
+                expr = TypeChecker.member(base, name, of: type)
                 return type
             }
             let type = try memberType(&base, name)
-            expr = .member(base, name)
+            expr = TypeChecker.member(base, name, of: type)
             return type
         case .caseLiteral(let name, var arguments):
             // `.none` and `.some(x)`, where an optional is wanted. An optional is not an enum at
@@ -170,5 +170,19 @@ extension TypeChecker {
         }
         expr = bridged
         return type
+    }
+}
+
+extension TypeChecker {
+    /// `base.name`, which is of `type`. `S.Element`, a type parameter's associated type, is
+    /// written as the name a call binds it to (`associatedTypeArguments`), as `S` is.
+    static func member(_ base: Expr, _ name: String, of type: TypeExpression) -> Expr {
+        if case .metatype(let metatype) = type, case .parameter(let parameter) = metatype.instance,
+            parameter.role == .declared, case .variable(let root) = base,
+            parameter.name == root + "." + name
+        {
+            return .variable(parameter.name)
+        }
+        return .member(base, name)
     }
 }

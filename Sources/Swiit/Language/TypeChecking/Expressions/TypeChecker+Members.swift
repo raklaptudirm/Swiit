@@ -304,6 +304,36 @@ extension TypeChecker {
         return describe(named: typeName)?.instanceMember(name) != nil
     }
 
+    /// What a type parameter's type has, from its constraints: an associated type of a protocol
+    /// it conforms to (`S.Element`), or a static member one asks for or gives (`T.zero`), with
+    /// `Self` the parameter.
+    private func staticMemberType(
+        of parameter: TypeExpression.GenericParameter,
+        _ name: String
+    ) throws -> TypeExpression {
+        for constraint in constraints(of: parameter.name) {
+            switch constraint {
+            case .equals(let type):
+                return try memberType(of: .metatype(.init(type)), name)
+            case .conforms(to: let type):
+                guard let key = type.plainName else { continue }
+                let closure = protocolClosure(key).compactMap(protocolInfo(named:))
+                if closure.contains(where: { $0.associatedTypes.contains(name) }) {
+                    return .metatype(.init(.parameter(.init(parameter.name + "." + name))))
+                }
+                let bindings = ["Self": TypeExpression.parameter(parameter)]
+                switch describe(named: key)?.staticMember(name) {
+                case .property(let property)?: return substitute(property.type, bindings)
+                case .methods(let methods, _)?:
+                    guard methods.count == 1 else { throw ambiguousUse(name) }
+                    return substitute(functionType(methods[0]), bindings)
+                case .enumCase?, nil: continue
+                }
+            }
+        }
+        throw TypeError("type '\(parameter.name)' has no member '\(name)'")
+    }
+
     func memberType(of written: TypeExpression, _ name: String) throws -> TypeExpression {
         // A value of a type parameter has what its constraints give it.
         if case .parameter(let parameter) = written, parameter.role == .declared {
@@ -315,6 +345,12 @@ extension TypeChecker {
                 }
             }
             throw TypeError("\(parameter.name) has no member '\(name)'")
+        }
+        if case .metatype(let metatype) = written,
+            case .parameter(let parameter) = metatype.instance,
+            parameter.role == .declared
+        {
+            return try staticMemberType(of: parameter, name)
         }
         let base = erased(written)
         // What the type declares, or an extension (or a protocol's default) adds.

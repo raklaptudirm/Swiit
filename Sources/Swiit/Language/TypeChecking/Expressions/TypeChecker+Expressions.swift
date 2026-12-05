@@ -149,6 +149,10 @@ extension TypeChecker {
                     expr = .member(.variable("self"), name)
                     return try typeOf(&expr, expecting: expected)
                 }
+                // `S.Element`, as a call binds it (`memberType(_:_:)` writes it so).
+                if name.contains("."), isInGenericContext(name) {
+                    return .metatype(.init(.parameter(.init(name))))
+                }
                 throw TypeError("no variable named '\(name)'")
             }
             switch symbol {

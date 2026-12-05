@@ -108,7 +108,11 @@ extension TypeChecker {
             types = given
         }
 
-        guard case .chosen(let inner, let overload) = written else { return nil }
+        // A call of the one function of a name: solved again, as the first time.
+        guard case .chosen(let inner, let overload) = written else {
+            callee = written
+            return nil
+        }
         guard case .variable(let name) = inner, case .functions(let overloads)? = lookup(name)
         else {
             if types == nil { callee = inner }
@@ -262,6 +266,31 @@ extension TypeChecker {
         return try callMember(methods, name, callee: &callee, &arguments)
     }
 
+    /// What a call binds the associated types of the type parameters a body names to: `S.Element`
+    /// is `Int` where `S` is `[Int]`, for a body that names it as a type (`S.Element.zero`).
+    private func associatedTypeArguments(
+        of signature: Signature,
+        _ solved: [String: TypeExpression]
+    ) -> [TypeArgument] {
+        var found: [TypeArgument] = []
+        for parameter in signature.generics
+        where signature.typeParameters.contains(parameter.name) {
+            guard let bound = solved[parameter.name], !bound.isHole else { continue }
+            for case .conforms(to: let wanted) in parameter.constraints {
+                guard let key = wanted.plainName else { continue }
+                let closure = protocolClosure(key).compactMap(protocolInfo(named:))
+                for name in closure.flatMap(\.associatedTypes) {
+                    let path = parameter.name + "." + name
+                    guard !found.contains(where: { $0.name == path }),
+                        let type = associatedType(name, of: bound), !type.isHole
+                    else { continue }
+                    found.append(TypeArgument(name: path, type: type))
+                }
+            }
+        }
+        return found
+    }
+
     /// A call to a named function: the overload is chosen here.
     func call(
         _ overloads: [Signature],
@@ -281,11 +310,13 @@ extension TypeChecker {
         // as included (`let a: A = make()`).
         let solved = chosen.solved
         let returns = chosen.returns
-        let types = chosen.typeParameters.sorted()
+        let types =
+            chosen.typeParameters.sorted()
             .compactMap { parameter in
                 solved[parameter]
                     .flatMap { $0.isHole ? nil : TypeArgument(name: parameter, type: $0) }
             }
+            + associatedTypeArguments(of: chosen, solved)
         if !types.isEmpty { callee = .specialized(callee, types) }
         if chosen.isThrowing { try throwingSite("'\(name)'") }
         try effectSite(chosen.effect, "'\(name)'")

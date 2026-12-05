@@ -138,6 +138,30 @@ extension TypeChecker {
         return chosen.returns
     }
 
+    /// What an operator gives for operands of a type parameter: one the protocols the parameter
+    /// conforms to ask for or give (`AdditiveArithmetic`'s `+`), with `Self` the parameter.
+    func parameterOperatorType(_ name: String, _ operands: [TypeExpression]) -> TypeExpression? {
+        for operand in operands {
+            guard case .parameter(let parameter) = operand, parameter.role == .declared else {
+                continue
+            }
+            for constraint in constraints(of: parameter.name) {
+                guard case .conforms(to: let wanted) = constraint, let key = wanted.plainName,
+                    let candidates = describe(named: key)?.staticMethods(named: name)
+                else { continue }
+                for candidate in candidates where candidate.parameters.count == operands.count {
+                    let bindings = ["Self": operand]
+                    let fitting = zip(operands, candidate.parameters)
+                        .allSatisfy {
+                            fits($0, substitute($1.type, bindings))
+                        }
+                    if fitting { return substitute(candidate.returns, bindings) }
+                }
+            }
+        }
+        return nil
+    }
+
     /// The type of `a op b` where an operand is of a type the program declared: through an
     /// operator it defines, or one Comparable and Equatable give.
     func declaredOperatorType(
@@ -187,6 +211,7 @@ extension TypeChecker {
         }
         // An operator a bridged type declares, for operands of it.
         if let result = bridgedOperatorType(op.rawValue, [left, right]) { return result }
+        if let result = parameterOperatorType(op.rawValue, [left, right]) { return result }
         switch op {
         case .less, .lessEqual, .greater, .greaterEqual:
             guard left == right, conforms(left, to: "Comparable") else { throw fail }

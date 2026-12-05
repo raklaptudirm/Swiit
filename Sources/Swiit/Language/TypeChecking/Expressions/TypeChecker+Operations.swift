@@ -29,6 +29,9 @@ extension TypeChecker {
                 if op == .negate, let result = bridgedOperatorType(op.rawValue, [type]) {
                     return result
                 }
+                if op == .negate, let result = parameterOperatorType(op.rawValue, [type]) {
+                    return result
+                }
                 throw TypeError("'\(op.rawValue)' can't be applied to \(type)")
             }
         case .binary(let op, var lhs, var rhs):
