@@ -61,7 +61,7 @@ extension CodeCompiler {
             let held = try operand(base)
             code.names.append(name)
             code.methods.append(
-                MethodSite(name: name, labels: [], mayMutate: false, isGetter: true)
+                MethodSite(name: name, labels: [], mayMutate: false, lookup: .getter)
             )
             emit(
                 .loadMember(
@@ -89,6 +89,19 @@ extension CodeCompiler {
             break
         case .call(.member(let base, let name), let arguments)
         where try method(base, name, arguments, expression, into: destination):
+            break
+        case .call(
+            .extensionMethod(.member(let base, let name), let owner, let overload),
+            let arguments
+        )
+        where try method(
+            base,
+            name,
+            arguments,
+            expression,
+            lookup: .extensionMethod(owner: owner, overload: overload),
+            into: destination
+        ):
             break
         case .call(let callee, let arguments):
             if !(try call(callee, arguments, into: destination)) {

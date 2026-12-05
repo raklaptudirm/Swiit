@@ -111,13 +111,14 @@ extension CodeCompiler {
     }
 
     /// `p.name(arguments)` of a local `p`: run by `callMethod` where `p` holds a struct with a plain method
-    /// of that name, and by the tree evaluator, which follows it, where not. False if the receiver is not
-    /// a local or an argument is not plain.
+    /// of that name, or the method is the extension's the checker chose, and by the tree evaluator,
+    /// which follows it, where not. False if the receiver is not a local or an argument is not plain.
     mutating func method(
         _ base: Expr,
         _ name: String,
         _ arguments: [Argument],
         _ expression: Expr,
+        lookup methodLookup: MethodSite.Lookup = .member,
         into destination: Register
     ) throws -> Bool {
         var held: Local?
@@ -164,6 +165,7 @@ extension CodeCompiler {
                 name: name,
                 labels: arguments.map(\.label),
                 mayMutate: onSelf ? changesSelf : global != nil ? true : held?.mutable ?? false,
+                lookup: methodLookup,
                 receiverIsSelf: onSelf,
                 global: global
             )
@@ -206,7 +208,7 @@ extension CodeCompiler {
                 name: name,
                 labels: arguments.map(\.label),
                 mayMutate: false,
-                isSuper: true
+                lookup: .superclass
             )
         )
         let fast = emit(

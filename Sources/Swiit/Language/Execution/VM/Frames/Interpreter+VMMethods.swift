@@ -84,7 +84,8 @@ extension Interpreter {
     ) throws -> MethodTarget? {
         let method: MethodSite.Method?
         let isClass: Bool
-        if site.isSuper {
+        switch site.lookup {
+        case .superclass:
             guard let parent = caller.owner?.superclass, case .object = receiver.storage else {
                 return nil
             }
@@ -92,7 +93,16 @@ extension Interpreter {
             method = found(site, .instance(ObjectIdentifier(parent)), from: caller) {
                 plainMethod(site, of: parent, from: caller)
             }
-        } else {
+        case .extensionMethod(let owner, let overload):
+            if case .object(let object) = receiver.storage {
+                isClass = object is ClassInstance
+            } else {
+                isClass = false
+            }
+            method = found(site, .any, from: caller) {
+                chosenMethod(site, owner: owner, overload: overload, from: caller)
+            }
+        case .member, .getter:
             switch receiver.storage {
             case .structure(let structure):
                 guard let receiver = structure.typeRefIfAny.flatMap(ReceiverType.init) else {
@@ -151,7 +161,7 @@ extension Interpreter {
         of type: ClassType,
         from caller: Function
     ) -> MethodSite.Method? {
-        if site.isGetter {
+        if case .getter = site.lookup {
             guard !Interpreter.namesSpecialMember(site.name),
                 !type.allStored.contains(where: { $0.name == site.name }),
                 let getter = type.computedProperty(site.name), !getter.isThrowing,
@@ -174,7 +184,7 @@ extension Interpreter {
         of record: Value.Record,
         from caller: Function
     ) -> MethodSite.Method? {
-        if site.isGetter {
+        if case .getter = site.lookup {
             guard !Interpreter.namesSpecialMember(site.name), record[site.name] == nil,
                 let type = structType(of: record), let getter = type.members.computed[site.name],
                 !getter.isThrowing, getter.parameters.isEmpty, let code = compiled(getter),
@@ -186,6 +196,24 @@ extension Interpreter {
             let methods = type.members.methods[site.name], methods.candidates.count == 1,
             case let method = methods.candidates[0], !method.isMutating || site.mayMutate,
             !method.isThrowing,
+            let mapping = argumentMapping(of: method, labels: site.labels),
+            let code = compiled(method), code.takesArgumentsAsWritten
+        else { return nil }
+        return self.method(method, code, mapping, from: caller)
+    }
+
+    /// The method the checker chose for `site` among those of its name an extension of `owner` adds,
+    /// if it does not change its receiver, takes these arguments as written, and is one the loop can
+    /// run. The receiver's type is no matter: the checker chose the method for it.
+    private func chosenMethod(
+        _ site: MethodSite,
+        owner: String,
+        overload: Int,
+        from caller: Function
+    ) -> MethodSite.Method? {
+        guard let methods = typeExtensions[owner]?.methods[site.name],
+            methods.candidates.indices.contains(overload),
+            case let method = methods.candidates[overload], !method.isMutating, !method.isThrowing,
             let mapping = argumentMapping(of: method, labels: site.labels),
             let code = compiled(method), code.takesArgumentsAsWritten
         else { return nil }
@@ -237,7 +265,11 @@ extension Interpreter {
             case .cell, .inPlace(_, initializes: false): true
             default: false
             }
-        guard !site.isSuper, !site.isGetter, case .asWritten = target.method.arguments,
+        switch site.lookup {
+        case .superclass, .getter: return
+        case .member, .extensionMethod: break
+        }
+        guard case .asWritten = target.method.arguments,
             !ownScope, target.method.sharesScopes, !extended,
             !target.code.usesSuper,
             changes

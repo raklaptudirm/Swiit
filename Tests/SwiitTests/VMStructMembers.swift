@@ -97,6 +97,58 @@ let vmStructMembers: [VMSample] = [
             """,
         compiles: ["f"]
     ),
+    VMSample(
+        name: "methods extensions add, called as the checker chose them, whatever the receiver",
+        source: """
+            protocol Named { var name: String { get } }
+            extension Named { func greeting(_ to: String) -> String { "\\(name) to \\(to)" } }
+            struct Dog: Named { let name: String }
+            extension Array { func second() -> Int { count - 1 } }
+            extension Int { func doubled() -> Int { self * 2 } }
+            extension Int { func doubled(by k: Int) -> Int { self * k } }
+            extension Equatable { func same(_ other: Self) -> Bool { self == other } }
+            let numbers = [7, 8, 9]
+            func f() -> String {
+                let d = Dog(name: "Rex")
+                let xs = [4, 5, 6]
+                var t = 0
+                var s = ""
+                for i in 0..<5 {
+                    t += xs.second() + numbers.second() + i.doubled() + i.doubled(by: 3)
+                    if i.same(2) { s = d.greeting("you") }
+                }
+                return s + " \\(t)"
+            }
+            f()
+            """,
+        compiles: ["f"],
+        treeRuns: 0
+    ),
+    VMSample(
+        name: "methods extensions add that the loop leaves: changing, throwing, of a class",
+        source: """
+            extension Array { mutating func push(_ x: Element) { append(x) } }
+            struct Negative: Error {}
+            extension Int {
+                func checked() throws -> Int { if self < 0 { throw Negative() }; return self }
+            }
+            class C { var n = 1 }
+            extension C { func plus(_ k: Int) -> Int { n + k } }
+            func f() -> Int {
+                var xs = [1]
+                var t = 0
+                let c = C()
+                for i in -1..<3 {
+                    xs.push(i)
+                    t += (try? i.checked()) ?? 10
+                    t += c.plus(i)
+                }
+                return xs.count + t
+            }
+            f()
+            """,
+        compiles: ["f"]
+    ),
 ]
 
 let vmFailingStructMembers: [VMSample] = [

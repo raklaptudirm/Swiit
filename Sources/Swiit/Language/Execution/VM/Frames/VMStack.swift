@@ -234,6 +234,8 @@ final class VMStack {
             guard ObjectIdentifier(Swift.type(of: object)) == ObjectIdentifier(ClassInstance.self)
             else { return false }
             return ObjectIdentifier(unsafeDowncast(object, to: ClassInstance.self).type) == klass
+        case (_, .any):
+            return true
         default:
             return false
         }

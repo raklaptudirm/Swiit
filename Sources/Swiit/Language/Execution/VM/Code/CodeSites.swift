@@ -229,10 +229,12 @@ final class BridgedSite {
 }
 
 /// What a receiver a site found its member for is an instance of, in plain words, which a copy of
-/// counts no reference: a struct type by its declaration's token, or a class.
+/// counts no reference: a struct type by its declaration's token, or a class; or any receiver, for a
+/// member the checker chose.
 enum ReceiverType: Equatable {
     case structure(UInt64)
     case instance(ObjectIdentifier)
+    case any
 
     /// A struct type's, which only a declared type has: a native type's reference has no token.
     init?(_ typeRef: TypeRef) {
@@ -247,10 +249,7 @@ final class MethodSite {
     let labels: [String?]
     /// The receiver is a variable that may be changed, so a method that changes it may be called.
     let mayMutate: Bool
-    /// `super.name(…)`: the method is the one the class above the running method's has.
-    let isSuper: Bool
-    /// A computed property read: the method is the getter the type declares for the name.
-    let isGetter: Bool
+    let lookup: Lookup
     /// The receiver is `self` of the running method, whose cell a struct that is changed goes back to.
     let receiverIsSelf: Bool
     /// The receiver is a global, whose cell a struct that is changed goes back to.
@@ -262,6 +261,19 @@ final class MethodSite {
     /// counting a reference: one that undoes nothing as it returns, set by a call that was one.
     /// `found` keeps its function and code alive.
     @exclusivity(unchecked) var fast: FastMethod?
+
+    /// Where the method is looked for.
+    enum Lookup {
+        /// The one method of the name the receiver's type has.
+        case member
+        /// `super.name(…)`: the one method of the name the class above the running method's has.
+        case superclass
+        /// A computed property read: the getter the receiver's type declares for the name.
+        case getter
+        /// The method the checker chose: the one at `overload` among those of the name an extension
+        /// of `owner` (a type or a protocol) adds, whatever the receiver.
+        case extensionMethod(owner: String, overload: Int)
+    }
 
     struct Found {
         let version: Int
@@ -323,16 +335,14 @@ final class MethodSite {
         name: String,
         labels: [String?],
         mayMutate: Bool,
-        isSuper: Bool = false,
-        isGetter: Bool = false,
+        lookup: Lookup = .member,
         receiverIsSelf: Bool = false,
         global: GlobalSite? = nil
     ) {
         self.name = name
         self.labels = labels
         self.mayMutate = mayMutate
-        self.isSuper = isSuper
-        self.isGetter = isGetter
+        self.lookup = lookup
         self.receiverIsSelf = receiverIsSelf
         self.global = global
     }
