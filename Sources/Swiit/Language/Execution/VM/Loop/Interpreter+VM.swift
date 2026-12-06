@@ -148,9 +148,10 @@ extension Interpreter {
                         unowned(unsafe) let site =
                             codeRef._withUnsafeGuaranteedRef { $0.globalTable[Int(siteIndex)] }
                             .takeUnretainedValue()
-                        if let found = site.found, found.version == scopeVersion,
-                            found.function
-                                == functionRef._withUnsafeGuaranteedRef { ObjectIdentifier($0) },
+                        if let found = site.found,
+                            found.found.holds(
+                                for: functionRef._withUnsafeGuaranteedRef { ObjectIdentifier($0) }
+                            ),
                             case .cell(let cell, _) = found.variable,
                             case let value = cell.stored, !VMStack.holdsWeakReference(value)
                         {
@@ -165,9 +166,10 @@ extension Interpreter {
                             codeRef._withUnsafeGuaranteedRef { $0.globalTable[Int(global)] }
                             .takeUnretainedValue()
                         let operand = regs[Int(value)]
-                        if let found = site.found, found.version == scopeVersion,
-                            found.function
-                                == functionRef._withUnsafeGuaranteedRef { ObjectIdentifier($0) },
+                        if let found = site.found,
+                            found.found.holds(
+                                for: functionRef._withUnsafeGuaranteedRef { ObjectIdentifier($0) }
+                            ),
                             case .cell(let cell, isMutable: true) = found.variable
                         {
                             if let op {
@@ -285,7 +287,7 @@ extension Interpreter {
                                 sharesScopes = callee.capturedAddress == function.capturedAddress
                                 found = true
                             }
-                        } else if let known = site.loopCall, known.version == scopeVersion,
+                        } else if let known = site.loopCall, known.version == globalsVersion,
                             known.caller
                                 == functionRef._withUnsafeGuaranteedRef { ObjectIdentifier($0) }
                         {
@@ -476,13 +478,13 @@ extension Interpreter {
                         let own = codeRef._withUnsafeGuaranteedRef { $0.facts }
                         unowned(unsafe) let methodSite = own.methods[Int(siteIndex)]
                             .takeUnretainedValue()
-                        if let fast = methodSite.fast, fast.version == scopeVersion,
+                        if let fast = methodSite.fast, fast.version == globalsVersion,
                             fast.caller
                                 == functionRef._withUnsafeGuaranteedRef({
                                     ObjectIdentifier($0)
                                 }),
                             fast.receiverFits(at: regs + Int(receiver)),
-                            methodSite.globalFits(fast, version: scopeVersion),
+                            methodSite.globalFits(fast),
                             task.scopes.count == own.capturedCount,
                             task.callDepth < maxCallDepth
                         {

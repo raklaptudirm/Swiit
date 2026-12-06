@@ -2602,5 +2602,11 @@
   "source": "struct Q { var y: Int; var x: Int; init() { x = 7; y = x * 2; x += y } }; struct Inner { var n = 1 }; struct Outer { var a = Inner(); var b = 2 }; struct Box<T> { var first: T; var count = 0 }; func bump(_ v: inout Int) { v += 100 }; func run() -> String { var q = Q(); q.y += 1; var o = Outer(); o.a.n += 5; o.b = o.a.n * 3; var box = Box(first: \"s\"); box.count += 2; bump(&o.a.n); let copy = o; o.a.n = 0; return \"\\(q.x) \\(q.y) \\(o.a.n) \\(o.b) \\(copy.a.n) \\(box.first) \\(box.count)\" }; print(run()); var g = Outer(); g.b += 40; g.a.n -= 1; print(g.a.n, g.b)",
   "expected": "21 15 0 18 106 s 2\n0 42\n",
   "status": "ok"
+ },
+ {
+  "name": "one body run for closures that capture different locals finds its global and local functions for each",
+  "source": "func g() -> Int { 1 }\nfunc make(_ k: Int) -> () -> Int {\n    func h() -> Int { k }\n    return { g() + h() }\n}\nlet a = make(10)\nlet b = make(20)\nvar t = 0\nfor _ in 0..<3 { t += a() + b() }\nstruct P { var x: Int }\nfunc build(_ n: Int) -> [P] { (0..<n).map { P(x: $0 + g()) } }\nprint(t, build(3).map(\\.x))\n",
+  "expected": "96 [1, 2, 3]\n",
+  "status": "ok"
  }
 ]

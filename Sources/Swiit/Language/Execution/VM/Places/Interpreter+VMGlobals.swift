@@ -3,30 +3,28 @@ import Foundation
 // Reading and changing global variables through the cells the loop keeps for them.
 
 extension Interpreter {
-    /// The variable `site` names from the scopes `function` runs in: found once while the names stay
-    /// as they were.
+    /// The variable `site` names from the scopes `function` runs in: found again only when the names
+    /// where it was found change (`FoundIn`).
     @inline(__always)
     func variable(of site: GlobalSite, _ function: Function, _ code: Code) -> GlobalSite.Variable {
-        if let found = site.found, found.version == scopeVersion,
-            found.function == ObjectIdentifier(function)
-        {
+        if let found = site.found, found.found.holds(for: ObjectIdentifier(function)) {
             return found.variable
         }
         return findGlobal(site, function, code)
     }
 
     /// Finds the cell of the variable `site` names, from the scopes `function` runs in, and keeps it
-    /// until a name changes. A variable that is worked out when read, or one a body that has a scope
-    /// of its own names, is read and set by name.
+    /// while the names where it was found stay. A variable that is worked out when read, or one a
+    /// body that has a scope of its own names, is read and set by name.
     @inline(never)
     func findGlobal(_ site: GlobalSite, _ function: Function, _ code: Code) -> GlobalSite.Variable {
         var variable = GlobalSite.Variable.byName
         if code.isPlain, let binding = lookup(site.name), !binding.isComputed {
             variable = .cell(binding.cell, isMutable: binding.mutable && binding.special == nil)
         }
+        let scopes = localBinding(site.name) != nil ? FoundIn.Scopes.local : .globals
         site.found = GlobalSite.Found(
-            version: scopeVersion,
-            function: ObjectIdentifier(function),
+            found: FoundIn(scopes, by: ObjectIdentifier(function)),
             variable: variable
         )
         return variable

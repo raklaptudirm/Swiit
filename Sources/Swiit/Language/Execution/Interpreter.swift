@@ -21,7 +21,9 @@ public final class Interpreter: @unchecked Sendable {
     /// The task running now: its call stack and cancellation (TaskContext.swift).
     @exclusivity(unchecked) var task: TaskContext
     /// The first task: the host's own (the host's prompt, an embedder's `eval`).
-    let mainTask = TaskContext(globals: [Scope(), Scope()])
+    let mainTask = TaskContext(
+        globals: [Scope(kind: .global(under: nil)), Scope(kind: .global(under: nil))]
+    )
     /// What Swiit code runs under, one task at a time (InterpreterLock.swift).
     let lock = InterpreterLock()
     /// Tasks started and not yet ended.
@@ -54,7 +56,7 @@ public final class Interpreter: @unchecked Sendable {
     /// What extensions add to a type, by the type's name (`Int`, `Array`, a struct's).
     var typeExtensions: [String: TypeMembers] = [:] {
         // What a call site worked out of a type (whether an extension adds initializers) is not kept.
-        didSet { scopeVersion &+= 1 }
+        didSet { globalsVersion &+= 1 }
     }
     /// Methods every sequence has, like `sorted` and `filter`.
     var sequenceMethods: [String: OverloadSet] = [:]

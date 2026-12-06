@@ -73,39 +73,56 @@ struct Binding {
 }
 
 // safe: touched only holding the interpreter lock, as the scopes are
-/// Counts every change to the names of any scope, so that what a call site worked out from the names
-/// (the function a name is bound to) is known to hold while it has not moved.
-@exclusivity(unchecked) nonisolated(unsafe) var scopeVersion = 0
+/// Counts the changes to the names of the globals and the builtins, and to what extensions add to
+/// types: what a site found there (a function, a variable's cell, a type's method or field) holds
+/// while it has not moved, whichever function the site's code runs for (`Docs/binding.md`).
+@exclusivity(unchecked) nonisolated(unsafe) var globalsVersion = 0
+
+// safe: as `globalsVersion`
+/// Counts the changes to the names of local scopes: what a site found in one, for one function,
+/// holds while it has not moved (`FoundIn.local`).
+@exclusivity(unchecked) nonisolated(unsafe) var localsVersion = 0
 
 /// A reference type so closures share variables with the scope they
 /// captured, as in Swift.
 final class Scope {
     var bindings: BindingTable {
-        didSet { scopeVersion &+= 1 }
+        didSet {
+            switch kind {
+            case .local: localsVersion &+= 1
+            case .global: globalsVersion &+= 1
+            }
+        }
     }
     /// For a closure's scope: where it was made, held weakly so it can't
     /// keep them alive, for names bound there after it was made (a local
     /// function declared further down).
     var fallbacks: [WeakScope] = []
-    /// For a layer of the program's globals: the layer under it, whose names it shadows. A run that
-    /// declares a name already visible starts a new layer, so that what was made before keeps
-    /// the declarations it named (`Docs/binding.md`).
-    let enclosing: Scope?
+    let kind: Kind
 
-    init(_ bindings: [String: Binding] = [:]) {
-        self.bindings = BindingTable(bindings)
-        enclosing = nil
+    /// Whose names a scope holds.
+    enum Kind {
+        /// A block's, a function's or a closure's.
+        case local
+        /// The builtins, or a layer of the program's globals over the layer under it, whose names
+        /// it shadows. A run that declares a name already visible starts a new layer, so that what
+        /// was made before keeps the declarations it named (`Docs/binding.md`).
+        case global(under: Scope?)
     }
 
-    /// A new layer of the globals, over `enclosing`.
-    init(enclosing: Scope) {
-        bindings = BindingTable()
-        self.enclosing = enclosing
+    init(_ bindings: [String: Binding] = [:], kind: Kind = .local) {
+        self.bindings = BindingTable(bindings)
+        self.kind = kind
     }
 
     init(table: BindingTable) {
         bindings = table
-        enclosing = nil
+        kind = .local
+    }
+
+    /// The layer of the globals this one shadows, for a layer over another.
+    var enclosing: Scope? {
+        if case .global(let under) = kind { under } else { nil }
     }
 
     /// Declares a function by its name: another of that name is overloaded,

@@ -35,9 +35,7 @@ extension Interpreter {
         from caller: Function,
         arguments: Int
     ) throws -> VMTarget? {
-        if site.resolution?.version != scopeVersion
-            || site.resolution?.caller != ObjectIdentifier(caller)
-        {
+        if site.resolution?.found.holds(for: ObjectIdentifier(caller)) != true {
             _ = resolveAgain(site, from: caller)
         }
         // Switched on where it is kept: what is not a function is not retained only to be passed by.
@@ -49,7 +47,7 @@ extension Interpreter {
             return VMTarget(
                 function: called.function,
                 code: called.code,
-                sharesScopes: called.sharesScopes,
+                sharesScopes: sharing(site, called.function, from: caller),
                 keeper: .caller
             )
         case .variable?:
@@ -76,13 +74,11 @@ extension Interpreter {
         )
     }
 
-    /// What a call site's name is, from `caller` with the scopes as they are: worked out once for each
-    /// caller and version of the scopes.
+    /// What a call site's name is, from `caller` with the scopes as they are: worked out again only
+    /// when the names where it was found change (`FoundIn`).
     @inline(__always)
     func resolution(of site: CallSite, from caller: Function) -> CallSite.Target {
-        if let known = site.resolution, known.version == scopeVersion,
-            known.caller == ObjectIdentifier(caller)
-        {
+        if let known = site.resolution, known.found.holds(for: ObjectIdentifier(caller)) {
             return known.target
         }
         return resolveAgain(site, from: caller)
@@ -92,15 +88,20 @@ extension Interpreter {
     func resolveAgain(_ site: CallSite, from caller: Function) -> CallSite.Target {
         var dropped = site.resolution?.target.function
         let target = resolve(site, from: caller)
-        site.resolve(
-            CallSite.Resolution(
-                version: scopeVersion,
-                caller: ObjectIdentifier(caller),
-                target: target
-            )
-        )
+        // Read after resolving: compiling the callee can declare names.
+        let isLocal = site.name.map { localBinding($0) != nil } ?? false
+        let found = FoundIn(isLocal ? .local : .globals, by: ObjectIdentifier(caller))
+        site.resolve(CallSite.Resolution(found: found, target: target))
         if dropped !== target.function { retire(&dropped) }
         return target
+    }
+
+    /// Whether the function a site resolved to shares the scopes of `caller`, which the loop's copy of
+    /// the call keeps for that caller (`CallSite.noteCall`).
+    func sharing(_ site: CallSite, _ callee: Function, from caller: Function) -> Bool {
+        let shared = shares(callee, with: caller)
+        site.noteCall(by: ObjectIdentifier(caller), sharesScopes: shared)
+        return shared
     }
 
     /// A function a site let go of, kept for the rest of the run when nothing else holds it: a frame
@@ -111,6 +112,8 @@ extension Interpreter {
         task.run.retired.append(function!)
     }
 
+    /// What a site's name is from `caller`: a constructor keeps whether its initializer shares the
+    /// caller's scopes, as a resolution is for one caller (`FoundIn`).
     private func resolve(_ site: CallSite, from caller: Function) -> CallSite.Target {
         guard let name = site.name, let binding = lookup(name) else { return .elsewhere }
         switch binding.value.storage {
@@ -134,7 +137,6 @@ extension Interpreter {
                 CallSite.CalledFunction(
                     function,
                     code,
-                    sharesScopes: shares(function, with: caller),
                     arguments: mapping.contains(-1) ? .placed(mapping) : .asWritten
                 )
             )

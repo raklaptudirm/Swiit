@@ -4,6 +4,46 @@ import Foundation
 // the members, globals and patterns it reaches, the places it changes, and its closures, handlers and
 // pieces left to the tree evaluator.
 
+/// Where a site found the name it names, for one function, which says while what it found holds
+/// (`Docs/binding.md`). A global find would hold for every function, but the function stays in the
+/// key: the loop checks a flat key faster than a switch over where the name was found.
+struct FoundIn {
+    let scopes: Scopes
+    /// The count of `scopes` when it was found.
+    let version: Int
+    let function: ObjectIdentifier
+
+    /// The scopes a name is found in, each with the count of the changes to their names.
+    enum Scopes {
+        /// The globals or the builtins, or none: what was found holds while their names don't
+        /// change (`globalsVersion`). A body always runs in the layer of the globals it was made in.
+        case globals
+        /// A local scope bound by name: what was found holds while no local scope's names change
+        /// (`localsVersion`).
+        case local
+
+        /// The count of the changes to their names, now.
+        @inline(__always)
+        var version: Int {
+            switch self {
+            case .globals: globalsVersion
+            case .local: localsVersion
+            }
+        }
+    }
+
+    /// Found in `scopes` now, by `function`.
+    init(_ scopes: Scopes, by function: ObjectIdentifier) {
+        (self.scopes, version, self.function) = (scopes, scopes.version, function)
+    }
+
+    /// Whether it holds for `function`, with the names as they are.
+    @inline(__always)
+    func holds(for function: ObjectIdentifier) -> Bool {
+        version == scopes.version && self.function == function
+    }
+}
+
 /// A call as written: what it calls, and the labels of its arguments.
 final class CallSite {
     /// The global name it calls, when it calls one: only such a call can be made by the VM itself.
@@ -14,12 +54,11 @@ final class CallSite {
     let labels: [String?]
     /// Which of the overloads of the name the checker chose, when it did.
     let overload: Int?
-    /// What the name was found to be, from one caller while the scopes had one version: worked out
-    /// again when either changes (`Interpreter.resolution(of:from:)`).
+    /// What the name was found to be, and while it holds (`Interpreter.resolution(of:from:)`).
     @exclusivity(unchecked) private(set) var resolution: Resolution?
-    /// A `resolution` that is a function taking the arguments as written, in what the loop reads
-    /// without counting a reference: set with `resolution`, which keeps the function and code alive,
-    /// and nil whenever it is anything else.
+    /// A `resolution` found in the globals that is a function taking the arguments as written, for
+    /// the caller that last made the call, in what the loop reads without counting a reference: set
+    /// as that caller makes it (`noteCall`), while `resolution` keeps the function and code alive.
     @exclusivity(unchecked) private(set) var loopCall: LoopCall?
 
     init(name: String?, callee: Expr, labels: [String?], overload: Int? = nil) {
@@ -29,25 +68,30 @@ final class CallSite {
         self.overload = overload
     }
 
-    /// Keeps what the name was found to be, and the loop's copy of it.
+    /// Keeps what the name was found to be. The loop's copy is made as a caller makes the call.
     func resolve(_ resolution: Resolution) {
         self.resolution = resolution
-        if case .function(let called) = resolution.target, case .asWritten = called.arguments {
-            loopCall = LoopCall(
-                version: resolution.version,
-                caller: resolution.caller,
-                callee: .passUnretained(called.function),
-                code: .passUnretained(called.code),
-                sharesScopes: called.sharesScopes
-            )
-        } else {
-            loopCall = nil
-        }
+        loopCall = nil
+    }
+
+    /// Makes the loop's copy of the call for `caller`, which shares the callee's scopes or not, when
+    /// what the name was found to be is a function found in the globals that takes the arguments as
+    /// written.
+    func noteCall(by caller: ObjectIdentifier, sharesScopes: Bool) {
+        guard let resolution, case .globals = resolution.found.scopes,
+            case .function(let called) = resolution.target, case .asWritten = called.arguments
+        else { return }
+        loopCall = LoopCall(
+            version: resolution.found.version,
+            caller: caller,
+            callee: .passUnretained(called.function),
+            code: .passUnretained(called.code),
+            sharesScopes: sharesScopes
+        )
     }
 
     struct Resolution {
-        let version: Int
-        let caller: ObjectIdentifier
+        let found: FoundIn
         let target: Target
     }
 
@@ -71,7 +115,8 @@ final class CallSite {
         }
     }
 
-    /// `Target.function`, in plain words.
+    /// `Target.function`, in plain words, for one caller: the loop takes it for that caller while
+    /// `globalsVersion` is `version`.
     struct LoopCall {
         let version: Int
         let caller: ObjectIdentifier
@@ -92,14 +137,11 @@ final class CallSite {
     final class CalledFunction {
         let function: Function
         let code: Code
-        /// It runs in the scopes the caller does, which are then left as they are.
-        let sharesScopes: Bool
         let arguments: Arguments
 
-        init(_ function: Function, _ code: Code, sharesScopes: Bool, arguments: Arguments) {
+        init(_ function: Function, _ code: Code, arguments: Arguments) {
             self.function = function
             self.code = code
-            self.sharesScopes = sharesScopes
             self.arguments = arguments
         }
     }
@@ -259,8 +301,8 @@ final class MethodSite {
     let receiverIsSelf: Bool
     /// The receiver is a global, whose cell a struct that is changed goes back to.
     let global: GlobalSite?
-    /// The method found for receivers of one type, from one caller while the scopes had one version:
-    /// looked for again when any of them changes (`Interpreter.methodTarget`).
+    /// The method found for receivers of one type while the global names had one version: looked for
+    /// again when either changes (`Interpreter.methodTarget`).
     @exclusivity(unchecked) var found: Found?
     /// A found method the loop calls without leaving it (`callMethod`), in what it reads without
     /// counting a reference: one that undoes nothing as it returns, set by a call that was one.
@@ -303,8 +345,8 @@ final class MethodSite {
     }
 
     struct Found {
+        /// `globalsVersion` when it was found.
         let version: Int
-        let caller: ObjectIdentifier
         let receiver: ReceiverType
         /// Nil where the type has no method of the name the loop calls.
         let method: Method?
@@ -316,20 +358,17 @@ final class MethodSite {
         let function: Function
         let code: Code
         let arguments: CallSite.Arguments
-        /// It captured the scopes the caller did.
-        let sharesScopes: Bool
 
-        init(_ function: Function, _ code: Code, arguments: CallSite.Arguments, sharesScopes: Bool)
-        {
+        init(_ function: Function, _ code: Code, arguments: CallSite.Arguments) {
             self.function = function
             self.code = code
             self.arguments = arguments
-            self.sharesScopes = sharesScopes
         }
     }
 
-    /// `found`, in plain words, for the loop.
+    /// `found`, in plain words, for the loop: for the one caller it was found to share the scopes of.
     struct FastMethod {
+        /// `globalsVersion` when it was found.
         let version: Int
         let caller: ObjectIdentifier
         let receiver: ReceiverType
@@ -349,10 +388,9 @@ final class MethodSite {
     /// Whether the global the receiver was loaded from, if it was, is still found in the cell the call
     /// puts a changed struct back in.
     @inline(__always)
-    func globalFits(_ fast: FastMethod, version: Int) -> Bool {
+    func globalFits(_ fast: FastMethod) -> Bool {
         guard let global else { return true }
-        guard let found = global.found, found.version == version, found.function == fast.caller
-        else { return false }
+        guard let found = global.found, found.found.holds(for: fast.caller) else { return false }
         if !fast.changesReceiver { return true }
         if case .cell(_, isMutable: true) = found.variable { return true }
         return false
@@ -428,13 +466,11 @@ final class MemberSite {
 /// A global variable a body names, and the cell it was found to be in last time.
 final class GlobalSite {
     let name: String
-    /// What the name was found to be, in the scopes of one function (a body shared by closures is
-    /// looked up for each) while the names had one version (`Interpreter.variable(of:_:_:)`).
+    /// What the name was found to be, and while it holds (`Interpreter.variable(of:_:_:)`).
     @exclusivity(unchecked) var found: Found?
 
     struct Found {
-        let version: Int
-        let function: ObjectIdentifier
+        let found: FoundIn
         let variable: Variable
     }
 

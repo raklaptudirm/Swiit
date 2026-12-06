@@ -50,7 +50,7 @@ extension Interpreter {
         }
         guard redeclares else { return }
         // The run's own task and the main one, which the next runs and tasks start from.
-        let layer = Scope(enclosing: globals)
+        let layer = Scope(kind: .global(under: globals))
         scopes[1] = layer
         mainTask.scopes[1] = layer
     }

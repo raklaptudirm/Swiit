@@ -158,8 +158,8 @@ extension Interpreter {
         }
     }
 
-    /// How a site sets the field in values of this type, found while the names stay as they were;
-    /// else what `find` finds, which the site keeps.
+    /// How a site sets the field in values of this type, found while the types and the global names
+    /// stay as they were; else what `find` finds, which the site keeps.
     @inline(__always)
     private func field(
         of site: MemberSite,
@@ -167,13 +167,13 @@ extension Interpreter {
         _ find: () -> MemberSite.Field
     ) -> MemberSite.Field {
         // Each part read where it is: a copy of the whole would count its field's reference.
-        if site.found?.version == scopeVersion, site.found?.receiver == receiver,
+        if site.found?.version == globalsVersion, site.found?.receiver == receiver,
             let field = site.found?.field
         {
             return field
         }
         let field = find()
-        site.found = MemberSite.Found(version: scopeVersion, receiver: receiver, field: field)
+        site.found = MemberSite.Found(version: globalsVersion, receiver: receiver, field: field)
         return field
     }
 }
