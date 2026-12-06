@@ -233,4 +233,14 @@ extension Code {
 
     /// The register of `self`, if the body names it.
     var selfRegister: Register? { selfStorage.register }
+
+    /// An initializer's frame holds the value it makes in its register of `self`, or keeps it as it
+    /// starts, and needs no scope of its own: its body does not look `self` up by name.
+    var entersWithoutScope: Bool {
+        switch selfStorage {
+        case .inPlace: true
+        case .none: !looksUpNames
+        case .value, .cell, .initializing: false
+        }
+    }
 }

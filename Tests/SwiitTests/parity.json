@@ -2608,5 +2608,11 @@
   "source": "func g() -> Int { 1 }\nfunc make(_ k: Int) -> () -> Int {\n    func h() -> Int { k }\n    return { g() + h() }\n}\nlet a = make(10)\nlet b = make(20)\nvar t = 0\nfor _ in 0..<3 { t += a() + b() }\nstruct P { var x: Int }\nfunc build(_ n: Int) -> [P] { (0..<n).map { P(x: $0 + g()) } }\nprint(t, build(3).map(\\.x))\n",
   "expected": "96 [1, 2, 3]\n",
   "status": "ok"
+ },
+ {
+  "name": "values a struct's initializer makes share its literal defaults until each changes them, from a function, a mutating method and one that throws",
+  "source": "enum Bad: Error { case k(Int) }\nstruct P {\n    var x = 1\n    var y = [0]\n    init(k: Int) throws {\n        if k > 2 { x = k }\n        y.append(k)\n        if k == 3 { throw Bad.k(k) }\n    }\n}\nstruct Maker {\n    var made: [P] = []\n    mutating func make(_ k: Int) { if let p = try? P(k: k) { made.append(p) } }\n}\nfunc f() -> String {\n    var m = Maker()\n    var failed = 0\n    for k in 0..<5 {\n        do { m.made.append(try P(k: k)) } catch { failed += 1 }\n        m.make(k)\n    }\n    return m.made.map { \"\\($0.x)\\($0.y)\" }.joined(separator: \",\") + \" \\(failed)\"\n}\nprint(f())\n",
+  "expected": "1[0, 0],1[0, 0],1[0, 1],1[0, 1],1[0, 2],1[0, 2],4[0, 4],4[0, 4] 1\n",
+  "status": "ok"
  }
 ]

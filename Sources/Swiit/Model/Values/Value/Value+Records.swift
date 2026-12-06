@@ -136,7 +136,9 @@ extension Value {
                 guard count + extra > capacity else { return }
                 moveStorage(capacity: Swift.max(count + extra, capacity * 2, 4))
             } else {
-                copyStorage(capacity: Swift.max(count + extra, 1))
+                // A copy keeps the room the shared storage had: a struct's starting fields have
+                // room for every stored property, which its initializer then sets.
+                copyStorage(capacity: Swift.max(count + extra, capacity, 1))
             }
         }
 
@@ -166,13 +168,6 @@ extension Value {
             }
             made.uncheckedHeader.count = count
             storage = made
-        }
-
-        /// This record's fields in storage of its own, with room for `capacity` of them.
-        func cloned(capacity: Int) -> Record {
-            var made = self
-            made.copyStorage(capacity: Swift.max(capacity, storage.uncheckedHeader.count))
-            return made
         }
 
         /// Adds a field whose name the record does not have, which the caller knows: no search.
