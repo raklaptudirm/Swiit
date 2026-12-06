@@ -53,7 +53,7 @@ extension Interpreter {
             guard stack.callers.count > entryDepth else { throw error }
             let caller = stack.callers.removeLast()
             defer { caller.releaseCallee() }
-            if caller.isMethod { abandonMethod(stack.methodExits.removeLast(), on: stack) }
+            stack.abandon(caller.exit, in: self)
             cursor = VMCursor(
                 function: caller.function,
                 code: caller.code,

@@ -153,8 +153,7 @@ extension Interpreter {
             setScopes(of: caller.function, from: callee, task)
         }
         stack.top = caller.base + caller.code.frameSize
-        var made: Value?
-        if caller.isMethod { made = try finishMethod(stack.methodExits.removeLast(), on: stack) }
+        let made = try stack.finish(caller.exit, in: self)
         stack.base[caller.destination] = made ?? result
         return nil
     }

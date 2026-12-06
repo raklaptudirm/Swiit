@@ -47,8 +47,20 @@ struct VMCaller {
     var hasScopes = false
     /// The call left the scopes as they were, so returning leaves them so.
     var sameScopes = false
-    /// A method the loop called with a scope of its own: its `MethodExit` is the last of `methodExits`.
-    var isMethod = false
+    /// What returning from the callee undoes besides leaving its frame.
+    var exit = Exit.none
+
+    /// What returning from a call undoes besides leaving the callee's frame, in plain words.
+    enum Exit: Equatable {
+        /// Nothing: a function's call, or a method's that leaves its receiver where it is.
+        case none
+        /// What the last of `VMStack.methodExits` says: a method's or an initializer's.
+        case method
+        /// A mutating method's receiver, which its frame held in its register of `self`, goes back to
+        /// the register, counted from the stack's start, it was moved out of; whether the method
+        /// returns or fails, as Swift keeps the changes.
+        case receiver(to: Int)
+    }
 
     /// What keeps the function a call runs alive while it does.
     enum Keeper {
@@ -92,7 +104,7 @@ struct VMCaller {
         base: Int,
         destination: Int,
         sameScopes: Bool = false,
-        isMethod: Bool = false
+        exit: Exit = .none
     ) {
         codeRef = .passUnretained(code)
         functionRef = .passUnretained(function)
@@ -102,7 +114,7 @@ struct VMCaller {
         self.base = base
         self.destination = destination
         self.sameScopes = sameScopes
-        self.isMethod = isMethod
+        self.exit = exit
     }
 
     var code: Code { codeRef.takeUnretainedValue() }
@@ -356,25 +368,61 @@ final class VMStack {
         callers.append(record)
     }
 
+    /// What returning from a call undoes besides leaving the callee's frame, which has ended: the
+    /// value a method's or an initializer's exit gives, if it gives one. Not inlined, so that the
+    /// loop's return stays as small as it is for a function's call.
+    @inline(never)
+    func finish(_ exit: VMCaller.Exit, in interpreter: Interpreter) throws -> Value? {
+        switch exit {
+        case .none:
+            return nil
+        case .method:
+            return try interpreter.finishMethod(methodExits.removeLast(), on: self)
+        case .receiver(let register):
+            base[register] = leftSelf
+            leftSelf = .nothing
+            return nil
+        }
+    }
+
+    /// `finish` for a frame an error left.
+    func abandon(_ exit: VMCaller.Exit, in interpreter: Interpreter) {
+        switch exit {
+        case .none:
+            break
+        case .method:
+            interpreter.abandonMethod(methodExits.removeLast(), on: self)
+        case .receiver(let register):
+            base[register] = leftSelf
+            leftSelf = .nothing
+        }
+    }
+
     /// The struct in a register, and in the cell of the global it was loaded from, if it was, moved out
     /// of there, so that the callee holds it alone while it changes it: into the callee's register
-    /// (`inPlace`) or into a cell. What the register of `self` starts with is returned, and the exit
-    /// that puts the struct back where it came from as the method returns or fails is pushed.
+    /// (`inPlace`) or into a cell. What the register of `self` starts with is returned, with the exit
+    /// that puts the struct back where it came from as the method returns or fails: a struct moved
+    /// from a register into a register goes back with no `MethodExit`.
     @inline(never)
-    func moveReceiver(at register: Int, of global: Binding.Cell?, inPlace: Bool) -> Value {
+    func moveReceiver(
+        at register: Int,
+        of global: Binding.Cell?,
+        inPlace: Bool
+    ) -> (Value, VMCaller.Exit) {
         let receiver = base[register]
         base[register] = .nothing
         global?.value = .nothing
         let back = global.map(MethodExit.WriteBack.cell) ?? .register(register)
         if inPlace {
+            if global == nil { return (receiver, .receiver(to: register)) }
             methodExits.append(
                 MethodExit(holder: .register, popsOwner: false, ending: .method(back))
             )
-            return receiver
+            return (receiver, .method)
         }
         let cell = Binding.Cell(receiver)
         methodExits.append(MethodExit(holder: .cell(cell), popsOwner: false, ending: .method(back)))
-        return .object(cell)
+        return (.object(cell), .method)
     }
 
     /// Room for `needed` registers. A stack that grows moves, so a pointer into it is taken again

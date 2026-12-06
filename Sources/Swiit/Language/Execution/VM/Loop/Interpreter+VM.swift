@@ -508,12 +508,11 @@ extension Interpreter {
                             // holds the struct, which it changes where it is.
                             let selfValue: Value
                             if fast.changesReceiver {
-                                selfValue = stack.moveReceiver(
+                                (selfValue, record.exit) = stack.moveReceiver(
                                     at: base + Int(receiver),
                                     of: methodSite.global?.cell,
                                     inPlace: facts.inPlaceSelf >= 0
                                 )
-                                record.isMethod = true
                             } else {
                                 selfValue = regs[Int(receiver)]
                             }
@@ -588,8 +587,8 @@ extension Interpreter {
                             }
                             stack.top = base + resumed.frameSize
                             var made: Value?
-                            if caller.isMethod {
-                                made = try finishMethod(stack.methodExits.removeLast(), on: stack)
+                            if caller.exit != .none {
+                                made = try stack.finish(caller.exit, in: self)
                             }
                             VMStack.put(made ?? result, at: stack.base + caller.destination)
                             regs = stack.base + base

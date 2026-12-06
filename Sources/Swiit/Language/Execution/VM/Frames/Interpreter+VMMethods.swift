@@ -556,7 +556,7 @@ extension Interpreter {
                 pc: frame.resumeAt,
                 base: cursor.base,
                 destination: frame.destination,
-                isMethod: true
+                exit: .method
             ),
             scopes: frame.savedScopes
         )

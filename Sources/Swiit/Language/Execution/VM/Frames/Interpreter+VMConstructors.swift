@@ -111,7 +111,7 @@ extension Interpreter {
             destination: cursor.base + Int(call.dst),
             sameScopes: true
         )
-        caller.isMethod = true
+        caller.exit = .method
         stack.push(caller)
         let register = code.selfRegister
         stack.methodExits.append(
