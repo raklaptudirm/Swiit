@@ -134,9 +134,12 @@ struct MethodExit {
         /// The register of `self` (`Code.SelfStorage.inPlace`). The end of the frame leaves the value
         /// in `VMStack.leftSelf`, since its registers are let go before its exit runs.
         case register
+        /// The value the frame started with, which nothing in it can change: an initializer's whose
+        /// body neither names `self` nor looks names up.
+        case unchanged(Value)
 
-        /// What `self` holds as the frame ends: read from the cell, or taken from where the frame
-        /// left it. Nil for `none`.
+        /// What `self` holds as the frame ends: read from the cell, taken from where the frame left
+        /// it, or the value it started with. Nil for `none`.
         func value(on stack: VMStack) -> Value? {
             switch self {
             case .none:
@@ -146,6 +149,8 @@ struct MethodExit {
             case .register:
                 let value = stack.leftSelf
                 stack.leftSelf = .nothing
+                return value
+            case .unchanged(let value):
                 return value
             }
         }

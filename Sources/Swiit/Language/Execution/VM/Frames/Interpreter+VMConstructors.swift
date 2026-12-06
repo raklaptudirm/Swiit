@@ -59,7 +59,6 @@ extension Interpreter {
         case .memberwise(let plan):
             return .made(constructMemberwise(made.type, plan, call.argumentBase))
         case .initializer(let initializer, let code, let sharesScopes):
-            guard typeExtensions[made.type.name]?.initializers == nil else { return .none }
             return try constructWithInitializer(
                 made.type,
                 ConstructorStart(initializer, code, sharesScopes: sharesScopes),
@@ -84,8 +83,10 @@ extension Interpreter {
             else { return .elsewhere }
             return .structure(CallSite.ConstructedStruct(type, .memberwise(plan)))
         }
-        // The one it has, or the one the checker chose among several, as `narrowed` takes it.
-        guard let initializer = chosen(initializers, by: site),
+        // The one it has, or the one the checker chose among several, as `narrowed` takes it; not
+        // where an extension adds more, which the tree evaluator's call chooses among.
+        guard typeExtensions[type.name]?.initializers == nil,
+            let initializer = chosen(initializers, by: site),
             let code = enterable(initializer, by: site)
         else { return .elsewhere }
         let making = CallSite.ConstructedStruct.Making.initializer(

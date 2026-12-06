@@ -42,10 +42,15 @@ struct HeldSelf {
         }
     }
 
-    /// The value an initializer makes: held in its register or a cell, whether or not the body names
-    /// `self`, because the value is read back as the initializer returns.
+    /// The value an initializer makes, which is read back as it returns: held in its register or a
+    /// cell, or kept as it starts by a body that does not name `self`. A body that looks names up
+    /// binds `self` in a scope of its own instead (`bindSelfInScope`).
     static func made(_ start: Value, as storage: Code.SelfStorage) -> HeldSelf {
-        if case .inPlace = storage { return HeldSelf(register: start, holder: .register) }
+        switch storage {
+        case .inPlace: return HeldSelf(register: start, holder: .register)
+        case .none: return HeldSelf(register: nil, holder: .unchanged(start))
+        case .value, .cell, .initializing: break
+        }
         let cell = Binding.Cell(start)
         return HeldSelf(
             register: storage.register == nil ? nil : .object(cell),
