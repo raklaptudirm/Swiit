@@ -105,6 +105,12 @@ private struct Failure: Encodable { var code: Int }
     #expect(try swiit.evaluate("answer") == 42)
     swiit.removeGlobal(named: "answer")
     #expect(throws: Diagnostic.self) { try swiit.evaluate("answer") }
+
+    // A name declared again, in a layer over the first, is removed from both.
+    _ = try swiit.evaluate("let twice = 1")
+    _ = try swiit.evaluate("let twice = 2")
+    swiit.removeGlobal(named: "twice")
+    #expect(throws: Diagnostic.self) { try swiit.evaluate("twice") }
 }
 
 @Test func aHostFunctionFailsWithADiagnosticOrEndsTheRun() throws {

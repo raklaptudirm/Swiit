@@ -163,7 +163,8 @@ extension Interpreter {
 
     /// Names the parser should know: builtins and globals, as variables or functions.
     func globalNames() -> [String: NameKind] {
-        scopes[0].bindings.merging(scopes[1].bindings) { $1 }
+        Dictionary(uniqueKeysWithValues: scopes[0].bindings.map { ($0.key, $0.value) })
+            .merging(scopes[1].layeredBindings) { $1 }
             .mapValues { binding in
                 if binding.isFunction { return .function }
                 if binding.isComputed { return .variable }

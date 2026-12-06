@@ -155,6 +155,7 @@ extension Interpreter {
             checkerMemory.globalTypes.merge(checker.declaredGlobals) { $1 }
             // The locals of its blocks, functions and closures in frames.
             let resolved = FrameResolver.resolve(program: checked)
+            layerGlobals(before: resolved)
             return try withFrame(size: resolved.frameSize) {
                 try run(resolved, observing: observer, onError: onError, finish: finish)
             }

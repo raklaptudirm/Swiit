@@ -40,6 +40,21 @@ extension Interpreter {
         return nil
     }
 
+    /// Starts a new layer of the globals before a run of `program` when it declares a name already
+    /// visible, a global or a builtin, so that what was made before keeps the declarations it
+    /// named, as Swift's REPL does (`Docs/binding.md`).
+    func layerGlobals(before program: Program) {
+        let (builtins, globals) = (scopes[0], scopes[1])
+        let redeclares = program.declaredNames.contains {
+            globals.binding(named: $0) != nil || builtins.bindings[$0] != nil
+        }
+        guard redeclares else { return }
+        // The run's own task and the main one, which the next runs and tasks start from.
+        let layer = Scope(enclosing: globals)
+        scopes[1] = layer
+        mainTask.scopes[1] = layer
+    }
+
     /// What a closure or nested function keeps of the scopes it's made in:
     /// the global ones, and only the local variables its body names, each
     /// shared with where it's declared. Keeping whole scopes would keep the

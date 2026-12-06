@@ -51,7 +51,7 @@ extension Interpreter {
             return lookup(name).map { symbols(of: name, binding: $0) } ?? []
         }
         // What was declared, then the core's builtins it doesn't shadow.
-        let declared = scopes[1].bindings
+        let declared = scopes[1].layeredBindings
         let core = scopes[0].bindings.filter { declared[$0.key] == nil }
         return (declared.sorted { $0.key < $1.key } + core.sorted { $0.key < $1.key })
             .flatMap { symbols(of: $0.key, binding: $0.value) }

@@ -342,3 +342,26 @@ private func interpreter(
     #expect(try swiit.typeExpression(ofExpression: "p as? P").description == "P?")
     #expect(try swiit.typeExpression(ofExpression: "[p as? P]").description == "[P?]")
 }
+
+@Test func codeWrittenBeforeARedeclarationKeepsTheDeclarationItSaw() throws {
+    // As in Swift: a name refers to the declaration visible where the code was written. A later
+    // run that declares it again shadows it for the code after, not for the code before.
+    let swiit = Interpreter()
+    _ = try swiit.evaluate("func f() -> Int { 1 }; let n = 10; func early() -> Int { f() + n }")
+    _ = try swiit.evaluate("func f() -> Int { 2 }; let n = 20")
+    #expect(try swiit.evaluate("early()") == 11)
+    #expect(try swiit.evaluate("f() + n") == 22)
+
+    // A global declared again is a new variable: the code before still reads and sets the old one.
+    _ = try swiit.evaluate("var count = 0; func bump() { count += 1 }")
+    _ = try swiit.evaluate("var count = 100")
+    _ = try swiit.evaluate("bump(); bump()")
+    #expect(try swiit.evaluate("count") == 100)
+}
+
+@Test func anOverloadInALaterRunAddsToTheVisibleOnes() throws {
+    let swiit = Interpreter()
+    _ = try swiit.evaluate(#"func k(_ x: Int) -> String { "int" }"#)
+    _ = try swiit.evaluate(#"func k(_ x: String) -> String { "text" }"#)
+    #expect(try swiit.evaluate(#"k(1) + " " + k("a")"#) == "int text")
+}

@@ -109,6 +109,26 @@ enum Statement: Equatable, Sendable {
     case whileLoop(WhileLoop)
 }
 
+extension Program {
+    /// The names its own statements declare: its variables, functions and types.
+    var declaredNames: Set<String> {
+        var names: Set<String> = []
+        for statement in statements {
+            switch statement {
+            case .declare(let name, _, _): names.insert(name)
+            case .declareLocal(let local, _, _): names.insert(local.name)
+            case .function(let decl), .declareLocalFunction(_, let decl): names.insert(decl.name)
+            case .structDecl(let decl): names.insert(decl.name)
+            case .classDecl(let decl): names.insert(decl.name)
+            case .enumDecl(let decl): names.insert(decl.name)
+            case .protocolDecl(let decl): names.insert(decl.name)
+            default: break
+            }
+        }
+        return names
+    }
+}
+
 extension Statement {
     /// A struct or enum declaration, which a block declares before it runs.
     var declaresType: Bool {

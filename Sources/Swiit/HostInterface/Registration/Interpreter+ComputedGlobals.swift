@@ -11,7 +11,7 @@ extension Interpreter {
     /// Unbinds a global the host or a script bound, so that scripts no longer see it.
     public func removeGlobal(named name: String) {
         inCurrentTask {
-            scopes[1].bindings[name] = nil
+            scopes[1].unbind(name)
             checkerMemory.globalTypes[name] = nil
         }
     }

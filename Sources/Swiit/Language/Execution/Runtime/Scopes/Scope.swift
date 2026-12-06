@@ -87,20 +87,33 @@ final class Scope {
     /// keep them alive, for names bound there after it was made (a local
     /// function declared further down).
     var fallbacks: [WeakScope] = []
+    /// For a layer of the program's globals: the layer under it, whose names it shadows. A run that
+    /// declares a name already visible starts a new layer, so that what was made before keeps
+    /// the declarations it named (`Docs/binding.md`).
+    let enclosing: Scope?
 
     init(_ bindings: [String: Binding] = [:]) {
         self.bindings = BindingTable(bindings)
+        enclosing = nil
+    }
+
+    /// A new layer of the globals, over `enclosing`.
+    init(enclosing: Scope) {
+        bindings = BindingTable()
+        self.enclosing = enclosing
     }
 
     init(table: BindingTable) {
         bindings = table
+        enclosing = nil
     }
 
     /// Declares a function by its name: another of that name is overloaded,
     /// unless the signature is the same, which replaces it.
     func declare(_ function: Function, named name: String) {
         var candidates = [function]
-        if let existing = bindings[name], existing.isFunction,
+        // One of a layer under this one is overloaded too, as a later run's adds to an earlier's.
+        if let existing = bindings[name] ?? enclosing?.binding(named: name), existing.isFunction,
             case .function(let callable) = existing.value.storage,
             let set = callable as? OverloadSet
         {
@@ -127,11 +140,24 @@ final class Scope {
     /// What `name` is bound to here, or where this scope was made.
     func binding(named name: String) -> Binding? {
         if let found = bindings[name] { return found }
-        if fallbacks.isEmpty { return nil }
         for fallback in fallbacks.reversed() {
             if let found = fallback.scope?.bindings[name] { return found }
         }
-        return nil
+        return enclosing?.binding(named: name)
+    }
+
+    /// Every name this scope and the layers under it bind, each as the newest one binds it.
+    var layeredBindings: [String: Binding] {
+        var all = enclosing?.layeredBindings ?? [:]
+        for (name, binding) in bindings { all[name] = binding }
+        return all
+    }
+
+    /// Unbinds `name` here and in every layer under this one, so that no layer under it shows
+    /// through.
+    func unbind(_ name: String) {
+        bindings[name] = nil
+        enclosing?.unbind(name)
     }
 }
 

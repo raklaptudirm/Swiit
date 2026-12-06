@@ -56,7 +56,7 @@ extension Interpreter {
     /// the host declare, and Swift's own that the core bridges (`String`, `Array`, `Date`).
     public var types: [Symbol.Nominal] {
         inCurrentTask {
-            let declared = scopes[1].bindings.sorted { $0.key < $1.key }
+            let declared = scopes[1].layeredBindings.sorted { $0.key < $1.key }
                 .compactMap { name, binding -> Symbol.Nominal? in
                     if case .object(let type as any DeclaredType) = binding.value.storage {
                         return typeSymbol(named: name, type)
