@@ -14,12 +14,7 @@ extension Interpreter {
         // The arguments are moved out of their registers into an array of the parameters, in order.
         let function = plan.function
         let arity = plan.fills.count
-        let pooled = arity < stack.argumentArrays.count
-        var values =
-            arity == 0
-            ? []
-            : (pooled ? stack.argumentArrays[arity].popLast() : nil)
-                ?? Array(repeating: .nothing, count: arity)
+        var values = stack.takeArgumentArray(count: arity)
         for index in 0..<arity {
             switch plan.fills[index] {
             case .argument(let position):
@@ -33,7 +28,7 @@ extension Interpreter {
             }
         }
 
-        defer { task.lastCallee = function }
+        defer { if task.lastCallee !== function { task.lastCallee = function } }
         let maxCallDepth = task.run.maxCallDepth
         guard callDepth < maxCallDepth else {
             throw RuntimeError("maximum call depth (\(maxCallDepth)) exceeded")
@@ -41,13 +36,7 @@ extension Interpreter {
         try checkInterrupt()
         let result = try plan.body(self, .nothing, values)
 
-        // The array goes back with its elements let go; one a body kept is copied by the first change.
-        if arity > 0, pooled {
-            values.withUnsafeMutableBufferPointer { buffer in
-                for index in 0..<arity { buffer[index] = .nothing }
-            }
-            stack.argumentArrays[arity].append(values)
-        }
+        stack.giveBack(consume values)
         return result
     }
 

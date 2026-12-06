@@ -393,6 +393,30 @@ final class VMStack {
     }
 }
 
+extension VMStack {
+    /// An array of `count` arguments for a native body to be given, every element `.nothing`: one
+    /// from `argumentArrays` where one waits, a new one otherwise.
+    func takeArgumentArray(count: Int) -> [Value] {
+        guard count > 0 else { return [] }
+        if count < argumentArrays.count, let waiting = argumentArrays[count].popLast() {
+            return waiting
+        }
+        return Array(repeating: .nothing, count: count)
+    }
+
+    /// Gives back an array `takeArgumentArray(count:)` gave, with its elements let go. One a body
+    /// kept is copied by the first change, so what the body kept is not touched. A caller passes its
+    /// array with `consume`: one it still holds is copied here instead of reused.
+    func giveBack(_ arguments: consuming [Value]) {
+        let count = arguments.count
+        guard count > 0, count < argumentArrays.count else { return }
+        arguments.withUnsafeMutableBufferPointer { buffer in
+            for index in buffer.indices { buffer[index] = .nothing }
+        }
+        argumentArrays[count].append(arguments)
+    }
+}
+
 /// The records of the callers of the frames that are running, in memory the loop pushes and pops
 /// without the checks an array makes (that its buffer is its own, and has room).
 final class CallerStack {

@@ -60,12 +60,7 @@ extension Interpreter {
         // The arguments are moved out of their registers into an array of the member's parameters,
         // with the defaults of those the call leaves out.
         let arity = plan.fills.count
-        let pooled = arity < stack.argumentArrays.count
-        var values =
-            arity == 0
-            ? []
-            : (pooled ? stack.argumentArrays[arity].popLast() : nil)
-                ?? Array(repeating: .nothing, count: arity)
+        var values = stack.takeArgumentArray(count: arity)
         if arity > 0 {
             values.withUnsafeMutableBufferPointer { buffer in
                 for index in 0..<arity {
@@ -93,13 +88,7 @@ extension Interpreter {
         do { result = try plan.positional(receiver ?? .nothing, values) } catch {
             throw hostFailure(error, in: plan.place)
         }
-        // The array goes back with its elements let go; one a body kept is copied by the first change.
-        if arity > 0, pooled {
-            values.withUnsafeMutableBufferPointer { buffer in
-                for index in 0..<arity { buffer[index] = .nothing }
-            }
-            stack.argumentArrays[arity].append(values)
-        }
+        stack.giveBack(consume values)
         return result
     }
 }

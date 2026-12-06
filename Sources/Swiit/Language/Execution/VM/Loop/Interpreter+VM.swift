@@ -360,6 +360,16 @@ extension Interpreter {
                             )
                             regs = stack.base + base
                             regs[Int(dst)] = value
+                        } else if case .native(let plan)? = site.resolution?.target {
+                            // `vmTarget(of:from:arguments:)` has just brought the resolution up to
+                            // date. A native body reads no local names, so no scope is made for `self`.
+                            let value = try callNative(
+                                plan,
+                                ConstructCall(site: site, dst: dst, argumentBase: argumentBase),
+                                on: stack
+                            )
+                            regs = stack.base + base
+                            regs[Int(dst)] = value
                         } else {
                             var cursor = VMCursor(
                                 function: function,

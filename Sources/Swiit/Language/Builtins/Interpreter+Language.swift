@@ -325,8 +325,6 @@ extension Interpreter {
                         ],
                         returns: type,
                         body: { arguments in
-                            var values = [arguments[0], arguments[1]]
-                            if case .list(let rest) = arguments[2].storage { values += rest }
                             func before(_ a: Value, _ b: Value) -> Bool {
                                 switch (a.storage, b.storage) {
                                 case (.int(let x), .int(let y)): return x < y
@@ -335,10 +333,17 @@ extension Interpreter {
                                 default: return false
                                 }
                             }
-                            var best = values[0]
-                            for value in values.dropFirst()
-                            where picksLess ? before(value, best) : before(best, value) {
-                                best = value
+
+                            // The arguments are compared where they are, with no array made of them.
+                            var best = arguments[0]
+                            func consider(_ value: Value) {
+                                if picksLess ? before(value, best) : before(best, value) {
+                                    best = value
+                                }
+                            }
+                            consider(arguments[1])
+                            if case .list(let rest) = arguments[2].storage {
+                                rest.forEach(consider)
                             }
                             return best
                         }
