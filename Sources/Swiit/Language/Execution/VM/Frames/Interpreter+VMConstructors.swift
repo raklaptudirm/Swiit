@@ -55,11 +55,15 @@ extension Interpreter {
         _ cursor: inout VMCursor,
         _ stack: VMStack
     ) throws -> Construction {
+        let caller = ObjectIdentifier(cursor.function)
         switch made.making {
         case .memberwise(let plan):
+            call.site.noteConstruct(
+                .memberwise(.passUnretained(made.type), .passUnretained(plan)),
+                by: caller
+            )
             return .made(constructMemberwise(made.type, plan, call.argumentBase))
         case .initializer(let initializer, let code, let sharesScopes):
-            let caller = cursor.function
             let entered = try constructWithInitializer(
                 made.type,
                 ConstructorStart(initializer, code, sharesScopes: sharesScopes),
@@ -67,72 +71,155 @@ extension Interpreter {
                 &cursor,
                 stack
             )
-            if sharesScopes, code.entersWithoutScope, let starting = made.type.startingFields {
-                call.site.noteConstruct(
-                    made,
-                    initializer,
-                    code,
-                    by: ObjectIdentifier(caller),
-                    starting: starting
+            if sharesScopes, code.entersWithoutScope, case .literals = made.type.start {
+                let making = CallSite.LoopConstruct.Making.structure(
+                    .passUnretained(made.type),
+                    CallSite.LoopConstruct.Entered(initializer, code)
                 )
+                call.site.noteConstruct(making, by: caller)
             }
             return entered
         }
     }
 
-    /// The frame of a struct's initializer a site found for the loop (`CallSite.LoopConstruct`),
-    /// entered as `pushConstructor` enters it, in the scopes the caller runs in: the value starts as
-    /// the type's defaults, which are all literals.
+    /// The value a site found for the loop makes (`CallSite.LoopConstruct`): made from the registers,
+    /// or nil where the frame of its initializer was entered, as `pushConstructor` enters it, in the
+    /// scopes the caller runs in.
+    @inline(__always)
+    func construct(
+        _ making: CallSite.LoopConstruct.Making,
+        _ call: ConstructCall,
+        _ cursor: inout VMCursor,
+        _ stack: VMStack
+    ) throws -> Value? {
+        switch making {
+        case .memberwise(let type, let plan):
+            return constructMemberwise(
+                type.takeUnretainedValue(),
+                plan.takeUnretainedValue(),
+                call.argumentBase
+            )
+        case .structure(let type, let entered):
+            try enterInitializer(entered, of: type, call, &cursor, stack)
+            return nil
+        case .instance(let type, let entered):
+            try enterInitializer(entered, of: type, call, &cursor, stack)
+            return nil
+        }
+    }
+
+    /// The frame of a struct's initializer a site found for the loop, on a value that starts as the
+    /// type's defaults.
     @inline(never)
-    func enterInitializer(
-        _ known: CallSite.LoopConstruct,
+    private func enterInitializer(
+        _ entered: CallSite.LoopConstruct.Entered,
+        of type: Unmanaged<StructType>,
         _ call: ConstructCall,
         _ cursor: inout VMCursor,
         _ stack: VMStack
     ) throws {
+        unowned(unsafe) let type = type.takeUnretainedValue()
+        try checkFrameDepth()
+        let start = Value(record: try startingRecord(of: type))
+        task.failedInit = false
+        try checkInterrupt()
+        enterInitializer(entered, start, .structValue(type), call, &cursor, stack)
+    }
+
+    /// The frame of a class's initializer a site found for the loop, on a new instance.
+    @inline(never)
+    private func enterInitializer(
+        _ entered: CallSite.LoopConstruct.Entered,
+        of type: Unmanaged<ClassType>,
+        _ call: ConstructCall,
+        _ cursor: inout VMCursor,
+        _ stack: VMStack
+    ) throws {
+        unowned(unsafe) let type = type.takeUnretainedValue()
+        try checkFrameDepth()
+        let instance = try newInstance(of: type)
+        task.failedInit = false
+        try checkInterrupt()
+        let saved = task.calledSuperInit
+        task.calledSuperInit = false
+        let completion = MethodExit.Completion.classInstance(
+            instance,
+            entered.initializer.takeUnretainedValue(),
+            savedSuperInit: saved
+        )
+        enterInitializer(entered, .object(instance), completion, call, &cursor, stack)
+    }
+
+    /// A frame may be entered: the call depth is below the run's limit.
+    @inline(__always)
+    private func checkFrameDepth() throws {
         let maxCallDepth = task.run.maxCallDepth
         guard task.callDepth < maxCallDepth else {
             throw RuntimeError("maximum call depth (\(maxCallDepth)) exceeded")
         }
-        try checkInterrupt()
-        unowned(unsafe) let type = known.type.takeUnretainedValue()
-        unowned(unsafe) let code = known.code.takeUnretainedValue()
-        let start = Value(record: known.starting)
-        task.failedInit = false
+    }
+
+    /// Pushes the frame of an initializer the loop entered before, on `start`, in the scopes the
+    /// caller runs in, and moves the cursor to its first instruction.
+    @inline(__always)
+    // swiftlint:disable:next function_parameter_count - the start and the completion are moved in
+    private func enterInitializer(
+        _ entered: CallSite.LoopConstruct.Entered,
+        _ start: consuming Value,
+        _ completion: consuming MethodExit.Completion,
+        _ call: ConstructCall,
+        _ cursor: inout VMCursor,
+        _ stack: VMStack
+    ) {
+        unowned(unsafe) let initializer = entered.initializer.takeUnretainedValue()
+        unowned(unsafe) let code = entered.code.takeUnretainedValue()
+        // The class is pushed for `super`, which only a body that names it asks for.
+        let owner = superclassOwner(of: initializer, code)
+        if let owner { task.owners.append(owner) }
 
         var caller = VMCaller(
             codeRef: .passUnretained(cursor.code),
             functionRef: .passUnretained(cursor.function),
-            calleeRef: known.initializer,
+            calleeRef: entered.initializer,
             // The initializer the site found, which its resolution holds.
             keeper: .caller,
             pc: cursor.pc,
             base: cursor.base,
             destination: cursor.base + Int(call.dst),
-            sameScopes: true
+            // A body with a register of `self` may make the scope that binds it by name
+            // (`makeSelfScope`), for `super` or what looks names up: returning lets go of it by
+            // giving the caller its scopes again.
+            sameScopes: code.selfRegister == nil
         )
         caller.exit = .method
         stack.push(caller)
-        let register = code.selfRegister
-        stack.methodExits.append(
-            MethodExit(
-                holder: register == nil ? .unchanged(start) : .register,
-                popsOwner: false,
-                ending: .initializer(.structValue(type))
-            )
-        )
         task.callDepth += 1
 
         let frameEnd = call.argumentBase + code.frameSize
         stack.ensure(frameEnd)
         stack.top = frameEnd
-        cursor = VMCursor(
-            function: known.initializer.takeUnretainedValue(),
-            code: code,
-            base: call.argumentBase,
-            pc: 0
+        cursor = VMCursor(function: initializer, code: code, base: call.argumentBase, pc: 0)
+
+        // `self` is held as `HeldSelf.made` holds it.
+        let holder: MethodExit.SelfHolder
+        switch code.selfStorage {
+        case .none:
+            holder = .unchanged(consume start)
+        case .inPlace(let register, _):
+            holder = .register
+            stack.base[call.argumentBase + Int(register)] = consume start
+        case .value(let register), .cell(let register), .initializing(let register):
+            let cell = Binding.Cell(consume start)
+            holder = .cell(cell)
+            stack.base[call.argumentBase + Int(register)] = .object(cell)
+        }
+        stack.methodExits.append(
+            MethodExit(
+                holder: holder,
+                popsOwner: owner != nil,
+                ending: .initializer(consume completion)
+            )
         )
-        if let register { stack.base[call.argumentBase + Int(register)] = start }
     }
 
     /// The struct or class a call makes a value of, as the loop makes it: by the memberwise
@@ -246,32 +333,43 @@ extension Interpreter {
     /// The record a new value of `type` starts as, before an initializer sets the rest: the defaults.
     /// When they are all literals they are the same each time, and every value starts as the one
     /// record, which an initializer's first change copies, with room for every stored property.
+    @inline(__always)
     private func startingRecord(of type: StructType) throws -> Value.Record {
-        if !type.hasStartingFields {
-            type.hasStartingFields = true
-            let literals = type.stored.allSatisfy { property in
-                guard let defaultValue = property.defaultValue else { return true }
-                if case .literal = defaultValue { return true }
-                return false
-            }
-            if literals {
-                var fields = Value.Record(typeRef: type.typeRef, capacity: type.stored.count)
-                for property in type.stored {
-                    if case .literal(let literal)? = property.defaultValue {
-                        fields.appendDistinct(property.name, literal)
-                    }
-                }
-                type.startingFields = fields
-            }
+        switch type.start {
+        case .literals(let fields): fields
+        case .unknown, .evaluated: try workedOutStart(of: type)
         }
-        if let fields = type.startingFields { return fields }
-        var start = Value.Record(typeRef: type.typeRef, capacity: type.stored.count)
+    }
+
+    /// `startingRecord` for a type whose start is not known yet, or whose defaults are evaluated for
+    /// each value.
+    @inline(never)
+    private func workedOutStart(of type: StructType) throws -> Value.Record {
+        if case .unknown = type.start {
+            type.start = start(of: type)
+            if case .literals(let fields) = type.start { return fields }
+        }
+        var record = Value.Record(typeRef: type.typeRef, capacity: type.stored.count)
         for property in type.stored {
             if let defaultValue = property.defaultValue {
-                start[property.name] = try storedValue(defaultValue, for: property, of: type)
+                record[property.name] = try storedValue(defaultValue, for: property, of: type)
             }
         }
-        return start
+        return record
+    }
+
+    /// What the values of `type` start as: the fields of the literal defaults, when every default is
+    /// one.
+    private func start(of type: StructType) -> StructType.Start {
+        var fields = Value.Record(typeRef: type.typeRef, capacity: type.stored.count)
+        for property in type.stored {
+            switch property.defaultValue {
+            case nil: continue
+            case .literal(let literal)?: fields.appendDistinct(property.name, literal)
+            default: return .evaluated
+            }
+        }
+        return .literals(fields)
     }
 
     /// An initializer of the type's own, entered as a frame of the loop: the defaults are the start of the
@@ -285,10 +383,7 @@ extension Interpreter {
         _ stack: VMStack
     ) throws -> Construction {
         let (initializer, code) = (start.initializer, start.code)
-        let maxCallDepth = task.run.maxCallDepth
-        guard task.callDepth < maxCallDepth else {
-            throw RuntimeError("maximum call depth (\(maxCallDepth)) exceeded")
-        }
+        try checkFrameDepth()
         let fields = try startingRecord(of: type)
         task.failedInit = false
         try checkInterrupt()
@@ -319,10 +414,41 @@ extension Interpreter {
         _ stack: VMStack
     ) throws -> Construction {
         let type = made.type
-        let maxCallDepth = task.run.maxCallDepth
-        guard task.callDepth < maxCallDepth else {
-            throw RuntimeError("maximum call depth (\(maxCallDepth)) exceeded")
+        try checkFrameDepth()
+        let instance = try newInstance(of: type)
+        guard case .one(let initializer, let code, let sharesScopes) = made.initializer else {
+            try checkAllSet(instance)
+            clearArguments(call)
+            return .made(.object(instance))
         }
+        task.failedInit = false
+        try checkInterrupt()
+        let saved = task.calledSuperInit
+        task.calledSuperInit = false
+        if sharesScopes, code.entersWithoutScope, type.instancePlan.startsAsLiterals {
+            let making = CallSite.LoopConstruct.Making.instance(
+                .passUnretained(type),
+                CallSite.LoopConstruct.Entered(initializer, code)
+            )
+            call.site.noteConstruct(making, by: ObjectIdentifier(cursor.function))
+        }
+        pushConstructor(
+            ConstructorFrame(
+                initializer: initializer,
+                code: code,
+                sharesScopes: sharesScopes,
+                receiver: .object(instance),
+                completion: .classInstance(instance, initializer, savedSuperInit: saved)
+            ),
+            call,
+            &cursor,
+            stack
+        )
+        return .entered
+    }
+
+    /// A new instance of `type`, its properties as they are declared, which an initializer then sets.
+    private func newInstance(of type: ClassType) throws -> ClassInstance {
         let plan = type.instancePlan
         let instance = ClassInstance(type: type, storage: FieldTable(capacity: plan.names.count))
         for index in plan.names.indices {
@@ -338,28 +464,7 @@ extension Interpreter {
         if plan.hasDeinit {
             instance.onRelease = { [weak self] released in self?.release(released) }
         }
-        guard case .one(let initializer, let code, let sharesScopes) = made.initializer else {
-            try checkAllSet(instance)
-            clearArguments(call)
-            return .made(.object(instance))
-        }
-        task.failedInit = false
-        try checkInterrupt()
-        let saved = task.calledSuperInit
-        task.calledSuperInit = false
-        pushConstructor(
-            ConstructorFrame(
-                initializer: initializer,
-                code: code,
-                sharesScopes: sharesScopes,
-                receiver: .object(instance),
-                completion: .classInstance(instance, initializer, savedSuperInit: saved)
-            ),
-            call,
-            &cursor,
-            stack
-        )
-        return .entered
+        return instance
     }
 
     /// Every stored property of an instance must have been set, but a `lazy` one.
@@ -382,7 +487,7 @@ extension Interpreter {
         // An initializer whose body looks names up but has no register for `self` keeps the scope of
         // its own that it always had; any other runs in the scopes it captured, and the scope that
         // binds `self` by name is made when something looks for it (`ensureSelfScope`).
-        let ownScope = code.selfRegister == nil && code.looksUpNames
+        let ownScope = !code.entersWithoutScope
         let extended = task.scopes.count != cursor.code.capturedCount
         let saved: [Scope]? = ownScope || extended ? task.scopes : nil
         let held: HeldSelf
@@ -421,7 +526,7 @@ extension Interpreter {
 extension Interpreter {
     /// `constructOrCall` from the loop, which may look names up (`self`, for one): a function of its
     /// own, so that what that needs is not in the loop. A struct's initializer the site found for
-    /// this caller (`CallSite.LoopConstruct`) is entered first, with no name looked up.
+    /// this caller (`CallSite.LoopConstruct`) is made first, with no name looked up.
     @inline(never)
     func constructOrCallLookingUp(
         _ call: ConstructCall,
@@ -429,13 +534,12 @@ extension Interpreter {
         _ stack: VMStack
     ) throws -> Value? {
         let (function, code, base) = (cursor.function, cursor.code, cursor.base)
-        // A struct's initializer this caller entered before, in the scopes it runs in.
+        // A value this caller made before, made as it was, in the scopes it runs in.
         if let known = call.site.loopConstruct, known.version == globalsVersion,
             known.caller == ObjectIdentifier(function),
             task.scopes.count == code.capturedCount
         {
-            try enterInitializer(known, call, &cursor, stack)
-            return nil
+            return try construct(known.making, call, &cursor, stack)
         }
         return try withSelfInScope(function, code, base: base, on: stack) {
             try constructOrCall(call, &cursor, stack)

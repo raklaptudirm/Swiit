@@ -248,6 +248,8 @@ final class InstancePlan {
     let hasDeinit: Bool
     /// It comes from a class, whose `init()` an initializer that does not call `super.init` runs.
     let hasSuperclass: Bool
+    /// No default is evaluated for each instance.
+    let startsAsLiterals: Bool
 
     init(_ properties: [PropertyDecl], hasDeinit: Bool, hasSuperclass: Bool) {
         self.hasSuperclass = hasSuperclass
@@ -262,6 +264,9 @@ final class InstancePlan {
             if property.defaultValue != nil { return .evaluated }
             if property.mutable, property.type?.optionalWrapped != nil { return .value(.nothing) }
             return .absent
+        }
+        startsAsLiterals = !starts.contains { start in
+            if case .evaluated = start { true } else { false }
         }
     }
 }

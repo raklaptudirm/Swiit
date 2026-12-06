@@ -59,9 +59,9 @@ final class CallSite {
     /// the caller that last made the call, in what the loop reads without counting a reference: set
     /// as that caller makes it (`noteCall`), while `resolution` keeps the function and code alive.
     @exclusivity(unchecked) private(set) var loopCall: LoopCall?
-    /// A `resolution` found in the globals that is a struct's initializer the loop enters, for the
-    /// caller that last made the call, which shares its scopes: set as that caller makes it
-    /// (`noteConstruct`), while `resolution` keeps the type, the initializer and its code alive.
+    /// A `resolution` found in the globals that makes a value the loop makes, for the caller that
+    /// last made the call: set as that caller makes it (`noteConstruct`), while `resolution` keeps
+    /// what it names alive.
     @exclusivity(unchecked) private(set) var loopConstruct: LoopConstruct?
 
     init(name: String?, callee: Expr, labels: [String?], overload: Int? = nil) {
@@ -94,23 +94,14 @@ final class CallSite {
         )
     }
 
-    /// Makes the loop's copy of a call that makes a value of `made` by entering its initializer, for
-    /// `caller`, which shares the initializer's scopes, when the name was found in the globals.
-    func noteConstruct(
-        _ made: ConstructedStruct,
-        _ initializer: Function,
-        _ code: Code,
-        by caller: ObjectIdentifier,
-        starting: Value.Record
-    ) {
+    /// Makes the loop's copy of a call that makes a value, for `caller`, when the name was found in
+    /// the globals.
+    func noteConstruct(_ making: LoopConstruct.Making, by caller: ObjectIdentifier) {
         guard let resolution, case .globals = resolution.found.scopes else { return }
         loopConstruct = LoopConstruct(
             version: resolution.found.version,
             caller: caller,
-            type: .passUnretained(made.type),
-            initializer: .passUnretained(initializer),
-            code: .passUnretained(code),
-            starting: starting
+            making: making
         )
     }
 
@@ -155,16 +146,33 @@ final class CallSite {
         let sharesScopes: Bool
     }
 
-    /// A struct's initializer the loop enters, in plain words, for one caller that shares its scopes:
-    /// the loop takes it for that caller while `globalsVersion` is `version`. The value starts as
-    /// `starting`, the type's defaults, all literals, which the initializer's first change copies.
+    /// How the loop makes the value a call makes, in plain words, for one caller: the loop takes it for that caller while `globalsVersion` is `version`.
     struct LoopConstruct {
         let version: Int
         let caller: ObjectIdentifier
-        let type: Unmanaged<StructType>
-        let initializer: Unmanaged<Function>
-        let code: Unmanaged<Code>
-        let starting: Value.Record
+        let making: Making
+
+        enum Making {
+            /// A struct's value, made from the arguments by its memberwise initializer.
+            case memberwise(Unmanaged<StructType>, Unmanaged<MemberwisePlan>)
+            /// A struct's value, which starts as the type's defaults, all literals, which the
+            /// initializer's first change copies.
+            case structure(Unmanaged<StructType>, Entered)
+            /// A class's instance, whose properties start as literals or nothing.
+            case instance(Unmanaged<ClassType>, Entered)
+        }
+
+        /// An initializer the loop enters in the scopes its caller runs in, which it shares.
+        struct Entered {
+            let initializer: Unmanaged<Function>
+            let code: Unmanaged<Code>
+
+            init(_ initializer: Function, _ code: Code) {
+                (self.initializer, self.code) = (
+                    .passUnretained(initializer), .passUnretained(code)
+                )
+            }
+        }
     }
 
     /// How a call's arguments go to the parameters of the function it calls.

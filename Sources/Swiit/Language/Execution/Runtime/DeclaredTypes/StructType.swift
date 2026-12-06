@@ -34,12 +34,21 @@ final class StructType: LanguageObject, DeclaredType, @unchecked Sendable {
     /// constructs a value through it (`Interpreter.memberwisePlan(of:)`).
     @exclusivity(unchecked) var memberwisePlan: MemberwisePlan?
     @exclusivity(unchecked) var hasMemberwisePlan = false
-    /// The fields a new value starts with, when every default is a literal, so that they need not be
-    /// worked out again (`Interpreter.startingRecord(of:)`).
-    @exclusivity(unchecked) var startingFields: Value.Record?
-    @exclusivity(unchecked) var hasStartingFields = false
+    /// What a new value starts as, before an initializer sets the rest (`Interpreter.startingRecord(of:)`).
+    @exclusivity(unchecked) var start = Start.unknown
     /// What runs before and after a stored property changes.
     var observers: [String: (willSet: Function?, didSet: Function?)] = [:]
+
+    /// What the values of a struct start as, worked out the first time one is made.
+    enum Start {
+        /// Not worked out yet.
+        case unknown
+        /// Every default is a literal: the fields each value starts with, the same each time, with
+        /// room for every stored property.
+        case literals(Value.Record)
+        /// A default is an expression, evaluated for each value.
+        case evaluated
+    }
 
     /// A stored static property's value, kept on the type.
     final class StaticValue {

@@ -2614,5 +2614,11 @@
   "source": "enum Bad: Error { case k(Int) }\nstruct P {\n    var x = 1\n    var y = [0]\n    init(k: Int) throws {\n        if k > 2 { x = k }\n        y.append(k)\n        if k == 3 { throw Bad.k(k) }\n    }\n}\nstruct Maker {\n    var made: [P] = []\n    mutating func make(_ k: Int) { if let p = try? P(k: k) { made.append(p) } }\n}\nfunc f() -> String {\n    var m = Maker()\n    var failed = 0\n    for k in 0..<5 {\n        do { m.made.append(try P(k: k)) } catch { failed += 1 }\n        m.make(k)\n    }\n    return m.made.map { \"\\($0.x)\\($0.y)\" }.joined(separator: \",\") + \" \\(failed)\"\n}\nprint(f())\n",
   "expected": "1[0, 0],1[0, 0],1[0, 1],1[0, 1],1[0, 2],1[0, 2],4[0, 4],4[0, 4] 1\n",
   "status": "ok"
+ },
+ {
+  "name": "instances of a subclass made in a loop, through super.init, an initializer that throws before it and a deinit, beside a memberwise struct",
+  "source": "enum Bad: Error { case no(Int) }\nvar log: [String] = []\nclass Base {\n    var id: Int\n    var tag = \"b\"\n    init(id: Int) { self.id = id }\n    deinit { log.append(\"gone \\(id)\") }\n}\nclass Child: Base {\n    var extra: Int? = nil\n    init(n: Int) throws {\n        if n == 2 { throw Bad.no(n) }\n        super.init(id: n * 10)\n        extra = n\n        tag = \"c\\(n)\"\n    }\n}\nstruct Pair { var a: Int; var b: String }\nfunc f() -> String {\n    var out: [String] = []\n    for n in 0..<4 {\n        let pair = Pair(a: n, b: \"p\\(n)\")\n        do {\n            let c = try Child(n: n)\n            out.append(\"\\(c.id) \\(c.tag) \\(c.extra ?? -1) \\(pair.a)\\(pair.b)\")\n        } catch {\n            out.append(\"failed \\(n)\")\n        }\n    }\n    return out.joined(separator: \", \")\n}\nprint(f())\nprint(log)\n",
+  "expected": "0 c0 0 0p0, 10 c1 1 1p1, failed 2, 30 c3 3 3p3\n[\"gone 0\", \"gone 10\", \"gone 30\"]\n",
+  "status": "ok"
  }
 ]

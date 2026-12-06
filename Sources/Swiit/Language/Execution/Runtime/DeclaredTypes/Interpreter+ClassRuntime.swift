@@ -251,8 +251,10 @@ extension Interpreter {
     // MARK: Releasing
 
     /// An instance went away: its `deinit` runs at the next statement, not here, where the
-    /// interpreter may be in the middle of changing its scopes.
+    /// interpreter may be in the middle of changing its scopes. One whose initializer failed before
+    /// every stored property was set runs none, as in Swift.
     func release(_ released: ClassInstance) {
+        guard released.plan.required.allSatisfy({ released.storage[$0] != nil }) else { return }
         let clone = ClassInstance(type: released.type, storage: released.storage)
         pendingDeinits.withLock {
             $0.append(clone)
