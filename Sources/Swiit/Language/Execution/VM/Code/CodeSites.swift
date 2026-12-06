@@ -266,9 +266,6 @@ final class MethodSite {
     /// counting a reference: one that undoes nothing as it returns, set by a call that was one.
     /// `found` keeps its function and code alive.
     @exclusivity(unchecked) var fast: FastMethod?
-    /// Where a struct's field it reads (`lookup` `.getter`) was among the fields last time, looked at
-    /// first next time.
-    @exclusivity(unchecked) var position = 0
 
     /// Where the method is looked for.
     enum Lookup {
@@ -277,8 +274,12 @@ final class MethodSite {
         case member(overload: Int?)
         /// `super.name(…)`: the one method of the name the class above the running method's has.
         case superclass
-        /// A computed property read: the getter the receiver's type declares for the name.
+        /// A property read: the receiver's stored field, or the getter its type declares for the
+        /// name.
         case getter
+        /// A struct's stored property the checker found at `position` among the type's stored
+        /// properties, which is where a value of it holds the field (`Expr.stored`).
+        case stored(position: Int)
         /// The method the checker chose: the one at `overload` among those of the name an extension
         /// of `owner` (a type or a protocol) adds, whatever the receiver.
         case extensionMethod(owner: String, overload: Int)
@@ -290,6 +291,14 @@ final class MethodSite {
         /// choice.
         var overload: Int? {
             if case .member(let overload) = self { overload } else { nil }
+        }
+
+        /// It reads a property, stored or computed.
+        var readsProperty: Bool {
+            switch self {
+            case .getter, .stored: true
+            case .member, .superclass, .extensionMethod, .signature: false
+            }
         }
     }
 
@@ -374,10 +383,19 @@ final class MemberSite {
     let mutatesStruct: Bool
     /// It is set in an initializer: a field is made, and a `let` one may be, and no observer runs.
     let initializing: Bool
+    /// What the checker found the field to be.
+    let declared: Declared
     /// How the field is set in values of one type, found while the names had one version.
     @exclusivity(unchecked) var found: Found?
-    /// Where the field was among a struct's fields last time, looked at first next time.
-    @exclusivity(unchecked) var position = 0
+
+    /// What the checker found a field to be.
+    enum Declared {
+        /// A struct's stored property that is set where it is, at `position` among the type's stored
+        /// properties, which is where a value of it holds the field (`Assignment.Step.stored`).
+        case stored(position: Int)
+        /// Whatever the type of the value says, found as it is set (`found`).
+        case byValue
+    }
 
     struct Found {
         let version: Int
@@ -394,10 +412,16 @@ final class MemberSite {
         case general
     }
 
-    init(name: String, mutatesStruct: Bool, initializing: Bool = false) {
+    init(
+        name: String,
+        mutatesStruct: Bool,
+        initializing: Bool = false,
+        declared: Declared = .byValue
+    ) {
         self.name = name
         self.mutatesStruct = mutatesStruct
         self.initializing = initializing
+        self.declared = declared
     }
 }
 

@@ -116,10 +116,18 @@ struct Assignment: Equatable, Sendable {
         /// A subscript step, with the subscript the checker chose: the one at that position. Only
         /// the checker makes these.
         indirect case chosen(Step, overload: Int)
+        /// A member step that is a stored property of a struct, at that position among the type's
+        /// stored properties, as `Expr.stored` says. Only the checker makes these.
+        indirect case stored(Step, position: Int)
 
         /// The step, naming the subscript the checker chose where it chose among several.
         func choosing(_ overload: Int?) -> Step {
             overload.map { .chosen(self, overload: $0) } ?? self
+        }
+
+        /// The step as the tree evaluator takes it, which finds a stored property by its name.
+        var byName: Step {
+            if case .stored(let inner, _) = self { inner } else { self }
         }
     }
 

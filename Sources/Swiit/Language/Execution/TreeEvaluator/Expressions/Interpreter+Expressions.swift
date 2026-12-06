@@ -18,6 +18,9 @@ extension Interpreter {
         case .annotated, .unary, .binary, .index, .subscripted, .indexDefault, .cast, .decidedCast,
             .decidedType:
             return try evaluateOperation(expr)
+        case .stored(let inner, _):
+            // Found by its name: the position is the VM's.
+            return try evaluate(inner)
         case .typeValue(_, let value?):
             return value
         case .existential(let inner, let type):

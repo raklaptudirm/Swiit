@@ -308,6 +308,7 @@ extension FrameResolver {
         case .indexDefault(let key, let fallback):
             .indexDefault(expression(key), expression(fallback))
         case .chosen(let inner, let overload): .chosen(self.step(inner), overload: overload)
+        case .stored(let inner, let position): .stored(self.step(inner), position: position)
         default: step
         }
     }
@@ -375,6 +376,8 @@ extension FrameResolver {
             return .specialized(expression(inner), types)
         case .member(let base, let name):
             return .member(expression(base), name)
+        case .stored(let inner, let position):
+            return .stored(expression(inner), position: position)
         case .bridged(let type, let member, let receiver, let arguments):
             return .bridged(
                 type: type,

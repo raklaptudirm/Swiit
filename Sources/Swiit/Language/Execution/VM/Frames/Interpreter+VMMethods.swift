@@ -107,7 +107,7 @@ extension Interpreter {
             method = found(site, .any, from: caller) {
                 chosenMethod(site, owner: owner, overload: overload, from: caller)
             }
-        case .member, .getter, .signature:
+        case .member, .getter, .stored, .signature:
             switch receiver.storage {
             case .structure(let structure):
                 guard let receiver = structure.typeRefIfAny.flatMap(ReceiverType.init) else {
@@ -168,7 +168,7 @@ extension Interpreter {
         of type: ClassType,
         from caller: Function
     ) -> MethodSite.Method? {
-        if case .getter = site.lookup {
+        if site.lookup.readsProperty {
             guard !Interpreter.namesSpecialMember(site.name),
                 !type.allStored.contains(where: { $0.name == site.name }),
                 let getter = type.computedProperty(site.name), !getter.isThrowing,
@@ -197,7 +197,7 @@ extension Interpreter {
         of record: Value.Record,
         from caller: Function
     ) -> MethodSite.Method? {
-        if case .getter = site.lookup {
+        if site.lookup.readsProperty {
             guard !Interpreter.namesSpecialMember(site.name), record[site.name] == nil,
                 let type = structType(of: record), let getter = type.members.computed[site.name],
                 !getter.isThrowing, getter.parameters.isEmpty, let code = compiled(getter),
@@ -280,7 +280,7 @@ extension Interpreter {
             default: false
             }
         switch site.lookup {
-        case .superclass, .getter: return
+        case .superclass, .getter, .stored: return
         case .member, .extensionMethod, .signature: break
         }
         guard case .asWritten = target.method.arguments,

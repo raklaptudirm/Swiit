@@ -95,7 +95,7 @@ extension SwiftPrinter {
         case .subscripted(let list): "[\(arguments(list))]"
         case .unwrap: "!"
         case .optionalChain: "?"
-        case .chosen(let inner, _): stepText(inner)
+        case .chosen(let inner, _), .stored(let inner, _): stepText(inner)
         }
     }
 

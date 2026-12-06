@@ -66,8 +66,8 @@ extension TypeChecker {
         case .member(let name):
             return try assignedMember(name, of: type, in: &assignment, at: index)
 
-        case .chosen(let step, _):
-            // Checked again: the subscript is chosen again.
+        case .chosen(let step, _), .stored(let step, _):
+            // Checked again: the subscript is chosen again, or the position found again.
             assignment.path[index] = step
             return try assignmentStep(&assignment, at: index, from: type)
 
@@ -172,6 +172,9 @@ extension TypeChecker {
                 throw TypeError(
                     "cannot assign to '\(name)': it's a 'let' property of \(structName)"
                 )
+            }
+            if let position = storedPosition(of: name, in: type) {
+                assignment.path[index] = .stored(.member(name), position: position)
             }
             return substitute(property.type, typeArguments(of: type))
         }

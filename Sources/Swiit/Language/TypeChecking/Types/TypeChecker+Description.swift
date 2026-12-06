@@ -86,6 +86,8 @@ struct TypeProfile {
     /// What the program declared it as; nil for a type it did not declare (a Swift type an
     /// extension adds to).
     var kind: Symbol.Nominal.Kind?
+    /// A struct's stored properties, in declaration order: where a value of it holds each.
+    var storedNames: [String] = []
     var superclass: String?
     var conformances: [String] = []
     /// The protocols a protocol takes in.

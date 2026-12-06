@@ -427,11 +427,7 @@ extension Interpreter {
                         // The site and its name, read without counting a reference.
                         let found = own.methods[Int(siteIndex)]
                             ._withUnsafeGuaranteedRef { site in
-                                storedField(
-                                    site.name,
-                                    of: regs[Int(baseRegister)],
-                                    hint: &site.position
-                                )
+                                storedField(of: regs[Int(baseRegister)], by: site)
                             }
                         if let field = found {
                             regs[Int(dst)] = field

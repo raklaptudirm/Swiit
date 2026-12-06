@@ -336,37 +336,37 @@ extension Value.Record {
         }
     }
 
-    /// Where the field named `key` is, looked for first at `hint`: where a site found it last,
-    /// since values of one type nearly always have their fields in one order. `hint` becomes where
-    /// it is.
-    func position(of key: String, hint: inout Int) -> Int? {
-        let found: Int? = storage.withUnsafeMutablePointers { header, fields in
-            if hint < header.pointee.count, fields[hint].key == key { return hint }
-            if let table = header.pointee.table { return table[key] }
-            for index in 0..<header.pointee.count where fields[index].key == key {
-                return index
-            }
-            return nil
+    /// Where the field named `key` is: at `expected` where it is there, as it is in a value of a
+    /// struct the checker found the field of, and looked for by its name otherwise.
+    func position(of key: String, expected: Int?) -> Int? {
+        guard let expected else { return position(of: key) }
+        let there = storage.withUnsafeMutablePointers { header, fields in
+            expected < header.pointee.count && fields[expected].key == key
         }
-        if let found { hint = found }
-        return found
+        return there ? expected : position(of: key)
     }
 
-    /// The value of the field named `key`, looked for first at `hint` (`position(of:hint:)`).
-    func value(named key: String, hint: inout Int) -> Value? {
-        guard let position = position(of: key, hint: &hint) else { return nil }
-        return storage.withUnsafeMutablePointerToElements { $0[position].value }
+    /// The value of the field named `key`, which a value of the record's type holds at
+    /// `position`: looked for by its name where the field is elsewhere, in a value an initializer
+    /// is still making.
+    func value(named key: String, at position: Int) -> Value? {
+        storage.withUnsafeMutablePointers { header, fields in
+            if position < header.pointee.count, fields[position].key == key {
+                return fields[position].value
+            }
+            return nil
+        } ?? self[key]
     }
 
     /// Sets the field named `key` where it is to what `change` makes of its value, the storage
-    /// made the record's own first. False, with nothing changed, when there is no such field or
-    /// `change` makes nothing.
+    /// made the record's own first; looked for at `expected` first (`position(of:expected:)`).
+    /// False, with nothing changed, when there is no such field or `change` makes nothing.
     mutating func update(
         _ key: String,
-        hint: inout Int,
+        at expected: Int?,
         _ change: (Value) -> Value?
     ) -> Bool {
-        guard let position = position(of: key, hint: &hint),
+        guard let position = position(of: key, expected: expected),
             let new = change(storage.withUnsafeMutablePointerToElements { $0[position].value })
         else { return false }
         prepare(adding: 0)

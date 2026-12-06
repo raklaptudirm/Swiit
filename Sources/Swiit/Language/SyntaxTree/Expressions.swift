@@ -94,6 +94,10 @@ indirect enum Expr: Equatable, Sendable {
     /// override keeps: the method of that signature the instance's class has, its own or an
     /// override. Only the checker makes these.
     case chosenBySignature(Expr, signatureKey: String)
+    /// `x.name`, a stored property of the struct the checker knows `x` is, at that position among the
+    /// type's stored properties, which is where a value of it holds the field: one that is not lazy
+    /// or weak and has no observers. Only the checker makes these.
+    case stored(Expr, position: Int)
     /// A generic function as called here, with the types its type parameters are in this call, for
     /// a body that names them (`T()`, `x as? T`). Only the checker makes these.
     case specialized(Expr, [TypeArgument])

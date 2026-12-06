@@ -57,11 +57,15 @@ extension CodeCompiler {
                     .evaluate(dst: destination, expression: UInt32(code.expressions.count - 1))
                 )
             )
-        case .member(let base, let name):
+        case .stored(let inner, _) where isConstant(inner):
+            try self.expression(inner, into: destination)
+        case .member(let base, let name), .stored(.member(let base, let name), _):
             let held = try operand(base)
             code.names.append(name)
+            var lookup = MethodSite.Lookup.getter
+            if case .stored(_, let position) = expression { lookup = .stored(position: position) }
             code.methods.append(
-                MethodSite(name: name, labels: [], mayMutate: false, lookup: .getter)
+                MethodSite(name: name, labels: [], mayMutate: false, lookup: lookup)
             )
             emit(
                 .loadMember(
@@ -319,6 +323,7 @@ extension CodeCompiler {
         case .unary(_, let operand): isConstant(operand)
         case .binary(_, let lhs, let rhs): isConstant(lhs) && isConstant(rhs)
         case .member(let base, _): isConstant(base)
+        case .stored(let inner, _): isConstant(inner)
         default: false
         }
     }

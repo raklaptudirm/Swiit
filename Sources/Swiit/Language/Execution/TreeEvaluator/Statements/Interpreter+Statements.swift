@@ -554,7 +554,7 @@ extension Interpreter {
             switch expression {
             case .attempt(let inner, _), .await(let inner, _), .forceUnwrap(let inner),
                 .specialized(let inner, _), .chosen(let inner, _), .described(let inner, _),
-                .annotated(let inner, _), .voidValue(let inner):
+                .annotated(let inner, _), .voidValue(let inner), .stored(let inner, _):
                 expression = inner
             case .bridged(let type, let member, _, _):
                 guard let found = bridged[type]?.lowered[member] else { return nil }

@@ -60,13 +60,7 @@ extension Interpreter {
                 guard let value = leafUnary(op, registers[Int(src)]) else { return nil }
                 registers[Int(dst)] = value
             case .loadMember(let dst, let base, _, let site):
-                let site = code.methods[Int(site)]
-                guard
-                    let field = storedField(
-                        site.name,
-                        of: registers[Int(base)],
-                        hint: &site.position
-                    )
+                guard let field = storedField(of: registers[Int(base)], by: code.methods[Int(site)])
                 else {
                     return nil
                 }

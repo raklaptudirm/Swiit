@@ -33,6 +33,7 @@ extension Interpreter {
         switch expr {
         case .literal, .variable, .local: true
         case .member(let base, _): isPure(base)
+        case .stored(let inner, _): isPure(inner)
         case .unary(_, let operand): isPure(operand)
         case .binary(_, let lhs, let rhs): isPure(lhs) && isPure(rhs)
         case .forceUnwrap(let inner): isPure(inner)
@@ -59,6 +60,7 @@ extension Interpreter {
         op: BinaryOperator?,
         key evaluate: (Expr) throws -> Value
     ) throws -> Place? {
+        let path = path.map(\.byName)
         // Nothing the long way would evaluate first can have an effect.
         for step in path {
             switch step {
@@ -66,7 +68,7 @@ extension Interpreter {
             case .indexDefault(let key, let fallback):
                 guard isPure(key), isPure(fallback) else { return nil }
             case .member, .unwrap: break
-            case .subscripted, .optionalChain, .chosen: return nil
+            case .subscripted, .optionalChain, .chosen, .stored: return nil
             }
         }
         var steps: [PlaceStep] = []
@@ -115,7 +117,7 @@ extension Interpreter {
                 current = dictionary[key] ?? fallback
                 steps.append(.indexDefault(key, fallback: fallback))
                 type = nil
-            case .subscripted, .optionalChain, .chosen:
+            case .subscripted, .optionalChain, .chosen, .stored:
                 return nil
             }
         }

@@ -12,6 +12,8 @@ extension Interpreter {
             return (local.name, [])
         case .member(let base, let name):
             return lvalue(base).map { ($0.0, $0.1 + [.member(name)]) }
+        case .stored(let inner, _):
+            return lvalue(inner)
         case .index(let base, let index):
             return lvalue(base).map { ($0.0, $0.1 + [.index(index)]) }
         case .indexDefault(let base, let key, let fallback):
@@ -98,6 +100,8 @@ extension Interpreter {
             case .member(let inner, let name):
                 path.insert(.member(name), at: 0)
                 current = inner
+            case .stored(let inner, _):
+                current = inner
             case .index(let inner, let index):
                 path.insert(.index(index), at: 0)
                 current = inner
@@ -165,9 +169,11 @@ extension Interpreter {
         initializing: Bool = false,
         _ change: (Value, TypeExpression?) throws -> Value
     ) throws -> Value {
-        guard let step = path.first else { return try change(base, type) }
+        guard let step = path.first?.byName else { return try change(base, type) }
         let rest = path.dropFirst()
         switch step {
+        case .stored:
+            preconditionFailure("byName leaves no stored step")
         case .optionalChain:
             // Nothing is nil's to change, and what would have been assigned isn't worked out.
             guard base != .nothing else { return base }

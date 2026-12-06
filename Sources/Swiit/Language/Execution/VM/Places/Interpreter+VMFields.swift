@@ -15,6 +15,9 @@ extension Interpreter {
     ) -> Bool {
         if site.initializing { return setInitialMember(site, &local, op, value) }
         // Nothing here holds the struct while it is set, so that it is set where it is.
+        if case .stored(let position) = site.declared, site.mutatesStruct {
+            return local.setField(site.name, at: position, op, value)
+        }
         if let typeRef = local.structTypeRef {
             guard site.mutatesStruct, let receiver = ReceiverType(typeRef) else { return false }
             // Found from the value where it is: a copy would make the set copy the struct.
@@ -22,7 +25,7 @@ extension Interpreter {
                 local.record.map { isDirectlySettable($0, site.name) } == true ? .direct : .general
             }
             guard case .direct = field else { return false }
-            return local.setField(site.name, hint: &site.position, op, value)
+            return local.setField(site.name, at: nil, op, value)
         }
         if case .object(let object) = local.storage, let instance = object as? ClassInstance {
             return setField(site, of: instance, op, value)
@@ -69,10 +72,11 @@ extension Interpreter {
 extension Value {
     /// Sets the stored field `name` of this struct to `value`, or to the result of `op` on what it
     /// holds and `value`, when the field holds a number, a Bool or a string and `value` is of that
-    /// kind. The struct is changed where it is, not copied. False, with nothing changed, otherwise.
+    /// kind: the field at `position` where the checker found it there. The struct is changed where
+    /// it is, not copied. False, with nothing changed, otherwise.
     mutating func setField(
         _ name: String,
-        hint: inout Int,
+        at position: Int?,
         _ op: BinaryOperator?,
         _ value: Value
     ) -> Bool {
@@ -80,7 +84,7 @@ extension Value {
         // Nothing else holds the struct while it changes, so that it changes where it is.
         storage = .nothing
         defer { storage = .structure(structure) }
-        return structure.record.update(name, hint: &hint) { Value.combined($0, op, value) }
+        return structure.record.update(name, at: position) { Value.combined($0, op, value) }
     }
 }
 
@@ -194,15 +198,19 @@ extension Value {
 }
 
 extension Interpreter {
-    /// `value.name` when it is a stored field of a struct or of a class's instance, read where it is as
-    /// `member(_:of:)` reads it first.
+    /// `value.name`, which `site` reads, when it is a stored field of a struct or of a class's
+    /// instance, read where it is as `member(_:of:)` reads it first: a struct's at the position the
+    /// checker found it at, where it did.
     @inline(__always)
-    func storedField(_ name: String, of value: Value, hint: inout Int) -> Value? {
+    func storedField(of value: Value, by site: MethodSite) -> Value? {
         switch value.storage {
         case .structure(let structure):
-            return structure.record.value(named: name, hint: &hint)
+            if case .stored(let position) = site.lookup {
+                return structure.record.value(named: site.name, at: position)
+            }
+            return structure.record[site.name]
         case .object(let object):
-            if let instance = object as? ClassInstance, let stored = instance.storage[name] {
+            if let instance = object as? ClassInstance, let stored = instance.storage[site.name] {
                 return read(stored)
             }
             return nil

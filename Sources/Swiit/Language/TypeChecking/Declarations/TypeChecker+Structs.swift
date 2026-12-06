@@ -68,6 +68,7 @@ extension TypeChecker {
         profile.typeParameters = decl.typeParameters
         profile.isDynamicMemberLookup = decl.isDynamicMemberLookup
         profile.memberwise = memberwise
+        profile.storedNames = stored.map(\.name)
         for property in decl.properties where property.getter != nil {
             profile.declared.properties[property.name] = MemberProperty(
                 type: declaredType(property.type, of: property.name),

@@ -614,6 +614,7 @@ extension TypeChecker {
         while true {
             switch root {
             case .member(let inner, _): root = inner; throughMember = true
+            case .stored(let inner, _): root = inner
             case .index(let inner, _), .indexDefault(let inner, _, _), .forceUnwrap(let inner):
                 root = inner
             case .bridged where root.subscriptPlace(in: interpreter.bridged) != nil:
@@ -643,6 +644,7 @@ extension TypeChecker {
         while true {
             switch root {
             case .member(let inner, _): root = inner; throughMember = true
+            case .stored(let inner, _): root = inner
             case .index(let inner, _), .indexDefault(let inner, _, _): root = inner
             case .bridged where root.subscriptPlace(in: interpreter.bridged) != nil:
                 root = root.subscriptPlace(in: interpreter.bridged)!.receiver

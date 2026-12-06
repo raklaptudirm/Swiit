@@ -237,7 +237,7 @@ extension CodeCompiler {
     private func keysArePure(_ path: [Assignment.Step]) -> Bool {
         path.allSatisfy { step in
             switch step {
-            case .member, .unwrap: true
+            case .member, .unwrap, .stored: true
             case .index(let key): isPure(key)
             case .indexDefault(let key, let fallback): isPure(key) && isPure(fallback)
             case .subscripted, .optionalChain, .chosen: false
@@ -252,6 +252,7 @@ extension CodeCompiler {
         switch value {
         case .literal, .local, .variable: true
         case .member(let base, _), .forceUnwrap(let base): isReading(base)
+        case .stored(let inner, _): isReading(inner)
         case .index(let base, let key): isReading(base) && isReading(key)
         case .unary(_, let operand): isReading(operand)
         case .binary(let op, let lhs, let rhs):
@@ -295,9 +296,9 @@ extension CodeCompiler {
                 code.selfStorage.holdsCell || selfIsReference || isInPlace,
                 assignment.path.count == 1,
                 isPure(assignment.value),
-                case .member(let name) = assignment.path[0]
+                let (name, declared) = memberStep(assignment.path[0])
             {
-                try selfMember(name, register, assignment, statement)
+                try selfMember(name, declared, register, assignment, statement)
             } else if try !element(of: known, assignment, statement),
                 try !deepPath(of: known, assignment, statement)
             {
@@ -366,7 +367,7 @@ extension CodeCompiler {
         var keyed: [Expr] = []
         for step in assignment.path {
             switch step {
-            case .member, .unwrap: break
+            case .member, .unwrap, .stored: break
             case .index(let key): keyed.append(key)
             case .indexDefault(let key, let fallback): keyed += [key, fallback]
             case .subscripted, .optionalChain, .chosen: return false
@@ -459,102 +460,6 @@ extension CodeCompiler {
         treeStatement(statement, roots: [assignment.root])
         patch(fast, to: here)
         return true
-    }
-
-    /// `p.x = v` and `p.x += v` of a local `p`: set where it is when `p` holds a struct whose field `x`
-    /// may be, and by the tree evaluator, which follows it, where not. Any other path is the tree's.
-    private mutating func member(
-        of known: Local?,
-        _ assignment: Assignment,
-        _ statement: Statement
-    ) throws {
-        // A global, whose struct or instance is set in its cell.
-        if known == nil, assignment.root != "self", assignment.path.count == 1,
-            case .member(let name) = assignment.path[0], isPure(assignment.value)
-        {
-            let mark = nextTemporary
-            let value = try operand(assignment.value)
-            code.globals.append(GlobalSite(name: assignment.root))
-            code.members.append(MemberSite(name: name, mutatesStruct: true))
-            let fast = emit(
-                .members(
-                    .assignGlobalMember(
-                        global: UInt32(code.globals.count - 1),
-                        site: UInt32(code.members.count - 1),
-                        op: assignment.op,
-                        value: value,
-                        offset: 0
-                    )
-                )
-            )
-            nextTemporary = mark
-            treeStatement(statement, roots: [assignment.root])
-            patch(fast, to: here)
-            return
-        }
-        guard let known, known.mutable, !known.boxed, !weakSlots.contains(Int(known.slot)),
-            assignment.path.count == 1, case .member(let name) = assignment.path[0],
-            isPure(assignment.value)
-        else {
-            treeStatement(statement, roots: [assignment.root])
-            return
-        }
-        let mark = nextTemporary
-        let value = try operand(assignment.value)
-        code.members.append(MemberSite(name: name, mutatesStruct: true))
-        let fast = emit(
-            .members(
-                .assignMember(
-                    local: known.slot,
-                    site: UInt32(code.members.count - 1),
-                    op: assignment.op,
-                    value: value,
-                    offset: 0
-                )
-            )
-        )
-        nextTemporary = mark
-        treeStatement(statement, roots: [assignment.root])
-        patch(fast, to: here)
-    }
-
-    /// `self.x = v` and `self.x += v` in a method that changes its receiver: set in the cell of `self`
-    /// where the field may be, and by the tree evaluator, which follows it, where not.
-    private mutating func selfMember(
-        _ name: String,
-        _ cell: Register,
-        _ assignment: Assignment,
-        _ statement: Statement
-    ) throws {
-        let mark = nextTemporary
-        let value = try operand(assignment.value)
-        code.members.append(
-            MemberSite(name: name, mutatesStruct: changesSelf, initializing: isInitializer)
-        )
-        let site = UInt32(code.members.count - 1)
-        // A struct held in its register is set there, as a local's field is.
-        let fast = emit(
-            .members(
-                isInPlace
-                    ? .assignMember(
-                        local: cell,
-                        site: site,
-                        op: assignment.op,
-                        value: value,
-                        offset: 0
-                    )
-                    : .assignSelfMember(
-                        cell: cell,
-                        site: site,
-                        op: assignment.op,
-                        value: value,
-                        offset: 0
-                    )
-            )
-        )
-        nextTemporary = mark
-        treeStatement(statement, roots: [assignment.root])
-        patch(fast, to: here)
     }
 
     // MARK: Loops

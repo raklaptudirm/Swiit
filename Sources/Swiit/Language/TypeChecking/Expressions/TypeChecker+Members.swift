@@ -269,6 +269,17 @@ extension TypeChecker {
 extension TypeChecker {
     // MARK: Members
 
+    /// Where a value of `type` holds its stored property `name`, when the property is one a value is
+    /// read and set at directly: a struct's, not lazy or weak, with no observers.
+    func storedPosition(of name: String, in type: TypeExpression) -> Int? {
+        guard let profile = describe(type), profile.kind == .structure,
+            case .property(let property)? = profile.instanceMember(name),
+            let stored = property.stored, !stored.isLazy, !stored.isWeak,
+            stored.willSet == nil, stored.didSet == nil
+        else { return nil }
+        return profile.storedNames.firstIndex(of: name)
+    }
+
     func memberType(_ baseExpr: inout Expr, _ name: String) throws -> TypeExpression {
         if case .variable(let typeName) = baseExpr, let symbol = lookup(typeName) {
             switch symbol {

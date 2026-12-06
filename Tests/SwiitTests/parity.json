@@ -2596,5 +2596,11 @@
   "source": "var f: () -> Int = { 0 }; f = { f = { 2 }; return 1 }; print(f(), f()); func make(_ n: Int) -> () -> Int { func inner() -> Int { n * 10 }; return inner }; let g = make(4); print(g(), [make(5)][0](), make(6)()); func walk(_ n: Int) -> Int { func step() -> Int { n == 0 ? 0 : walk(n - 1) + n }; let c = { step() }; return c() }; print(walk(30)); final class Box { var run: () -> Int = { 0 } }; let box = Box(); box.run = { box.run = { 7 }; return 3 }; print(box.run(), box.run())",
   "expected": "1 2\n40 50 60\n465\n3 7\n",
   "status": "ok"
+ },
+ {
+  "name": "a struct's stored fields read and set where the checker found them, in an initializer that sets them out of order too",
+  "source": "struct Q { var y: Int; var x: Int; init() { x = 7; y = x * 2; x += y } }; struct Inner { var n = 1 }; struct Outer { var a = Inner(); var b = 2 }; struct Box<T> { var first: T; var count = 0 }; func bump(_ v: inout Int) { v += 100 }; func run() -> String { var q = Q(); q.y += 1; var o = Outer(); o.a.n += 5; o.b = o.a.n * 3; var box = Box(first: \"s\"); box.count += 2; bump(&o.a.n); let copy = o; o.a.n = 0; return \"\\(q.x) \\(q.y) \\(o.a.n) \\(o.b) \\(copy.a.n) \\(box.first) \\(box.count)\" }; print(run()); var g = Outer(); g.b += 40; g.a.n -= 1; print(g.a.n, g.b)",
+  "expected": "21 15 0 18 106 s 2\n0 42\n",
+  "status": "ok"
  }
 ]

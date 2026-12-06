@@ -59,37 +59,12 @@ extension TypeChecker {
             try bridgedEffects(member, bindings: bindings, throwing: throwing, "'\(member.name)'")
             expr = .bridged(type: typeName, member: index, receiver: receiver, arguments: arguments)
             return type
-        case .member(var base, let name):
-            // `Int.max`: a static member of a Swift type.
-            if case .variable(let typeName) = base, case .swiftType? = lookup(typeName) {
-                return try swiftStaticMember(typeName, name, &expr)
-            }
-            if !TypeChecker.namesSomething(base, in: self) {
-                let baseType = try typeOf(&base)
-                // Swift's own members, on the values that are Swift types.
-                if let (bridgedType, bindings) = bridged(baseType),
-                    let (type, bridgedExpr) = try bridgedProperty(
-                        bridgedType.name,
-                        receiver: base,
-                        bindings: bindings,
-                        name
-                    )
-                {
-                    expr = bridgedExpr
-                    return type
-                }
-                try actorSite(baseType, base, name)
-                if let (arguments, chosen) = try dynamicMember(of: baseType, name) {
-                    expr = Expr.subscripted(base, arguments).choosing(chosen.overload)
-                    return chosen.type
-                }
-                let type = try memberType(of: baseType, name)
-                expr = TypeChecker.member(base, name, of: type)
-                return type
-            }
-            let type = try memberType(&base, name)
-            expr = TypeChecker.member(base, name, of: type)
-            return type
+        case .member(let base, let name):
+            return try typeOfMemberRead(base, name, &expr)
+        case .stored(let inner, _):
+            // Checked again: the position is found again.
+            expr = inner
+            return try typeOfCall(&expr, expecting: expected)
         case .caseLiteral(let name, var arguments):
             // `.none` and `.some(x)`, where an optional is wanted. An optional is not an enum at
             // run time: nil is `.nothing` and a present value is itself, so these two cases are
@@ -219,5 +194,51 @@ extension TypeChecker {
             return type.sequenceElement == nil && describe(type)?.kind != .protocol
         default: return false
         }
+    }
+}
+
+extension TypeChecker {
+    /// `base.name` read: a Swift type's static member, a Swift value's property, a dynamic member,
+    /// or a member of a type of the program, with the position of a struct's stored property where
+    /// it is one (`Expr.stored`).
+    private func typeOfMemberRead(
+        _ base: Expr,
+        _ name: String,
+        _ expr: inout Expr
+    ) throws -> TypeExpression {
+        var base = base
+        // `Int.max`: a static member of a Swift type.
+        if case .variable(let typeName) = base, case .swiftType? = lookup(typeName) {
+            return try swiftStaticMember(typeName, name, &expr)
+        }
+        if !TypeChecker.namesSomething(base, in: self) {
+            let baseType = try typeOf(&base)
+            // Swift's own members, on the values that are Swift types.
+            if let (bridgedType, bindings) = bridged(baseType),
+                let (type, bridgedExpr) = try bridgedProperty(
+                    bridgedType.name,
+                    receiver: base,
+                    bindings: bindings,
+                    name
+                )
+            {
+                expr = bridgedExpr
+                return type
+            }
+            try actorSite(baseType, base, name)
+            if let (arguments, chosen) = try dynamicMember(of: baseType, name) {
+                expr = Expr.subscripted(base, arguments).choosing(chosen.overload)
+                return chosen.type
+            }
+            let type = try memberType(of: baseType, name)
+            expr = TypeChecker.member(base, name, of: type)
+            if case .member = expr, let position = storedPosition(of: name, in: baseType) {
+                expr = .stored(expr, position: position)
+            }
+            return type
+        }
+        let type = try memberType(&base, name)
+        expr = TypeChecker.member(base, name, of: type)
+        return type
     }
 }

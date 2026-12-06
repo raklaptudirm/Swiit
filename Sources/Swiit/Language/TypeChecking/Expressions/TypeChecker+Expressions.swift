@@ -110,7 +110,7 @@ extension TypeChecker {
             return try typeOfEffect(&expr, expecting: expected)
         case .list, .record, .tuple:
             return try typeOfCollection(&expr, expecting: expected)
-        case .call, .bridged, .member, .caseLiteral:
+        case .call, .bridged, .member, .stored, .caseLiteral:
             return try typeOfCall(&expr, expecting: expected)
         case .unary, .binary, .index, .subscripted, .indexDefault:
             return try typeOfOperation(&expr, expecting: expected)
