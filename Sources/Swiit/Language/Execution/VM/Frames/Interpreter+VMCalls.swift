@@ -49,7 +49,8 @@ extension Interpreter {
             return VMTarget(
                 function: called.function,
                 code: called.code,
-                sharesScopes: called.sharesScopes
+                sharesScopes: called.sharesScopes,
+                keeper: .caller
             )
         case .variable?:
             return variableTarget(site, from: caller)
@@ -70,7 +71,8 @@ extension Interpreter {
         return VMTarget(
             function: function,
             code: code,
-            sharesScopes: shares(function, with: caller)
+            sharesScopes: shares(function, with: caller),
+            keeper: .record
         )
     }
 
@@ -88,6 +90,7 @@ extension Interpreter {
 
     @inline(never)
     func resolveAgain(_ site: CallSite, from caller: Function) -> CallSite.Target {
+        var dropped = site.resolution?.target.function
         let target = resolve(site, from: caller)
         site.resolve(
             CallSite.Resolution(
@@ -96,7 +99,16 @@ extension Interpreter {
                 target: target
             )
         )
+        if dropped !== target.function { retire(&dropped) }
         return target
+    }
+
+    /// A function a site let go of, kept for the rest of the run when nothing else holds it: a frame
+    /// may be running it, and a frame doesn't count the function it runs (`VMCaller.Keeper.caller`).
+    /// Only a redeclaration while it runs leaves a site holding the last reference.
+    func retire(_ function: inout Function?) {
+        guard function != nil, isKnownUniquelyReferenced(&function) else { return }
+        task.run.retired.append(function!)
     }
 
     private func resolve(_ site: CallSite, from caller: Function) -> CallSite.Target {

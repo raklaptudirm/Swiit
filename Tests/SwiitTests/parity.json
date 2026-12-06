@@ -2590,5 +2590,11 @@
   "source": "protocol HasX { var x: Int { get } }; struct P: HasX { var x = 0; var y = 0; mutating func inc() { x += 1 } }; struct Q: HasX { var y: Int; var x: Int; init() { x = 7; y = 2 } }; func g(_ v: HasX) -> Int { v.x }; func run() -> String { var a = P(); var b = a; a.inc(); a.x += 5; b.y = 2; var q = Q(); let c = q; q.x += 1; var s = 0; for i in 0..<6 { s += i % 2 == 0 ? g(a) : g(q) }; return \"\\(a) \\(b) \\(q) \\(c) \\(s)\" }; print(run()); var t = P(); var u = t; for _ in 0..<3 { t.inc() }; u.x -= 1; print(t.x, u.x, g(Q()))",
   "expected": "P(x: 6, y: 0) P(x: 0, y: 2) Q(y: 2, x: 8) Q(y: 2, x: 7) 42\n3 -1 7\n",
   "status": "ok"
+ },
+ {
+  "name": "a function runs to its end when what it was called through lets it go",
+  "source": "var f: () -> Int = { 0 }; f = { f = { 2 }; return 1 }; print(f(), f()); func make(_ n: Int) -> () -> Int { func inner() -> Int { n * 10 }; return inner }; let g = make(4); print(g(), [make(5)][0](), make(6)()); func walk(_ n: Int) -> Int { func step() -> Int { n == 0 ? 0 : walk(n - 1) + n }; let c = { step() }; return c() }; print(walk(30)); final class Box { var run: () -> Int = { 0 } }; let box = Box(); box.run = { box.run = { 7 }; return 3 }; print(box.run(), box.run())",
+  "expected": "1 2\n40 50 60\n465\n3 7\n",
+  "status": "ok"
  }
 ]

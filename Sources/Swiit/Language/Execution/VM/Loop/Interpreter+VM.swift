@@ -261,6 +261,9 @@ extension Interpreter {
                         var calleeCodeRef = codeRef
                         var sharesScopes = false
                         var found = false
+                        // A register, a declared function's binding or the site keeps the callee alive,
+                        // but a variable the callee may assign doesn't.
+                        var keeper = VMCaller.Keeper.caller
                         if case .value(let held) = from {
                             if let (heldRef, heldCodeRef) = VMStack.compiledFunction(
                                 at: regs + Int(held),
@@ -297,8 +300,8 @@ extension Interpreter {
                             from: function,
                             arguments: argumentBase
                         ) {
-                            (callee, calleeCode, sharesScopes) =
-                                (target.function, target.code, target.sharesScopes)
+                            (callee, calleeCode, sharesScopes, keeper) =
+                                (target.function, target.code, target.sharesScopes, target.keeper)
                             calleeRef = .passUnretained(callee)
                             calleeCodeRef = .passUnretained(calleeCode)
                             found = true
@@ -322,6 +325,7 @@ extension Interpreter {
                                     codeRef: codeRef,
                                     functionRef: functionRef,
                                     calleeRef: calleeRef,
+                                    keeper: keeper,
                                     pc: ip - instructions,
                                     base: base,
                                     destination: base + Int(dst),
@@ -485,6 +489,8 @@ extension Interpreter {
                                 codeRef: codeRef,
                                 functionRef: functionRef,
                                 calleeRef: calleeRef,
+                                // The method the site found, which its type holds.
+                                keeper: .caller,
                                 pc: ip - instructions + Int(offset),
                                 base: base,
                                 destination: base + Int(dst),

@@ -64,6 +64,11 @@ final class CallSite {
         case native(NativeFunctionPlan)
         /// Nothing the loop calls itself: the tree evaluator's call.
         case elsewhere
+
+        /// The function the loop enters for it, which a frame runs without counting it.
+        var function: Function? {
+            if case .function(let called) = self { called.function } else { nil }
+        }
     }
 
     /// `Target.function`, in plain words.

@@ -19,6 +19,9 @@ final class RunState {
     /// checks. A step is one count down of this and nothing else, which is why `steps` is worked out
     /// from it.
     @exclusivity(unchecked) var stepsUntilCheck = 0
+    /// Functions call sites let go of that a frame of the run may still be running
+    /// (`Interpreter.retire(_:)`): let go of as the run ends.
+    var retired: [Function] = []
 
     /// The steps the run has taken.
     var steps: Int { stepsBeforeWindow + window - stepsUntilCheck }

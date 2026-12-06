@@ -23,18 +23,21 @@ struct VMTarget {
     let code: Code
     /// It runs in the scopes the caller does, which are then left as they are.
     let sharesScopes: Bool
+    /// What keeps it alive while it runs.
+    let keeper: VMCaller.Keeper
 }
 
 /// A caller's place while the function it called runs. It holds no Swift references that are counted,
-/// so pushing and popping one is a copy of plain words; the function it calls is retained by hand,
-/// and `releaseCallee` lets it go.
+/// so pushing and popping one is a copy of plain words; the function it calls is retained by hand
+/// where nothing else keeps it alive, and `releaseCallee` lets it go.
 struct VMCaller {
     // Not counted: the caller is held by the frame under this one, or is the entry.
     let codeRef: Unmanaged<Code>
     let functionRef: Unmanaged<Function>
-    /// The function this call runs, retained, which keeps it alive while it does: the loop does not
-    /// count the function it is in.
+    /// The function this call runs, which must stay alive while it does: the loop does not count the
+    /// function it is in.
     let calleeRef: Unmanaged<Function>
+    let keeper: Keeper
     var pc: Int
     var base: Int
     /// The register, counted from the stack's start, the callee's result goes to.
@@ -47,12 +50,25 @@ struct VMCaller {
     /// A method the loop called with a scope of its own: its `MethodExit` is the last of `methodExits`.
     var isMethod = false
 
+    /// What keeps the function a call runs alive while it does.
+    enum Keeper {
+        /// The record, which retains it: a function a variable holds, which the callee may assign
+        /// another.
+        case record
+        /// What the caller called it through, which outlives the call: the caller's register it was
+        /// in, the binding of a declared function, or the type whose method it is. The site that
+        /// found it lets go of it only into the run's retired functions
+        /// (`Interpreter.retire(_:)`), so that a redeclaration does not free it while it runs.
+        case caller
+    }
+
     /// A record made from references the loop already holds uncounted, which keeps Swift from
     /// counting them again.
     init(
         codeRef: Unmanaged<Code>,
         functionRef: Unmanaged<Function>,
         calleeRef: Unmanaged<Function>,
+        keeper: Keeper,
         pc: Int,
         base: Int,
         destination: Int,
@@ -60,7 +76,8 @@ struct VMCaller {
     ) {
         self.codeRef = codeRef
         self.functionRef = functionRef
-        self.calleeRef = calleeRef.retain()
+        self.calleeRef = keeper == .record ? calleeRef.retain() : calleeRef
+        self.keeper = keeper
         self.pc = pc
         self.base = base
         self.destination = destination
@@ -80,6 +97,7 @@ struct VMCaller {
         codeRef = .passUnretained(code)
         functionRef = .passUnretained(function)
         calleeRef = .passRetained(callee)
+        keeper = .record
         self.pc = pc
         self.base = base
         self.destination = destination
@@ -93,7 +111,9 @@ struct VMCaller {
 
     /// The call is over: what the record held of its callee is let go.
     @inline(__always)
-    func releaseCallee() { calleeRef.release() }
+    func releaseCallee() {
+        if keeper == .record { calleeRef.release() }
+    }
 }
 
 /// What returning from a method or an initializer the loop called undoes besides leaving its frame.

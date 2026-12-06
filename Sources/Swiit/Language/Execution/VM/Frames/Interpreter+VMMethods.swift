@@ -145,12 +145,14 @@ extension Interpreter {
             return known.method
         }
         let method = find()
+        var dropped = site.found?.method?.function
         site.found = MethodSite.Found(
             version: scopeVersion,
             caller: ObjectIdentifier(caller),
             receiver: receiver,
             method: method
         )
+        if dropped !== method?.function { retire(&dropped) }
         return method
     }
 
